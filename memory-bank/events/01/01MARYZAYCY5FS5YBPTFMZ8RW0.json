@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZAYCY5FS5YBPTFMZ8RW0","kind":"state.set","occurred_at":"2026-12-26T10:40:04.042Z","actor":"deepak","entity":{"type":"task","id":"T5"},"expected_version":0,"data":{"field":"summary","value":"Keep mechanics that improve tactical choices."}}

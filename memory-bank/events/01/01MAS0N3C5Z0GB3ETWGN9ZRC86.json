@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N3C5Z0GB3ETWGN9ZRC86","kind":"record.edit","occurred_at":"2026-12-26T11:09:25.757Z","actor":"deepak","entity":{"type":"task","id":"T9b"},"data":{"task_id":"T9b","description":"Planned. Create worn PBR materials and baked indirect lighting","period":"afternoon","files":[]}}

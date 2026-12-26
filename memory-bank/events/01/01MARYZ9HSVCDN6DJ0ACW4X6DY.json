@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9HSVCDN6DJ0ACW4X6DY","kind":"state.set","occurred_at":"2026-12-26T10:40:02.615Z","actor":"deepak","entity":{"type":"task","id":"T2"},"expected_version":0,"data":{"field":"summary","value":"Launch a blank offline build on the Nord 4."}}

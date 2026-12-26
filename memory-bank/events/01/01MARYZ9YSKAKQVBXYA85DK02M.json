@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9YSKAKQVBXYA85DK02M","kind":"state.set","occurred_at":"2026-12-26T10:40:03.031Z","actor":"deepak","entity":{"type":"task","id":"T3"},"expected_version":0,"data":{"field":"summary","value":"Complete the full airlock walk on the phone."}}

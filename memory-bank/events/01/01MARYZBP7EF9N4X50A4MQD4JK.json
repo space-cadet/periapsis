@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBP7EF9N4X50A4MQD4JK","kind":"state.set","occurred_at":"2026-12-26T10:40:04.807Z","actor":"deepak","entity":{"type":"task","id":"T6b"},"expected_version":0,"data":{"field":"title","value":"Mission acceptance"}}

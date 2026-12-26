@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9VK285GD1XBGM2FN7A3","kind":"state.set","occurred_at":"2026-12-26T10:40:02.929Z","actor":"deepak","entity":{"type":"task","id":"T2c"},"expected_version":0,"data":{"field":"summary","value":"Install an ARM64 APK via ADB and record device identity and baseline frame times."}}

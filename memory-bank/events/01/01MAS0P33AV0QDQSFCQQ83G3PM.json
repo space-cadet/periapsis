@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P33AV0QDQSFCQQ83G3PM","kind":"state.set","occurred_at":"2026-12-26T11:09:58.248Z","actor":"deepak","entity":{"type":"task","id":"T20a"},"expected_version":0,"data":{"field":"summary","value":"Record cold launch, touch latency and frame times. Measure sustainable performance on CPH2661."}}

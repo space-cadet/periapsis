@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZA1ZWXSRCCHE78S9X532","kind":"state.set","occurred_at":"2026-12-26T10:40:03.133Z","actor":"deepak","entity":{"type":"task","id":"T3a"},"expected_version":0,"data":{"field":"summary","value":"Connect airlock, corridor and engineering with working collision and a pressure door."}}

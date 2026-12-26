@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9MZ3PATW2P7JY3A5Y39","kind":"state.set","occurred_at":"2026-12-26T10:40:02.719Z","actor":"deepak","entity":{"type":"task","id":"T2a"},"expected_version":0,"data":{"field":"title","value":"Storage and toolchain inventory"}}

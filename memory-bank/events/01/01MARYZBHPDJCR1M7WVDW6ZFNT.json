@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBHPDJCR1M7WVDW6ZFNT","kind":"state.set","occurred_at":"2026-12-26T10:40:04.662Z","actor":"deepak","entity":{"type":"task","id":"T6a"},"expected_version":0,"data":{"field":"title","value":"Scientific mystery"}}

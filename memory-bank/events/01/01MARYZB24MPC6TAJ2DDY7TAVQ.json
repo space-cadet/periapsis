@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZB24MPC6TAJ2DDY7TAVQ","kind":"state.set","occurred_at":"2026-12-26T10:40:04.162Z","actor":"deepak","entity":{"type":"task","id":"T5a"},"expected_version":0,"data":{"field":"summary","value":"Test a breach and isolation between two compartments."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NYGSYN68SKPANRY40T06","kind":"state.set","occurred_at":"2026-12-26T11:09:53.553Z","actor":"deepak","entity":{"type":"task","id":"T18a"},"expected_version":0,"data":{"field":"summary","value":"Present the contradictory boarding log at extraction. Let evidence reveal the story."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NQZ1GYPBH8PAFCA41A9K","kind":"state.set","occurred_at":"2026-12-26T11:09:46.840Z","actor":"deepak","entity":{"type":"task","id":"T16a"},"expected_version":0,"data":{"field":"summary","value":"Add procedural interaction and combat cues. Use sound to convey equipment and danger."}}

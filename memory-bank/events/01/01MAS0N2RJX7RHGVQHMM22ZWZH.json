@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N2RJX7RHGVQHMM22ZWZH","kind":"record.edit","occurred_at":"2026-12-26T11:09:25.131Z","actor":"deepak","entity":{"type":"task","id":"T8b"},"data":{"task_id":"T8b","description":"Planned. Connect cargo, security, maintenance and habitation","period":"afternoon","files":[]}}

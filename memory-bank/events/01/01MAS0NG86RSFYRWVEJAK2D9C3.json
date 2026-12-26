@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NG86RSFYRWVEJAK2D9C3","kind":"state.set","occurred_at":"2026-12-26T11:09:38.949Z","actor":"deepak","entity":{"type":"task","id":"T13b"},"expected_version":0,"data":{"field":"title","value":"Compare sound investigation, search and cover"}}

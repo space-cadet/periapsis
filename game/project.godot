@@ -1,0 +1,13 @@
+config_version=5
+[application]
+config/name="Periapsis • Cargo Lab"
+run/main_scene="res://lab.tscn"
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+[physics]
+common/physics_ticks_per_second=90

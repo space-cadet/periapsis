@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZA8BYG28DXHRN9ASH3EC","kind":"state.set","occurred_at":"2026-12-26T10:40:03.339Z","actor":"deepak","entity":{"type":"task","id":"T3c"},"expected_version":0,"data":{"field":"title","value":"Rifle and flashlight"}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZB6J94EYHFG0CBQNGQ47","kind":"record.edit","occurred_at":"2026-12-26T10:40:04.299Z","actor":"deepak","entity":{"type":"task","id":"T5b"},"data":{"task_id":"T5b","description":"Planned T5b. Compare free recoil against magnetic boots and test touch control comfort.","period":"afternoon","files":[]}}

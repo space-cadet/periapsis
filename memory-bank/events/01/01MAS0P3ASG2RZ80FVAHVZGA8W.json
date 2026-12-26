@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P3ASG2RZ80FVAHVZGA8W","kind":"state.set","occurred_at":"2026-12-26T11:09:58.489Z","actor":"deepak","entity":{"type":"task","id":"T20b"},"expected_version":0,"data":{"field":"title","value":"Compare quality presets over thirty minutes"}}

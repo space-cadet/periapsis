@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NKE2VS96BKDC3QENS5S9","kind":"record.edit","occurred_at":"2026-12-26T11:09:42.132Z","actor":"deepak","entity":{"type":"task","id":"T14c"},"data":{"task_id":"T14c","description":"Planned. Measure local gravity and material anomalies with instruments","period":"afternoon","files":[]}}

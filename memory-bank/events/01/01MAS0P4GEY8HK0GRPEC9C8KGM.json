@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P4GEY8HK0GRPEC9C8KGM","kind":"state.set","occurred_at":"2026-12-26T11:09:59.684Z","actor":"deepak","entity":{"type":"task","id":"T21c"},"expected_version":0,"data":{"field":"summary","value":"Verify offline device launch, controls and both routes. Deliver repeatable offline playtests."}}

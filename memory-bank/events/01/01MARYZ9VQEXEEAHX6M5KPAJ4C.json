@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9VQEXEEAHX6M5KPAJ4C","kind":"record.edit","occurred_at":"2026-12-26T10:40:02.929Z","actor":"deepak","entity":{"type":"task","id":"T2c"},"data":{"task_id":"T2c","description":"Planned T2c. Install an ARM64 APK via ADB and record device identity and baseline frame times.","period":"afternoon","files":[]}}

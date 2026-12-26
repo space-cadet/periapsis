@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NCFDGJ1F0KBDZ9BJGFTM","kind":"state.set","occurred_at":"2026-12-26T11:09:35.062Z","actor":"deepak","entity":{"type":"task","id":"T12b"},"expected_version":0,"data":{"field":"summary","value":"Model pressure, oxygen, temperature, fire and smoke. Make consequences propagate between ship systems."}}

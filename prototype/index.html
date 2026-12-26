@@ -1,0 +1,22 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><link rel="icon" href="data:,"><title>Periapsis • Boarding 01</title>
+<style>
+*{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#030b13;color:#d8faff;font:600 clamp(11px,1.6vw,16px) monospace;overflow:hidden}
+canvas,#hud,#intro{position:fixed;inset:0}#hud{pointer-events:none;box-shadow:inset 0 0 12vw #000b;text-shadow:0 2px 5px black}
+#status,#goal,#message,#aim,#pad,#actions{position:absolute}
+#status{left:3%;top:6%;color:#8cf3ef}#goal{right:3%;top:6%}#message{top:62%;width:100%;text-align:center;color:#ffcd83}#aim{top:50%;left:50%;transform:translate(-50%,-50%);font-size:22px}
+button,#pad{font:inherit;background:#091f2ac9;color:inherit;border:1px solid #a8eeee77;border-radius:5px;padding:12px;pointer-events:auto}
+#pad{bottom:6%;left:6%;width:26vh;height:26vh;border-radius:50%;display:grid;place-items:center;background:#1235}
+#actions{bottom:5%;right:4%;display:grid;grid-template-columns:repeat(3,auto);gap:6px}
+#fire{background:#9c4327}#intro{display:grid;place-content:center;background:linear-gradient(100deg,#010912f5,#08162399);padding:5vw;line-height:1.65}
+h1{letter-spacing:.18em;font:300 7vw sans-serif;margin:0}small{letter-spacing:.28em;color:#82e3df}#begin{color:#ffcc88;margin-top:12px}
+#belt{position:absolute;bottom:5%;left:46%;transform:translateX(-50%);display:flex;gap:3px}
+#belt button{padding:10px 8px}#belt .active{background:#96eee2;color:#08212c}
+#view{position:absolute;right:4%;top:15%}
+@media(max-width:950px){button,#belt button{padding:8px 5px}#actions{right:1%}#belt{left:44%}}
+</style>
+<div id=hud><div id=status></div><div id=goal></div><div id=physics style="position:absolute;top:12%;left:3%;color:#ffcd83"></div><button id=view>V · VIEW</button><div id=belt><button id=prev>‹</button><button id=item0>1 Rifle</button><button id=item1>2 Pistol</button><button id=item2>3 Scanner</button><button id=next>›</button></div><div id=aim>+</div><div id=message></div><div id=pad>MOVE</div>
+<button id=boots style="position:absolute;bottom:36%;left:6%">B BOOTS</button><div id=actions><button id=lamp>F LIGHT</button><button id=scan>Q SCAN</button><button id=use>E USE</button><button id=load>R LOAD</button><button id=pause>II</button><button id=fire>FIRE</button></div></div>
+<div id=intro><small>ASTERION / BOARDING TEST 01</small><h1>PERIAPSIS</h1><p id=brief>Recover the crew log in Engineering. Return to Dock 01.<br>Start the pump to lift the bulkhead, or slip through the duct.<br>V changes view · Wheel or 1–3 selects gear · X swaps weapons</p>
+<span>WASD + mouse or touch pad + drag to look · E interact · Click to fire</span><button id=begin>BOARD VESSEL</button></div>
+<script>const T={};(function(exports){/*ENGINE*/})(T)</script>
+<script>/*SIM*/</script><script>/*GAME*/</script></html>

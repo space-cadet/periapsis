@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NAS80AESQTNKHSC851S0","kind":"state.set","occurred_at":"2026-12-26T11:09:33.352Z","actor":"deepak","entity":{"type":"task","id":"T12"},"expected_version":0,"data":{"field":"title","value":"Environmental physics simulation"}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N23NZTZR4P58TPX7AK98","kind":"state.set","occurred_at":"2026-12-26T11:09:24.469Z","actor":"deepak","entity":{"type":"task","id":"T7b"},"expected_version":0,"data":{"field":"title","value":"Track contradictions and physical assumptions after each playtest"}}

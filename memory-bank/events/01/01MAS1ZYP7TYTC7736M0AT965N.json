@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS1ZYP7TYTC7736M0AT965N","kind":"state.set","occurred_at":"2026-12-26T11:32:49.989Z","actor":"deepak","entity":{"type":"task","id":"T10d"},"expected_version":0,"data":{"field":"title","value":"Weapon clearance and full-body camera"}}

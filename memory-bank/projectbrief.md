@@ -1,0 +1,13 @@
+# Periapsis (working title)
+
+A personal, offline, first-person space shooter for Deepak’s OnePlus Nord 4. Combine deliberate gunplay, scientific investigation and interacting ship systems. Let dread build during exploration, then deliver short bursts of intense combat. Give the player room to outthink a threat.
+
+The proposed opening takes place aboard a research ship missing for eleven years. The ship reports a full crew. The boarding team detects no human life. The explanation remains open.
+
+Start with one playable boarding encounter. A commercial release, multiplayer and broad device compatibility are outside the initial scope.
+
+## Design by playing
+
+Build the ship first. Try several possible explanations for the same unsettling observations. Keep the science and ending open while playtesting. Alternate quiet investigation with short, dangerous fights. Allow stealth, equipment and environmental changes to solve the same problem. Use original designs throughout.
+
+T1–T6 describe playable milestones. T7–T21 organize work across systems. A prototype can explore later features ahead of a milestone. Only count a phone milestone after running it on the Nord 4.

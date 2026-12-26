@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NNGE8KEGW27Q9QHX9AYB","kind":"state.set","occurred_at":"2026-12-26T11:09:44.333Z","actor":"deepak","entity":{"type":"task","id":"T15a"},"expected_version":0,"data":{"field":"title","value":"Render a banded planet beyond engineering"}}

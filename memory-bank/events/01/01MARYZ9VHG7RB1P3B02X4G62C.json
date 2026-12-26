@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9VHG7RB1P3B02X4G62C","kind":"state.set","occurred_at":"2026-12-26T10:40:02.929Z","actor":"deepak","entity":{"type":"task","id":"T2c"},"expected_version":0,"data":{"field":"title","value":"Build and deploy"}}

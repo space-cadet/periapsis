@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9N15HKCZHY2Q33JQ736","kind":"state.set","occurred_at":"2026-12-26T10:40:02.719Z","actor":"deepak","entity":{"type":"task","id":"T2a"},"expected_version":0,"data":{"field":"depends_on","value":"T1"}}

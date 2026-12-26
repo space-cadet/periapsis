@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NNH4Z434QAWP0DX3P956","kind":"state.set","occurred_at":"2026-12-26T11:09:44.333Z","actor":"deepak","entity":{"type":"task","id":"T15a"},"expected_version":0,"data":{"field":"summary","value":"Render a banded planet beyond engineering. Give the player a visual reference outside."}}

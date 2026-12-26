@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBCTX861KRJZG2YXH0XZ","kind":"record.edit","occurred_at":"2026-12-26T10:40:04.496Z","actor":"deepak","entity":{"type":"task","id":"T6"},"data":{"task_id":"T6","description":"Planned T6. Play through from docking to extraction offline.","period":"afternoon","files":[]}}

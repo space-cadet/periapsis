@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBPEJEJPTJZQTTS5AY7X","kind":"record.edit","occurred_at":"2026-12-26T10:40:04.807Z","actor":"deepak","entity":{"type":"task","id":"T6b"},"data":{"task_id":"T6b","description":"Planned T6b. Verify both escape routes, save recovery and sustained performance on the Nord 4.","period":"afternoon","files":[]}}

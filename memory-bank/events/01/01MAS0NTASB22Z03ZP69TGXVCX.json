@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NTASB22Z03ZP69TGXVCX","kind":"record.edit","occurred_at":"2026-12-26T11:09:49.243Z","actor":"deepak","entity":{"type":"task","id":"T17"},"data":{"task_id":"T17","description":"Started. Communicate state while preserving visibility.","period":"afternoon","files":[]}}

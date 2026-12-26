@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9HXQA18TBSBAT0EADRK","kind":"record.edit","occurred_at":"2026-12-26T10:40:02.615Z","actor":"deepak","entity":{"type":"task","id":"T2"},"data":{"task_id":"T2","description":"Planned T2. Launch a blank offline build on the Nord 4.","period":"afternoon","files":[]}}

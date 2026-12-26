@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NFNV289W9JVF3EXNQ6AA","kind":"state.set","occurred_at":"2026-12-26T11:09:38.363Z","actor":"deepak","entity":{"type":"task","id":"T13a"},"expected_version":0,"data":{"field":"title","value":"Implement a persistent sentinel with sight and pump response"}}

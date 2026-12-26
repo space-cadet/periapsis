@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N3R8GG1R4AC7F7ASSFTF","kind":"state.set","occurred_at":"2026-12-26T11:09:26.144Z","actor":"deepak","entity":{"type":"task","id":"T9c"},"expected_version":0,"data":{"field":"summary","value":"Profile shadows, smoke and reflections. Keep the deck readable under emergency power."}}

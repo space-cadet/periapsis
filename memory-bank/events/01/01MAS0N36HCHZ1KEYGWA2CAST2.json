@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N36HCHZ1KEYGWA2CAST2","kind":"state.set","occurred_at":"2026-12-26T11:09:25.583Z","actor":"deepak","entity":{"type":"task","id":"T9a"},"expected_version":0,"data":{"field":"summary","value":"Batch panels and add lamp and power lighting. Keep the deck readable under emergency power."}}

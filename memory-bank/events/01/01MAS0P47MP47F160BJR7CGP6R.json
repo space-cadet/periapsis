@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P47MP47F160BJR7CGP6R","kind":"state.set","occurred_at":"2026-12-26T11:09:59.409Z","actor":"deepak","entity":{"type":"task","id":"T21b"},"expected_version":0,"data":{"field":"summary","value":"Exercise quiet and combat extractions automatically. Deliver repeatable offline playtests."}}

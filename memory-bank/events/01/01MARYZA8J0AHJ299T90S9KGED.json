@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZA8J0AHJ299T90S9KGED","kind":"record.edit","occurred_at":"2026-12-26T10:40:03.339Z","actor":"deepak","entity":{"type":"task","id":"T3c"},"data":{"task_id":"T3c","description":"Planned T3c. Verify hit feedback, ammo, reload and illumination in darkness.","period":"afternoon","files":[]}}

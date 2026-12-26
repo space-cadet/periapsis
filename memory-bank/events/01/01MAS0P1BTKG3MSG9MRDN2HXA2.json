@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P1BTKG3MSG9MRDN2HXA2","kind":"state.set","occurred_at":"2026-12-26T11:09:56.465Z","actor":"deepak","entity":{"type":"task","id":"T19a"},"expected_version":0,"data":{"field":"summary","value":"Document runtime dependency and asset rights. Keep artwork reproducible and compact."}}

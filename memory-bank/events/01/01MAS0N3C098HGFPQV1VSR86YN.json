@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N3C098HGFPQV1VSR86YN","kind":"state.set","occurred_at":"2026-12-26T11:09:25.757Z","actor":"deepak","entity":{"type":"task","id":"T9b"},"expected_version":0,"data":{"field":"summary","value":"Create worn PBR materials and baked indirect lighting. Keep the deck readable under emergency power."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N7GHWC61X1ZSC6DFR8Z4","kind":"state.set","occurred_at":"2026-12-26T11:09:29.996Z","actor":"deepak","entity":{"type":"task","id":"T11a"},"expected_version":0,"data":{"field":"summary","value":"Implement rifle hit test, recoil, reserve and reload. Tune responsive weapon handling."}}

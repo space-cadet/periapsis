@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NA7RX6NT0Y1FY5BVQB34","kind":"record.edit","occurred_at":"2026-12-26T11:09:32.702Z","actor":"deepak","entity":{"type":"task","id":"T11c"},"data":{"task_id":"T11c","description":"Planned. Test penetration, hit zones and equipment damage","period":"afternoon","files":[]}}

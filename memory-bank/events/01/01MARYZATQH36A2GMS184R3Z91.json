@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZATQH36A2GMS184R3Z91","kind":"state.set","occurred_at":"2026-12-26T10:40:03.927Z","actor":"deepak","entity":{"type":"task","id":"T4c"},"expected_version":0,"data":{"field":"title","value":"Checkpoint recovery"}}

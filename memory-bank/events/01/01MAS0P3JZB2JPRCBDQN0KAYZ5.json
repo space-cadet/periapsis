@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P3JZB2JPRCBDQN0KAYZ5","kind":"record.edit","occurred_at":"2026-12-26T11:09:58.745Z","actor":"deepak","entity":{"type":"task","id":"T20c"},"data":{"task_id":"T20c","description":"Planned. Tune resolution, memory and thermal response","period":"afternoon","files":[]}}

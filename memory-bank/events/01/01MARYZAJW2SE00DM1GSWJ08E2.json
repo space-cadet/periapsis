@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZAJW2SE00DM1GSWJ08E2","kind":"state.set","occurred_at":"2026-12-26T10:40:03.673Z","actor":"deepak","entity":{"type":"task","id":"T4a"},"expected_version":0,"data":{"field":"summary","value":"Test occlusion, sound investigation and loss of contact."}}

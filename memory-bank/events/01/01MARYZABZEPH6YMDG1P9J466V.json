@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZABZEPH6YMDG1P9J466V","kind":"record.edit","occurred_at":"2026-12-26T10:40:03.449Z","actor":"deepak","entity":{"type":"task","id":"T3d"},"data":{"task_id":"T3d","description":"Planned T3d. Add modular panels, baked lights and spatial sound. Measure a 30 minute run.","period":"afternoon","files":[]}}

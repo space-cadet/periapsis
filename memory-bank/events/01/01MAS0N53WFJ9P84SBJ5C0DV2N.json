@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N53WFJ9P84SBJ5C0DV2N","kind":"record.edit","occurred_at":"2026-12-26T11:09:27.499Z","actor":"deepak","entity":{"type":"task","id":"T10"},"data":{"task_id":"T10","description":"Started. Support coordinated movement and aiming.","period":"afternoon","files":[]}}

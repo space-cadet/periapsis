@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZB29VRC1D8DQF6ANMDYP","kind":"record.edit","occurred_at":"2026-12-26T10:40:04.162Z","actor":"deepak","entity":{"type":"task","id":"T5a"},"data":{"task_id":"T5a","description":"Planned T5a. Test a breach and isolation between two compartments.","period":"afternoon","files":[]}}

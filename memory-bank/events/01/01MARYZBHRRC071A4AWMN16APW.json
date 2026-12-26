@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBHRRC071A4AWMN16APW","kind":"state.set","occurred_at":"2026-12-26T10:40:04.662Z","actor":"deepak","entity":{"type":"task","id":"T6a"},"expected_version":0,"data":{"field":"summary","value":"Write original crew records and reveal a contradiction through instruments."}}

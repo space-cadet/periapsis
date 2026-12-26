@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBCM2003DAG0TC1M9JMY","kind":"state.set","occurred_at":"2026-12-26T10:40:04.496Z","actor":"deepak","entity":{"type":"task","id":"T6"},"expected_version":0,"data":{"field":"summary","value":"Play through from docking to extraction offline."}}

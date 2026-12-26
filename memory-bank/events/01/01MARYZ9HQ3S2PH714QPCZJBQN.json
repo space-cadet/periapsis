@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9HQ3S2PH714QPCZJBQN","kind":"state.set","occurred_at":"2026-12-26T10:40:02.615Z","actor":"deepak","entity":{"type":"task","id":"T2"},"expected_version":0,"data":{"field":"title","value":"Android development environment"}}

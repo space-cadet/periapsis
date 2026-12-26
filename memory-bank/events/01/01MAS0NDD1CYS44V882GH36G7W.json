@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NDD1CYS44V882GH36G7W","kind":"state.set","occurred_at":"2026-12-26T11:09:36.032Z","actor":"deepak","entity":{"type":"task","id":"T12c"},"expected_version":0,"data":{"field":"title","value":"Test gravity transitions, boots and recoil"}}

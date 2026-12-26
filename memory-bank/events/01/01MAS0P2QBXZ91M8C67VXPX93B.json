@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P2QBXZ91M8C67VXPX93B","kind":"state.set","occurred_at":"2026-12-26T11:09:57.866Z","actor":"deepak","entity":{"type":"task","id":"T20"},"expected_version":0,"data":{"field":"title","value":"Android performance and optimization"}}

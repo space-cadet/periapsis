@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS2ZTM9VFR2SG1GGGB3E0Z8","kind":"state.set","occurred_at":"2026-12-26T11:50:14.409Z","actor":"deepak","entity":{"type":"task","id":"T21d"},"expected_version":0,"data":{"field":"title","value":"Native Godot cargo lab"}}

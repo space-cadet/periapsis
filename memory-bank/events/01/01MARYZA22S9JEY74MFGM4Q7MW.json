@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZA22S9JEY74MFGM4Q7MW","kind":"record.edit","occurred_at":"2026-12-26T10:40:03.133Z","actor":"deepak","entity":{"type":"task","id":"T3a"},"data":{"task_id":"T3a","description":"Planned T3a. Connect airlock, corridor and engineering with working collision and a pressure door.","period":"afternoon","files":[]}}

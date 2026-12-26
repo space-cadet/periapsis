@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZB6BFS5R46EVV75GWD7T","kind":"state.set","occurred_at":"2026-12-26T10:40:04.299Z","actor":"deepak","entity":{"type":"task","id":"T5b"},"expected_version":0,"data":{"field":"title","value":"Zero gravity"}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZA8EP6K5ENQ9Q2EFVTCY","kind":"state.set","occurred_at":"2026-12-26T10:40:03.339Z","actor":"deepak","entity":{"type":"task","id":"T3c"},"expected_version":0,"data":{"field":"summary","value":"Verify hit feedback, ammo, reload and illumination in darkness."}}

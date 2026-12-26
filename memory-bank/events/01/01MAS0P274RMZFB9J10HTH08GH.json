@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P274RMZFB9J10HTH08GH","kind":"state.set","occurred_at":"2026-12-26T11:09:57.342Z","actor":"deepak","entity":{"type":"task","id":"T19c"},"expected_version":0,"data":{"field":"summary","value":"Track import budgets, textures and animation sources. Keep artwork reproducible and compact."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P2RM6Z117R3KMJFH893P","kind":"record.edit","occurred_at":"2026-12-26T11:09:57.866Z","actor":"deepak","entity":{"type":"task","id":"T20"},"data":{"task_id":"T20","description":"Planned. Measure sustainable performance on CPH2661.","period":"afternoon","files":[]}}

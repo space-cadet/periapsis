@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9YWSP7F47AQ1ZYDW86H","kind":"record.edit","occurred_at":"2026-12-26T10:40:03.031Z","actor":"deepak","entity":{"type":"task","id":"T3"},"data":{"task_id":"T3","description":"Planned T3. Complete the full airlock walk on the phone.","period":"afternoon","files":[]}}

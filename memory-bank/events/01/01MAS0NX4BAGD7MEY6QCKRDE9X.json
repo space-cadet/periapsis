@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NX4BAGD7MEY6QCKRDE9X","kind":"record.edit","occurred_at":"2026-12-26T11:09:52.085Z","actor":"deepak","entity":{"type":"task","id":"T17c"},"data":{"task_id":"T17c","description":"Planned. Interact with cameras, power and inspection drone","period":"afternoon","files":[]}}

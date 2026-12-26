@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N297JRM1JJPNM1FKG3F6","kind":"record.edit","occurred_at":"2026-12-26T11:09:24.641Z","actor":"deepak","entity":{"type":"task","id":"T7c"},"data":{"task_id":"T7c","description":"Planned. Review the first encounter for tension and agency","period":"afternoon","files":[]}}

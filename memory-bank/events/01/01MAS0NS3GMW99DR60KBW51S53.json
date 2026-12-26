@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NS3GMW99DR60KBW51S53","kind":"state.set","occurred_at":"2026-12-26T11:09:47.996Z","actor":"deepak","entity":{"type":"task","id":"T16c"},"expected_version":0,"data":{"field":"summary","value":"Compare suit conduction and exterior silence. Use sound to convey equipment and danger."}}

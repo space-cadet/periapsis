@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NBQB95QSJFKF9CCSTJFQ","kind":"state.set","occurred_at":"2026-12-26T11:09:34.299Z","actor":"deepak","entity":{"type":"task","id":"T12a"},"expected_version":0,"data":{"field":"summary","value":"Connect pump power to lighting, hatch and investigation. Make consequences propagate between ship systems."}}

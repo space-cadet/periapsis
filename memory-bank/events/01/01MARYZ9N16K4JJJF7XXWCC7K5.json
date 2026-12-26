@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9N16K4JJJF7XXWCC7K5","kind":"state.set","occurred_at":"2026-12-26T10:40:02.719Z","actor":"deepak","entity":{"type":"task","id":"T2a"},"expected_version":0,"data":{"field":"summary","value":"Check Hub download sizes, installed SDK compatibility and available SSD space before installing."}}

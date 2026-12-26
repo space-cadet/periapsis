@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N1ZM9SPS6E70J2EMYMQN","kind":"state.set","occurred_at":"2026-12-26T11:09:24.338Z","actor":"deepak","entity":{"type":"task","id":"T7a"},"expected_version":0,"data":{"field":"summary","value":"Document five hypotheses and possible tests. Compare clues through play before settling the premise."}}

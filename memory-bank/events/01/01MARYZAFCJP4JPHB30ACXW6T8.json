@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZAFCJP4JPHB30ACXW6T8","kind":"state.set","occurred_at":"2026-12-26T10:40:03.562Z","actor":"deepak","entity":{"type":"task","id":"T4"},"expected_version":0,"data":{"field":"summary","value":"Escape with the crew log by stealth or combat."}}

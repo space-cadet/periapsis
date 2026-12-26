@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS2ZT5JR26SQ5HDXMGEV919","kind":"state.set","occurred_at":"2026-12-26T11:50:13.926Z","actor":"deepak","entity":{"type":"task","id":"T2a"},"expected_version":1,"data":{"field":"summary","value":"Verify room for a Mac editor and identify Android tools for later."}}

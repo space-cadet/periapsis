@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS1ZYX8CD1JWYFBSCJFEX4Y","kind":"state.set","occurred_at":"2026-12-26T11:32:50.216Z","actor":"deepak","entity":{"type":"task","id":"T17d"},"expected_version":0,"data":{"field":"title","value":"Cycling belt and secondary pistol"}}

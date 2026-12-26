@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZB220GVG9BKQ2V4W27EX","kind":"state.set","occurred_at":"2026-12-26T10:40:04.162Z","actor":"deepak","entity":{"type":"task","id":"T5a"},"expected_version":0,"data":{"field":"title","value":"Pressure and sound"}}

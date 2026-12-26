@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NH30QA19M3NCNYRSQDJN","kind":"state.set","occurred_at":"2026-12-26T11:09:39.802Z","actor":"deepak","entity":{"type":"task","id":"T14"},"expected_version":0,"data":{"field":"summary","value":"Test individual anomalous observations."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0P0YEQTB4VHGJYCZYE3X6","kind":"state.set","occurred_at":"2026-12-26T11:09:56.042Z","actor":"deepak","entity":{"type":"task","id":"T19"},"expected_version":0,"data":{"field":"summary","value":"Keep artwork reproducible and compact."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N2X0V985NPAZS32QKSDD","kind":"record.edit","occurred_at":"2026-12-26T11:09:25.274Z","actor":"deepak","entity":{"type":"task","id":"T8c"},"data":{"task_id":"T8c","description":"Planned. Extend to lab, containment, drive, bridge and observation deck","period":"afternoon","files":[]}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYYE1560K28YZVFCBQJ6F8","kind":"state.set","occurred_at":"2026-12-26T10:39:34.434Z","actor":"deepak","entity":{"type":"task","id":"T1"},"expected_version":0,"data":{"field":"title","value":"Establish project and design brief"}}

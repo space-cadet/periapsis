@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NA6AZT4CJ7J8CB9T6Z02","kind":"state.set","occurred_at":"2026-12-26T11:09:32.702Z","actor":"deepak","entity":{"type":"task","id":"T11c"},"expected_version":0,"data":{"field":"summary","value":"Test penetration, hit zones and equipment damage. Tune responsive weapon handling."}}

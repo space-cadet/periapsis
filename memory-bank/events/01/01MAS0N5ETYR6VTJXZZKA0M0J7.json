@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N5ETYR6VTJXZZKA0M0J7","kind":"state.set","occurred_at":"2026-12-26T11:09:27.895Z","actor":"deepak","entity":{"type":"task","id":"T10a"},"expected_version":0,"data":{"field":"summary","value":"Wire keyboard, mouse and touch movement to collision. Support coordinated movement and aiming."}}

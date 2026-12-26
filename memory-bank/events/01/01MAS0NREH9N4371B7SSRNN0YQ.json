@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NREH9N4371B7SSRNN0YQ","kind":"state.set","occurred_at":"2026-12-26T11:09:47.345Z","actor":"deepak","entity":{"type":"task","id":"T16b"},"expected_version":0,"data":{"field":"title","value":"Localize machinery, footsteps and contacts through hatches"}}

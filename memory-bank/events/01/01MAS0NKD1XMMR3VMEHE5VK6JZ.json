@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NKD1XMMR3VMEHE5VK6JZ","kind":"state.set","occurred_at":"2026-12-26T11:09:42.132Z","actor":"deepak","entity":{"type":"task","id":"T14c"},"expected_version":0,"data":{"field":"summary","value":"Measure local gravity and material anomalies with instruments. Test individual anomalous observations."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBP9JJ76YVHGXBD8EFA9","kind":"state.set","occurred_at":"2026-12-26T10:40:04.807Z","actor":"deepak","entity":{"type":"task","id":"T6b"},"expected_version":0,"data":{"field":"summary","value":"Verify both escape routes, save recovery and sustained performance on the Nord 4."}}

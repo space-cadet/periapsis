@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZAYG71SM25ZKG9D9NH7E","kind":"record.edit","occurred_at":"2026-12-26T10:40:04.042Z","actor":"deepak","entity":{"type":"task","id":"T5"},"data":{"task_id":"T5","description":"Planned T5. Keep mechanics that improve tactical choices.","period":"afternoon","files":[]}}

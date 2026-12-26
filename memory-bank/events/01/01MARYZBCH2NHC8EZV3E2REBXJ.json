@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBCH2NHC8EZV3E2REBXJ","kind":"state.set","occurred_at":"2026-12-26T10:40:04.496Z","actor":"deepak","entity":{"type":"task","id":"T6"},"expected_version":0,"data":{"field":"title","value":"Complete the mission"}}

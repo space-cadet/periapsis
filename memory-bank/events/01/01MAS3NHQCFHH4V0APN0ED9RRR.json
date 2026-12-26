@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS3NHQCFHH4V0APN0ED9RRR","kind":"record.edit","occurred_at":"2026-12-26T12:02:06.188Z","actor":"deepak","entity":{"type":"task","id":"T10d"},"data":{"task_id":"T10d","description":"Native smoke check confirmed suit visibility. Verify camera and weapon clearance near steps and walls in both views.","period":"evening","files":[]}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NA56YW2BAXZJ9E0DE3W0","kind":"state.set","occurred_at":"2026-12-26T11:09:32.702Z","actor":"deepak","entity":{"type":"task","id":"T11c"},"expected_version":0,"data":{"field":"title","value":"Test penetration, hit zones and equipment damage"}}

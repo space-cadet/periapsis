@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZBHWSZ9E4C4DKG8NVC10","kind":"record.edit","occurred_at":"2026-12-26T10:40:04.662Z","actor":"deepak","entity":{"type":"task","id":"T6a"},"data":{"task_id":"T6a","description":"Planned T6a. Write original crew records and reveal a contradiction through instruments.","period":"afternoon","files":[]}}

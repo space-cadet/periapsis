@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NJ4AN2CRBE2ZQ7DZP6R5","kind":"state.set","occurred_at":"2026-12-26T11:09:40.864Z","actor":"deepak","entity":{"type":"task","id":"T14b"},"expected_version":0,"data":{"field":"summary","value":"Compare two room histories using a marked object. Test individual anomalous observations."}}

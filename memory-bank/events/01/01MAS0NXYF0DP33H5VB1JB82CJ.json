@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NXYF0DP33H5VB1JB82CJ","kind":"state.set","occurred_at":"2026-12-26T11:09:52.967Z","actor":"deepak","entity":{"type":"task","id":"T18"},"expected_version":0,"data":{"field":"summary","value":"Let evidence reveal the story."}}

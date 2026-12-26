@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N5PBN0R4G9ZZWT21VCKR","kind":"state.set","occurred_at":"2026-12-26T11:09:28.138Z","actor":"deepak","entity":{"type":"task","id":"T10b"},"expected_version":0,"data":{"field":"title","value":"Calibrate gyro, sensitivity and touchscreen layout on device"}}

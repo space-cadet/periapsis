@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NS2WKC2T4WNM4AZZ0HMX","kind":"state.set","occurred_at":"2026-12-26T11:09:47.996Z","actor":"deepak","entity":{"type":"task","id":"T16c"},"expected_version":0,"data":{"field":"title","value":"Compare suit conduction and exterior silence"}}

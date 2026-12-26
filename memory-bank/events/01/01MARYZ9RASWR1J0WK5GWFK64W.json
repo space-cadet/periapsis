@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZ9RASWR1J0WK5GWFK64W","kind":"state.set","occurred_at":"2026-12-26T10:40:02.824Z","actor":"deepak","entity":{"type":"task","id":"T2b"},"expected_version":0,"data":{"field":"summary","value":"Record editor and dependency versions and create a URP project."}}

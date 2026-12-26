@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NREP6ST4E7CN6RMADGX2","kind":"state.set","occurred_at":"2026-12-26T11:09:47.345Z","actor":"deepak","entity":{"type":"task","id":"T16b"},"expected_version":0,"data":{"field":"summary","value":"Localize machinery, footsteps and contacts through hatches. Use sound to convey equipment and danger."}}

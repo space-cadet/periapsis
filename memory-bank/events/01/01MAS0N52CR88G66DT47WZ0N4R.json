@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0N52CR88G66DT47WZ0N4R","kind":"state.set","occurred_at":"2026-12-26T11:09:27.499Z","actor":"deepak","entity":{"type":"task","id":"T10"},"expected_version":0,"data":{"field":"title","value":"First-person player controller"}}

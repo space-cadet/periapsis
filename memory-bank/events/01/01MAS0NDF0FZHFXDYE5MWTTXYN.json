@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAS0NDF0FZHFXDYE5MWTTXYN","kind":"record.edit","occurred_at":"2026-12-26T11:09:36.032Z","actor":"deepak","entity":{"type":"task","id":"T12c"},"data":{"task_id":"T12c","description":"Planned. Test gravity transitions, boots and recoil","period":"afternoon","files":[]}}

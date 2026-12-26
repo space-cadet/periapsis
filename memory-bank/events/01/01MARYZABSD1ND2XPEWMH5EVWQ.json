@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MARYZABSD1ND2XPEWMH5EVWQ","kind":"state.set","occurred_at":"2026-12-26T10:40:03.449Z","actor":"deepak","entity":{"type":"task","id":"T3d"},"expected_version":0,"data":{"field":"title","value":"Art and performance pass"}}
