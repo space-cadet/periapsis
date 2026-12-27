@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV9BQCMN6K207H2Z91BGB","kind":"state.set","occurred_at":"2026-12-27T09:55:57.430Z","actor":"deepak","entity":{"type":"task","id":"T25g"},"expected_version":0,"data":{"field":"title","value":"Validate spoken requests against game actions"}}

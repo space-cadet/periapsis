@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV4N93P3NF16F3XM4HM43","kind":"state.set","occurred_at":"2026-12-27T09:55:52.617Z","actor":"deepak","entity":{"type":"task","id":"T22f"},"expected_version":0,"data":{"field":"title","value":"Connect the station to spacecraft and mission departures"}}

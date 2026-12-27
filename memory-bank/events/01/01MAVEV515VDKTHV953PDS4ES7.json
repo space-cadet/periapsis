@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV515VDKTHV953PDS4ES7","kind":"state.set","occurred_at":"2026-12-27T09:55:52.995Z","actor":"deepak","entity":{"type":"task","id":"T23a"},"expected_version":0,"data":{"field":"summary","value":"Implement navigation, pathfinding and obstacle avoidance. See memory-bank/implementation-details/inhabitants.md"}}

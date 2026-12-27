@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV6HSMJA6R1F0MV7CDNFR","kind":"state.set","occurred_at":"2026-12-27T09:55:54.553Z","actor":"deepak","entity":{"type":"task","id":"T24a"},"expected_version":0,"data":{"field":"title","value":"Offer context-sensitive actions"}}

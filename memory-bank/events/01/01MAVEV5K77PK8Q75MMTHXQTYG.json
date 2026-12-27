@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV5K77PK8Q75MMTHXQTYG","kind":"state.set","occurred_at":"2026-12-27T09:55:53.573Z","actor":"deepak","entity":{"type":"task","id":"T23d"},"expected_version":0,"data":{"field":"summary","value":"Prototype alien locomotion and behaviour. See memory-bank/implementation-details/inhabitants.md"}}

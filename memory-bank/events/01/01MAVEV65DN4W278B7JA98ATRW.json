@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV65DN4W278B7JA98ATRW","kind":"state.set","occurred_at":"2026-12-27T09:55:54.156Z","actor":"deepak","entity":{"type":"task","id":"T23g"},"expected_version":0,"data":{"field":"title","value":"Measure and optimise distant actors and crowds"}}

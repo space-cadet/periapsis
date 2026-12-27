@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV94PKHQHGTR2Z1G3ACM7","kind":"state.set","occurred_at":"2026-12-27T09:55:57.206Z","actor":"deepak","entity":{"type":"task","id":"T25f"},"expected_version":0,"data":{"field":"title","value":"Ground conversations in character knowledge and game state"}}

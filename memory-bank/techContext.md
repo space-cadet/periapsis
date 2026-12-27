@@ -25,3 +25,9 @@ Run the relevant Godot checks from the repository root. Replace layout_test.gd w
 Headless runs check input and simulation. The Mac Metal renderer checks framing and presentation. APK verification checks packaging and signatures. Record phone launch, interaction and sustained performance separately.
 
 On CPH2661, Android reported a 1,019 ms cold launch for 0.5.0. A short sample of 125 presentation intervals averaged 45.1 fps with a median interval of 22.17 ms. Version 0.5.1 reported a 1,353 ms cold launch and started the game loop. These single launches cannot establish a trend. The earlier frame sample predates the expanded layout. Touch latency, sustained frame rates and thermal behavior remain unmeasured.
+
+## Asterion 0.6.0
+
+Android version code 3 installed over 0.5.1 on CPH2661. Android reported a 1,277 ms cold launch and Godot entered its main loop. The [drill](implementation-details/drone-challenge.md), layout and controls tests passed. Use the command above with drill_test.gd. Prefer real time for audio cleanup checks as accelerated headless runs can exit with active WAV playback warnings.
+
+The proposed [voice integration](implementation-details/voice-conversations.md) needs a Godot Android plugin, Gradle library dependency, microphone permission and English model tests. The current APK has no Hanyu-Xue dependency. Profile the atrium alone before adding speech.

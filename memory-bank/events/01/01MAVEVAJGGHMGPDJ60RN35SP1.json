@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEVAJGGHMGPDJ60RN35SP1","kind":"state.set","occurred_at":"2026-12-27T09:55:58.672Z","actor":"deepak","entity":{"type":"task","id":"T9"},"expected_version":1,"data":{"field":"summary","value":"Keep the deck readable under emergency power. Test daylight, long sightlines, glazing and indirect light."}}

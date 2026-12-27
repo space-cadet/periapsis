@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV6QWWP92F4TK4ZDD86CC","kind":"state.set","occurred_at":"2026-12-27T09:55:54.747Z","actor":"deepak","entity":{"type":"task","id":"T24b"},"expected_version":0,"data":{"field":"title","value":"Write branching dialogue and offline responses"}}

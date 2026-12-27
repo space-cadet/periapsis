@@ -2,34 +2,41 @@
 
 # Session Cache
 
-- **Events Applied**: 593
-- **Tasks Tracked**: 89
-- **Edits Recorded**: 125
+- **Events Applied**: 794
+- **Tasks Tracked**: 124
+- **Edits Recorded**: 173
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-27-morning.md](sessions/2026-12-27-morning.md)
-- **Current Focus Task**: T10b
-- **Latest Activity**: 2026-12-27 13:01:31 GMT+5:30 [T10b] — Player praised the redesigned 0.5.1 controls. Earlier play confirmed climbing, throwing and releasing felt good. Confirm right-thumb sprint comfort and custom layout use on the phone. Gyro aiming and haptics remain proposals.
+- **Current Focus Task**: T22a
+- **Latest Activity**: 2026-12-27 15:26:00 GMT+5:30 [T22a] — Recorded the station plan, inhabitants, interactions, voice research and proposed milestones. No atrium scene built yet.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-27 13:01:31 GMT+5:30
-- **Summary**: Asterion 0.5.1 installed on Nord 4 with positive feedback. Android is the main playtest platform. Six new subsystem tasks are in progress.
+- **Recorded**: 2026-12-27 15:26:00 GMT+5:30
+- **Summary**: 0.6.0 drone drill completed and replayed on Nord 4. Move to a spacious station atrium. Keep the drill accessible. Defer drone visibility, effects, personal bests, armed opponents and gyro.
 
 ### Next
 
-- Assess right-side sprint and custom layout comfort on the Nord 4. Discuss gyro aiming before tuning it.
-- Verify offline cold launch for T2 and measure current frame pacing and touch latency for T20a.
+- Block out a separate walkable atrium with a sunlit plaza, broad stair, gallery and planet view. Reuse movement and touch controls.
+- Test openness, navigation, collision and frame pacing on the Nord 4 before adding a service robot, then voice.
+
+### Open Questions
+
+- Which optional voice provider and English models give acceptable response time during gameplay?
 
 ### References
 
 - `memory-bank/projectbrief.md`
 - `memory-bank/systemPatterns.md`
 - `memory-bank/techContext.md`
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/implementation-details/inhabitants.md`
+- `memory-bank/implementation-details/interactions.md`
+- `memory-bank/implementation-details/voice-conversations.md`
+- `memory-bank/implementation-details/drone-challenge.md`
 - `memory-bank/implementation-details/ship.md`
-- `memory-bank/implementation-details/player-controller.md`
-- `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/mobile-controls.md`
 - `memory-bank/implementation-details/asset-pipeline.md`
+- `memory-bank/implementation-details/mobile-controls.md`
 
 ## Active Tasks
 
@@ -81,6 +88,40 @@
 - **T21** (in_progress): Integration, testing and playable builds
 - **T21c** (pending): Verify offline device launch, controls and both routes
 - **T21d** (in_progress): Native Godot cargo lab
+- **T22** (in_progress): Space station and atrium
+- **T22a** (in_progress): Build a spacious walkable atrium
+- **T22b** (pending): Add observation windows, a planet and exterior activity
+- **T22c** (pending): Connect balconies, stairs, lifts and corridors
+- **T22d** (pending): Develop furniture, vegetation, signage and civilian interiors
+- **T22e** (pending): Establish distinct station facilities and functional areas
+- **T22f** (pending): Connect the station to spacecraft and mission departures
+- **T23** (pending): Inhabitants and autonomous behaviour
+- **T23a** (pending): Implement navigation, pathfinding and obstacle avoidance
+- **T23b** (pending): Build an autonomous service robot
+- **T23c** (pending): Model and animate human characters
+- **T23d** (pending): Prototype alien locomotion and behaviour
+- **T23e** (pending): Simulate daily routines, social groups and environmental responses
+- **T23f** (pending): Model perception, personality and emotion
+- **T23g** (pending): Measure and optimise distant actors and crowds
+- **T24** (pending): Character interaction and relationships
+- **T24a** (pending): Offer context-sensitive actions
+- **T24b** (pending): Write branching dialogue and offline responses
+- **T24c** (pending): Animate gestures, gaze, expressions and body language
+- **T24d** (pending): Persist character identity, knowledge and memory
+- **T24e** (pending): Track trust, familiarity and relationships
+- **T24f** (pending): Support requests, assistance, trade and missions
+- **T24g** (pending): Explore creature interaction, feeding and companionship
+- **T25** (pending): AI-powered voice conversations
+- **T25a** (pending): Assess Hanyu-Xue speech engine reuse for Android
+- **T25b** (pending): Develop a Godot Android speech plugin
+- **T25c** (pending): Test English recognition and synthesis
+- **T25d** (pending): Handle turn-taking, cancellation and interruption
+- **T25e** (pending): Integrate interchangeable language model providers
+- **T25f** (pending): Ground conversations in character knowledge and game state
+- **T25g** (pending): Validate spoken requests against game actions
+- **T25h** (pending): Add spatial voice playback and lip synchronisation
+- **T25i** (pending): Benchmark Mac-hosted and on-device inference
+- **T25j** (pending): Implement offline fallback, privacy controls and conversation persistence
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route
 - **T3b** (in_progress): Movement and aiming

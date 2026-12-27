@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV49HRG9Y72RZ1KA32MB5","kind":"state.set","occurred_at":"2026-12-27T09:55:52.241Z","actor":"deepak","entity":{"type":"task","id":"T22d"},"expected_version":0,"data":{"field":"title","value":"Develop furniture, vegetation, signage and civilian interiors"}}

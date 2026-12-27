@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV65EBE116D4X6K8C7V2X","kind":"state.set","occurred_at":"2026-12-27T09:55:54.156Z","actor":"deepak","entity":{"type":"task","id":"T23g"},"expected_version":0,"data":{"field":"summary","value":"Measure and optimise distant actors and crowds. See memory-bank/implementation-details/inhabitants.md"}}

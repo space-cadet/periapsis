@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEVB5D56ZPYGNA17SJHNKM","kind":"state.set","occurred_at":"2026-12-27T09:55:59.277Z","actor":"deepak","entity":{"type":"task","id":"T15"},"expected_version":1,"data":{"field":"summary","value":"Give the player a visual reference outside. Frame a planet and passing traffic from the atrium."}}

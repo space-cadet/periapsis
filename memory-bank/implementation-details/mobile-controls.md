@@ -28,3 +28,9 @@ The canvas expands from a 1280 × 720 reference. Default right-side controls fol
 Preferences live in `user://touch-v1.cfg`. They are independent of the scene checkpoints described in [system patterns](../systemPatterns.md). Changing controls must leave the saved game intact.
 
 Use `game/tests/layout_test.gd` with `-- --touch --test-controls` for an isolated preference file. Check movement while sprinting, release on pause, rejected drops and reload. The controls test also covers simultaneous firing and movement. Physical thumb reach still needs player feedback. Gyro aim, haptics, adjustable radii and saved layout profiles are proposals.
+
+## Scene actions
+
+In the [cargo drill](drone-challenge.md), FIRE starts scoring with the first shot. SWAP changes weapons and RELOAD refills the current magazine. MORE pauses the round and offers RESTART DRILL. The redesigned controls received positive feedback. Gyro tuning is deferred.
+
+For the station, offer contextual Talk or Inspect within reach. Keep subtitles, Done, repeat and exit accessible without disturbing movement, custom control positions or saved preferences. Cancel listening on pause or departure.

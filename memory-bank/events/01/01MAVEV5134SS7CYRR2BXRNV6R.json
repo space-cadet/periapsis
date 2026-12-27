@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV5134SS7CYRR2BXRNV6R","kind":"state.set","occurred_at":"2026-12-27T09:55:52.995Z","actor":"deepak","entity":{"type":"task","id":"T23a"},"expected_version":0,"data":{"field":"title","value":"Implement navigation, pathfinding and obstacle avoidance"}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV8QQF5PYA34GEJ94QWK6","kind":"state.set","occurred_at":"2026-12-27T09:55:56.789Z","actor":"deepak","entity":{"type":"task","id":"T25d"},"expected_version":0,"data":{"field":"summary","value":"Handle turn-taking, cancellation and interruption. See memory-bank/implementation-details/voice-conversations.md"}}

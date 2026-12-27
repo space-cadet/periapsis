@@ -63,6 +63,41 @@
 | T21b | Exercise quiet and combat extractions automatically | completed | HIGH | 2026-12-26 16:39:59 GMT+5:30 | [Details](tasks/T21b.md) |
 | T21c | Verify offline device launch, controls and both routes | pending | HIGH | 2026-12-26 16:41:21 GMT+5:30 | [Details](tasks/T21c.md) |
 | T21d | Native Godot cargo lab | in_progress | HIGH | 2026-12-26 17:20:14 GMT+5:30 | [Details](tasks/T21d.md) |
+| T21e | Drone elimination challenge | completed | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T21e.md) |
+| T22 | Space station and atrium | in_progress | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T22.md) |
+| T22a | Build a spacious walkable atrium | in_progress | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T22a.md) |
+| T22b | Add observation windows, a planet and exterior activity | pending | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T22b.md) |
+| T22c | Connect balconies, stairs, lifts and corridors | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T22c.md) |
+| T22d | Develop furniture, vegetation, signage and civilian interiors | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T22d.md) |
+| T22e | Establish distinct station facilities and functional areas | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T22e.md) |
+| T22f | Connect the station to spacecraft and mission departures | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T22f.md) |
+| T23 | Inhabitants and autonomous behaviour | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T23.md) |
+| T23a | Implement navigation, pathfinding and obstacle avoidance | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T23a.md) |
+| T23b | Build an autonomous service robot | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23b.md) |
+| T23c | Model and animate human characters | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23c.md) |
+| T23d | Prototype alien locomotion and behaviour | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23d.md) |
+| T23e | Simulate daily routines, social groups and environmental responses | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23e.md) |
+| T23f | Model perception, personality and emotion | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23f.md) |
+| T23g | Measure and optimise distant actors and crowds | pending | HIGH | 2026-12-27 15:25:54 GMT+5:30 | [Details](tasks/T23g.md) |
+| T24 | Character interaction and relationships | pending | HIGH | 2026-12-27 15:25:54 GMT+5:30 | [Details](tasks/T24.md) |
+| T24a | Offer context-sensitive actions | pending | HIGH | 2026-12-27 15:25:54 GMT+5:30 | [Details](tasks/T24a.md) |
+| T24b | Write branching dialogue and offline responses | pending | HIGH | 2026-12-27 15:25:54 GMT+5:30 | [Details](tasks/T24b.md) |
+| T24c | Animate gestures, gaze, expressions and body language | pending | HIGH | 2026-12-27 15:25:54 GMT+5:30 | [Details](tasks/T24c.md) |
+| T24d | Persist character identity, knowledge and memory | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T24d.md) |
+| T24e | Track trust, familiarity and relationships | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T24e.md) |
+| T24f | Support requests, assistance, trade and missions | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T24f.md) |
+| T24g | Explore creature interaction, feeding and companionship | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T24g.md) |
+| T25 | AI-powered voice conversations | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T25.md) |
+| T25a | Assess Hanyu-Xue speech engine reuse for Android | pending | HIGH | 2026-12-27 15:25:56 GMT+5:30 | [Details](tasks/T25a.md) |
+| T25b | Develop a Godot Android speech plugin | pending | HIGH | 2026-12-27 15:25:56 GMT+5:30 | [Details](tasks/T25b.md) |
+| T25c | Test English recognition and synthesis | pending | HIGH | 2026-12-27 15:25:56 GMT+5:30 | [Details](tasks/T25c.md) |
+| T25d | Handle turn-taking, cancellation and interruption | pending | HIGH | 2026-12-27 15:25:56 GMT+5:30 | [Details](tasks/T25d.md) |
+| T25e | Integrate interchangeable language model providers | pending | HIGH | 2026-12-27 15:25:56 GMT+5:30 | [Details](tasks/T25e.md) |
+| T25f | Ground conversations in character knowledge and game state | pending | HIGH | 2026-12-27 15:25:57 GMT+5:30 | [Details](tasks/T25f.md) |
+| T25g | Validate spoken requests against game actions | pending | HIGH | 2026-12-27 15:25:57 GMT+5:30 | [Details](tasks/T25g.md) |
+| T25h | Add spatial voice playback and lip synchronisation | pending | HIGH | 2026-12-27 15:25:57 GMT+5:30 | [Details](tasks/T25h.md) |
+| T25i | Benchmark Mac-hosted and on-device inference | pending | HIGH | 2026-12-27 15:25:57 GMT+5:30 | [Details](tasks/T25i.md) |
+| T25j | Implement offline fallback, privacy controls and conversation persistence | pending | HIGH | 2026-12-27 15:25:58 GMT+5:30 | [Details](tasks/T25j.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |
 | T2b | Configure Godot Android export | completed | HIGH | 2026-12-27 12:35:48 GMT+5:30 | [Details](tasks/T2b.md) |
 | T2c | Build and deploy | completed | HIGH | 2026-12-27 12:38:15 GMT+5:30 | [Details](tasks/T2c.md) |

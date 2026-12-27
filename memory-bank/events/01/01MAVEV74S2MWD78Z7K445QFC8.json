@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV74S2MWD78Z7K445QFC8","kind":"state.set","occurred_at":"2026-12-27T09:55:55.161Z","actor":"deepak","entity":{"type":"task","id":"T24d"},"expected_version":0,"data":{"field":"title","value":"Persist character identity, knowledge and memory"}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV94R2QJ8BS6E77GYB8Y8","kind":"state.set","occurred_at":"2026-12-27T09:55:57.206Z","actor":"deepak","entity":{"type":"task","id":"T25f"},"expected_version":0,"data":{"field":"summary","value":"Ground conversations in character knowledge and game state. See memory-bank/implementation-details/voice-conversations.md"}}

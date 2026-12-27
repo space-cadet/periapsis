@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV9S2CPD035QMW1N23QMB","kind":"state.set","occurred_at":"2026-12-27T09:55:57.857Z","actor":"deepak","entity":{"type":"task","id":"T25i"},"expected_version":0,"data":{"field":"title","value":"Benchmark Mac-hosted and on-device inference"}}

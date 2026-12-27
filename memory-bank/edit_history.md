@@ -2,6 +2,118 @@
 
 # Edit History
 
+- **2026-12-27 15:26:00 GMT+5:30** (afternoon) [T22a]: Recorded the station plan, inhabitants, interactions, voice research and proposed milestones. No atrium scene built yet.
+  - Modified: `memory-bank/projectbrief.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/techContext.md`
+  - Created: `memory-bank/implementation-details/station.md`
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+  - Created: `memory-bank/implementation-details/interactions.md`
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+  - Created: `memory-bank/implementation-details/drone-challenge.md`
+  - Modified: `memory-bank/implementation-details/ship.md`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+- **2026-12-27 15:26:00 GMT+5:30** (afternoon) [T21]: Keep the cargo drill playable separately from the station and original lab.
+  - Modified: `memory-bank/systemPatterns.md`
+- **2026-12-27 15:26:00 GMT+5:30** (afternoon) [T20]: Measure an empty and populated atrium, then profile concurrent speech inference.
+  - Modified: `memory-bank/techContext.md`
+- **2026-12-27 15:26:00 GMT+5:30** (afternoon) [T19]: Plan modular civilian architecture and animated inhabitants.
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+- **2026-12-27 15:25:59 GMT+5:30** (afternoon) [T18]: Develop recurring characters and station stories that remember mission outcomes.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:59 GMT+5:30** (afternoon) [T17]: Plan contextual prompts, subtitles and conversation controls.
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+- **2026-12-27 15:25:59 GMT+5:30** (afternoon) [T16]: Plan ambient voices, announcements and spatial dialogue. Drone sound polish is deferred.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:59 GMT+5:30** (afternoon) [T15]: Frame a planet and passing traffic from the atrium.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:59 GMT+5:30** (afternoon) [T11]: Both weapons were tried in the Nord 4 drone drill. Defer armed drones and visibility changes.
+  - Created: `memory-bank/implementation-details/drone-challenge.md`
+- **2026-12-27 15:25:58 GMT+5:30** (afternoon) [T10b]: Touch feedback was positive. Defer gyro tuning during atrium work.
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+- **2026-12-27 15:25:58 GMT+5:30** (afternoon) [T9]: Test daylight, long sightlines, glazing and indirect light.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:58 GMT+5:30** (afternoon) [T8]: Extend modular construction to open civilian interiors.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:58 GMT+5:30** (afternoon) [T7]: Explore a station home between expeditions.
+  - Modified: `memory-bank/projectbrief.md`
+- **2026-12-27 15:25:58 GMT+5:30** (afternoon) [T25j]: Planned. Implement offline fallback, privacy controls and conversation persistence.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:57 GMT+5:30** (afternoon) [T25i]: Planned. Benchmark Mac-hosted and on-device inference.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:57 GMT+5:30** (afternoon) [T25h]: Planned. Add spatial voice playback and lip synchronisation.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:57 GMT+5:30** (afternoon) [T25g]: Planned. Validate spoken requests against game actions.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:57 GMT+5:30** (afternoon) [T25f]: Planned. Ground conversations in character knowledge and game state.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:56 GMT+5:30** (afternoon) [T25e]: Planned. Integrate interchangeable language model providers.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:56 GMT+5:30** (afternoon) [T25d]: Planned. Handle turn-taking, cancellation and interruption.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:56 GMT+5:30** (afternoon) [T25c]: Planned. Test English recognition and synthesis.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:56 GMT+5:30** (afternoon) [T25b]: Planned. Develop a Godot Android speech plugin.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:56 GMT+5:30** (afternoon) [T25a]: Planned. Initial source review identified the reusable Kotlin engine. English models and Godot integration remain untested.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:55 GMT+5:30** (afternoon) [T25]: Planned. AI-powered voice conversations.
+  - Created: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-27 15:25:55 GMT+5:30** (afternoon) [T24g]: Planned. Explore creature interaction, feeding and companionship.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:55 GMT+5:30** (afternoon) [T24f]: Planned. Support requests, assistance, trade and missions.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:55 GMT+5:30** (afternoon) [T24e]: Planned. Track trust, familiarity and relationships.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:55 GMT+5:30** (afternoon) [T24d]: Planned. Persist character identity, knowledge and memory.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:54 GMT+5:30** (afternoon) [T24c]: Planned. Animate gestures, gaze, expressions and body language.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:54 GMT+5:30** (afternoon) [T24b]: Planned. Write branching dialogue and offline responses.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:54 GMT+5:30** (afternoon) [T24a]: Planned. Offer context-sensitive actions.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:54 GMT+5:30** (afternoon) [T24]: Planned. Character interaction and relationships.
+  - Created: `memory-bank/implementation-details/interactions.md`
+- **2026-12-27 15:25:54 GMT+5:30** (afternoon) [T23g]: Planned. Measure and optimise distant actors and crowds.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:53 GMT+5:30** (afternoon) [T23f]: Planned. Model perception, personality and emotion.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:53 GMT+5:30** (afternoon) [T23e]: Planned. Simulate daily routines, social groups and environmental responses.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:53 GMT+5:30** (afternoon) [T23d]: Planned. Prototype alien locomotion and behaviour.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:53 GMT+5:30** (afternoon) [T23c]: Planned. Model and animate human characters.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:53 GMT+5:30** (afternoon) [T23b]: Planned. Build an autonomous service robot.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:52 GMT+5:30** (afternoon) [T23a]: Planned. Implement navigation, pathfinding and obstacle avoidance.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:52 GMT+5:30** (afternoon) [T23]: Planned. Inhabitants and autonomous behaviour.
+  - Created: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-27 15:25:52 GMT+5:30** (afternoon) [T22f]: Planned. Connect the station to spacecraft and mission departures.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:52 GMT+5:30** (afternoon) [T22e]: Planned. Establish distinct station facilities and functional areas.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:52 GMT+5:30** (afternoon) [T22d]: Planned. Develop furniture, vegetation, signage and civilian interiors.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:52 GMT+5:30** (afternoon) [T22c]: Planned. Connect balconies, stairs, lifts and corridors.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:51 GMT+5:30** (afternoon) [T22b]: Planned. Add observation windows, a planet and exterior activity.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:51 GMT+5:30** (afternoon) [T22a]: Selected for the next prototype. The cargo bay felt cramped. Test a sunlit plaza, broad stair, gallery and window on the Nord 4 before adding inhabitants.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:51 GMT+5:30** (afternoon) [T22]: Selected for the next prototype. Space station and atrium.
+  - Created: `memory-bank/implementation-details/station.md`
+- **2026-12-27 15:25:51 GMT+5:30** (afternoon) [T21e]: Built and installed Asterion 0.6.0 on the Nord 4. Drill, controls and layout tests passed. Deepak moved, tried both weapons and replayed for time and accuracy. Visibility and audiovisual polish deferred.
+  - Created: `game/drill.gd`
+  - Created: `game/tests/drill_test.gd`
+  - Created: `memory-bank/implementation-details/drone-challenge.md`
+  - Modified: `game/lab.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/touch.gd`
+  - Modified: `game/export_presets.cfg`
 - **2026-12-27 13:01:31 GMT+5:30** (afternoon) [T10b]: Player praised the redesigned 0.5.1 controls. Earlier play confirmed climbing, throwing and releasing felt good. Confirm right-thumb sprint comfort and custom layout use on the phone. Gyro aiming and haptics remain proposals.
   - Created: `game/touch.gd`
   - Created: `game/tests/layout_test.gd`

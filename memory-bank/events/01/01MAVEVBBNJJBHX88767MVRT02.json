@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEVBBNJJBHX88767MVRT02","kind":"state.set","occurred_at":"2026-12-27T09:55:59.477Z","actor":"deepak","entity":{"type":"task","id":"T16"},"expected_version":1,"data":{"field":"summary","value":"Use sound to convey equipment and danger. Plan ambient voices, announcements and spatial dialogue. Drone sound polish is deferred."}}

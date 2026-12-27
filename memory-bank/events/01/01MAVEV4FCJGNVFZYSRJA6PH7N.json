@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV4FCJGNVFZYSRJA6PH7N","kind":"state.set","occurred_at":"2026-12-27T09:55:52.428Z","actor":"deepak","entity":{"type":"task","id":"T22e"},"expected_version":0,"data":{"field":"title","value":"Establish distinct station facilities and functional areas"}}

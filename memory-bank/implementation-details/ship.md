@@ -19,3 +19,7 @@ Treat the dock and the connected rest of the ship as isothermal, well-mixed gas 
 The native playable area is one compartment. A ten-step flight leads to a 2 m landing and a transfer bridge above the freight lane. Its 1.72 m opening creates a crouched route. The ribbed service cabinet provides a second climb, while the hoist and sealed loading hatch orient the player. The hoist is fixed and the hatch does not connect to another room.
 
 Use the same geometry to compare walking, sliding, climbing and drifting. Loose lockers, a cylinder and a long spar make clearance and rotation matter. See [native physics](physics.md) for the 90 Hz simulation and [asset pipeline](asset-pipeline.md) for geometry ownership. The planar pressure experiment above belongs to the browser boarding mission. The connected compartments remain a design plan.
+
+## Station connection
+
+The [station](station.md) is a separate inhabited location. A future docking transition could carry mission state, equipment and recovered specimens between the plaza and expedition craft. Keep station residents distinct from the missing research ship’s crew.

@@ -28,3 +28,7 @@ Changing a model alone will not move its collision shapes. Match origin, dimensi
 Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects hold.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies four model entries and the arm64 library.
 
 When geometry changes, inspect the generated model diff and run the hold and traversal tests. Check that the standing pilot stops beneath the bridge, the crouched pilot passes and the stairs still join the landing. Test roll and rotation against the collision shapes. A valid APK alone cannot establish those interactions.
+
+## Proposed station kit
+
+Start the [atrium](station.md) with metre-scale primitives and simple collision. Replace repeating floor bays, gallery rails, stairs, glazing and planters with modular assets once walking distances feel right. Keep robot joints and sensors independently movable. Test one rigged civilian and one creature before multiplying variants. Record licences, texture budgets, animation sources and phone frame times.

@@ -269,6 +269,10 @@ func menu_touch(point: Vector2):
     send(EXTRA[i][0],true)
     send(EXTRA[i][0],false)
     return
+  if game.drill and Rect2(36,470,620,64).has_point(p):
+   change_mode(PLAY)
+   get_tree().call_deferred("reload_current_scene")
+   return
   if Rect2(36,380,620,86).has_point(p):
    change_mode(SETTINGS)
   return
@@ -314,7 +318,8 @@ func draw_menu():
   for i in EXTRA.size():
    tile(menu_rect(i),EXTRA[i][1])
   tile(Rect2(36,380,620,86),"SETTINGS",true)
-  text_at(Vector2(346,501),"Game paused",17,ICE)
+  if game.drill:
+   tile(Rect2(36,470,620,64),"RESTART DRILL")
  else:
   for i in 2:
    var y := 129+i*80

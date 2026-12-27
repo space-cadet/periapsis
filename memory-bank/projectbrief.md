@@ -10,8 +10,12 @@ Start with one playable boarding encounter. A commercial release, multiplayer an
 
 Build the ship first. Try several possible explanations for the same unsettling observations. Keep the science and ending open while playtesting. Alternate quiet investigation with short, dangerous fights. Allow stealth, equipment and environmental changes to solve the same problem. Use original designs throughout.
 
-T1–T6 describe playable milestones. T7–T21 organize work across systems. A prototype can explore later features ahead of a milestone. Only count a phone milestone after running it on the Nord 4.
+T1–T6 describe playable milestones. T7–T21 organize work across systems. T22–T25 cover the station, inhabitants, interactions and voice. A prototype can explore later features ahead of a milestone. Only count a phone milestone after running it on the Nord 4.
 
 ## Playtest loop
 
 Use Android as the primary playtest platform. Develop quickly on the Mac, keep the original physics lab available for comparison and try one meaningful change at a time in Asterion. Reproduce reported failures, keep a focused regression check and return to play. Judge reach, movement feel and readability on the Nord 4. Keep discoveries from the cargo hold separate from acceptance of the full boarding mission.
+
+## Life between expeditions
+
+Explore an inhabited [station](implementation-details/station.md) as a possible home between missions. Give players room to wander, meet recurring humans, robots and creatures, investigate samples and see consequences on later visits. Keep the game playable offline with authored interactions. AI voice is an optional experiment. The station and boarding story can develop independently.

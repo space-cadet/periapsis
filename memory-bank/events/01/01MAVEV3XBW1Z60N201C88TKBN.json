@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV3XBW1Z60N201C88TKBN","kind":"state.set","occurred_at":"2026-12-27T09:55:51.851Z","actor":"deepak","entity":{"type":"task","id":"T22b"},"expected_version":0,"data":{"field":"title","value":"Add observation windows, a planet and exterior activity"}}

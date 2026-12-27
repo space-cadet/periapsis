@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV9JJMGZJJGNSMQ3BGDZP","kind":"state.set","occurred_at":"2026-12-27T09:55:57.648Z","actor":"deepak","entity":{"type":"task","id":"T25h"},"expected_version":0,"data":{"field":"summary","value":"Add spatial voice playback and lip synchronisation. See memory-bank/implementation-details/voice-conversations.md"}}

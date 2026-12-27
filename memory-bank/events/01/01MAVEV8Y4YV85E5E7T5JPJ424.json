@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV8Y4YV85E5E7T5JPJ424","kind":"state.set","occurred_at":"2026-12-27T09:55:56.996Z","actor":"deepak","entity":{"type":"task","id":"T25e"},"expected_version":0,"data":{"field":"title","value":"Integrate interchangeable language model providers"}}

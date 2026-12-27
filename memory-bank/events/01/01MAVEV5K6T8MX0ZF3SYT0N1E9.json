@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV5K6T8MX0ZF3SYT0N1E9","kind":"state.set","occurred_at":"2026-12-27T09:55:53.573Z","actor":"deepak","entity":{"type":"task","id":"T23d"},"expected_version":0,"data":{"field":"title","value":"Prototype alien locomotion and behaviour"}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEVAYW3GZBS0BN7AMZDCS7","kind":"state.set","occurred_at":"2026-12-27T09:55:59.068Z","actor":"deepak","entity":{"type":"task","id":"T11"},"expected_version":1,"data":{"field":"summary","value":"Tune responsive weapon handling. Both weapons were tried in the Nord 4 drone drill. Defer armed drones and visibility changes."}}

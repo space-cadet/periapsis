@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV5ZDMQHXAP2GJG64BW6K","kind":"state.set","occurred_at":"2026-12-27T09:55:53.963Z","actor":"deepak","entity":{"type":"task","id":"T23f"},"expected_version":0,"data":{"field":"summary","value":"Model perception, personality and emotion. See memory-bank/implementation-details/inhabitants.md"}}

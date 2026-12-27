@@ -43,6 +43,7 @@ var touch_mode := OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_a
 var checkpoint := preload("res://checkpoint.gd").new()
 var action_hint := Label.new()
 var slot := 0
+var drill
 var weapon := 0
 var ammo := [12,8]
 var cooldown := 0.0
@@ -227,8 +228,8 @@ func set_gravity(index: int):
   body.sleeping = false
  info(WORLDS[gravity_index]+"    %.2f m/s²"%G[gravity_index])
 
-func ray(offset: Vector3) -> Dictionary:
- var q := PhysicsRayQueryParameters3D.create(head.global_position,head.global_position+head.global_basis*offset,1,[pilot.get_rid()])
+func ray(offset: Vector3, mask := 1) -> Dictionary:
+ var q := PhysicsRayQueryParameters3D.create(head.global_position,head.global_position+head.global_basis*offset,mask,[pilot.get_rid()])
  return get_world_3d().direct_space_state.intersect_ray(q)
 
 func grab():
@@ -259,7 +260,7 @@ func fire():
   held = null
   cooldown = 0.4
   return
- var hit := ray(Vector3.FORWARD*50)
+ var hit := ray(Vector3.FORWARD*50,3)
  if slot==2:
   if hit:
    var target: Node = hit.collider
@@ -268,9 +269,11 @@ func fire():
   cooldown = 0.3
   return
  if ammo[slot]==0:
-  info("R   Reload")
+  info("Tap RELOAD" if touch_mode else "R   Reload")
   return
  ammo[slot]-=1
+ if drill:
+  drill.shoot(hit,direction)
  suit.recoil_rate += 2.1 if slot==0 else 1.45
  cooldown = 0.17 if slot==0 else 0.32
  var shot := direction*(8.0 if slot==0 else 4.0)
@@ -352,7 +355,7 @@ func update_view():
    camera.global_position = anchor+offset
    camera.look_at(target,Vector3.UP if orbit else head.global_basis.y)
  cross.visible = not orbit
- var aim := ray(Vector3.FORWARD*50)
+ var aim := ray(Vector3.FORWARD*50,3)
  cross.position = camera.unproject_position(aim.get("position",eye-head.global_basis.z*50))-Vector2(6,13)
  var fit := 1.0
  if not gear_fits(fit):

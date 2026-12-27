@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV8AD8P9KTSSJJ8QP919Q","kind":"state.set","occurred_at":"2026-12-27T09:55:56.363Z","actor":"deepak","entity":{"type":"task","id":"T25b"},"expected_version":0,"data":{"field":"summary","value":"Develop a Godot Android speech plugin. See memory-bank/implementation-details/voice-conversations.md"}}

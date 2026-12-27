@@ -64,6 +64,8 @@ func lettering(at: Vector3, message: String, height: int, yaw := 0.0):
  label.modulate = Color("ffe9bd")
 
 func bay():
+ drill = preload("res://drill.gd").new()
+ add_child(drill)
  model("hold",self)
  add_child(hull)
  block(Vector3(0,-.2,0),Vector3(18,.4,28))

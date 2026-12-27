@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEVCBWM46H5E58F67QPW1Z","kind":"state.set","occurred_at":"2026-12-27T09:56:00.508Z","actor":"deepak","entity":{"type":"task","id":"T21"},"expected_version":1,"data":{"field":"summary","value":"Deliver repeatable offline playtests. Keep the cargo drill playable separately from the station and original lab."}}

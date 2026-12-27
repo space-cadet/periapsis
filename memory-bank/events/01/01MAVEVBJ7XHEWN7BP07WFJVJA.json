@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEVBJ7XHEWN7BP07WFJVJA","kind":"state.set","occurred_at":"2026-12-27T09:55:59.687Z","actor":"deepak","entity":{"type":"task","id":"T17"},"expected_version":1,"data":{"field":"summary","value":"Communicate state while preserving visibility. Plan contextual prompts, subtitles and conversation controls."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV841NQ9H8P86S5GJAA15","kind":"state.set","occurred_at":"2026-12-27T09:55:56.161Z","actor":"deepak","entity":{"type":"task","id":"T25a"},"expected_version":0,"data":{"field":"title","value":"Assess Hanyu-Xue speech engine reuse for Android"}}

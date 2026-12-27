@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV9ZJ9KHNX8EJRKM3KWP9","kind":"state.set","occurred_at":"2026-12-27T09:55:58.065Z","actor":"deepak","entity":{"type":"task","id":"T25j"},"expected_version":0,"data":{"field":"title","value":"Implement offline fallback, privacy controls and conversation persistence"}}

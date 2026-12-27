@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV3AH5S1HT37W2A2JBA4A","kind":"state.set","occurred_at":"2026-12-27T09:55:51.244Z","actor":"deepak","entity":{"type":"task","id":"T21e"},"expected_version":0,"data":{"field":"summary","value":"Destroy six drones with body or optic hits, score accuracy and time, and restart on Android."}}

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV7HAJJC32D2R6WZG6P0Z","kind":"state.set","occurred_at":"2026-12-27T09:55:55.561Z","actor":"deepak","entity":{"type":"task","id":"T24f"},"expected_version":0,"data":{"field":"title","value":"Support requests, assistance, trade and missions"}}

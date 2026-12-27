@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV574CWN78BBNTCZE5HBH","kind":"state.set","occurred_at":"2026-12-27T09:55:53.188Z","actor":"deepak","entity":{"type":"task","id":"T23b"},"expected_version":0,"data":{"field":"title","value":"Build an autonomous service robot"}}

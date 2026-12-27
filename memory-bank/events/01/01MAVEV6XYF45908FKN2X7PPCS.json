@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAVEV6XYF45908FKN2X7PPCS","kind":"state.set","occurred_at":"2026-12-27T09:55:54.942Z","actor":"deepak","entity":{"type":"task","id":"T24c"},"expected_version":0,"data":{"field":"title","value":"Animate gestures, gaze, expressions and body language"}}
