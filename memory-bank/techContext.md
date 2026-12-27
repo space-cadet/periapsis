@@ -4,7 +4,7 @@ Target CPH2661, Snapdragon 7+ Gen 3, Adreno 732, 12 GB physical RAM, 2772 × 124
 
 Selected Godot 4.8 standard Apple Silicon edition, GDScript and Mobile renderer. Official arm64 ZIP verified against release SHA-256 and macOS code signature. Editor installed at ~/Applications/Godot.app (139 MiB). See README for both Mac launchers.
 
-Run `./build-android.sh` to stage a native arm64 Godot debug APK at `Builds/Asterion.apk` (org.periapsis.asterion). The build uses the signed Mac app bundle in self-contained mode, the matching verified 4.8 Android templates, JDK 21, Android SDK platform 36, Build Tools 36.1.0, command-line tools latest and the local Android debug key. It checks signatures, identity, arm64 library and the four model files. The staged project starts hold.tscn and includes the Blender GLB files as raw .bytes for GLTFDocument. Use the script to reproduce this layout.
+Run `./build-android.sh` to stage a native arm64 Godot debug APK at `Builds/Asterion.apk` (org.periapsis.asterion). The build uses the signed Mac app bundle in self-contained mode, the matching verified 4.8 Android templates, JDK 21, Android SDK platform 36, Build Tools 36.1.0, command-line tools latest and the local Android debug key. It checks signatures, identity, arm64 library and the four model files. The staged project starts atrium.tscn and includes the Blender GLB files as raw .bytes for GLTFDocument. Use the script to reproduce this layout.
 
 Measure frame times on the phone at launch and after 30 minutes. Aim for 60 fps at around 1800 × 806 internal resolution. Compare a 30 fps quality mode. Record frame time spikes, memory, temperature and battery drain. These are targets awaiting device tests.
 
@@ -30,4 +30,10 @@ On CPH2661, Android reported a 1,019 ms cold launch for 0.5.0. A short sample of
 
 Android version code 3 installed over 0.5.1 on CPH2661. Android reported a 1,277 ms cold launch and Godot entered its main loop. The [drill](implementation-details/drone-challenge.md), layout and controls tests passed. Use the command above with drill_test.gd. Prefer real time for audio cleanup checks as accelerated headless runs can exit with active WAV playback warnings.
 
-The proposed [voice integration](implementation-details/voice-conversations.md) needs a Godot Android plugin, Gradle library dependency, microphone permission and English model tests. The current APK has no Hanyu-Xue dependency. Profile the atrium alone before adding speech.
+## Asterion 0.7.3
+
+Version code 7 is a signed arm64 debug build. The build compiles Java helpers with javac and D8 and adds them to the debug template before export. Internet and microphone permissions support optional cloud replies and on-device English recognition. The phone needs a compatible Android 12+ recognition service. The 0.6.0 device measurements above predate this build.
+
+On Mac, Explore Asterion.command uses Play Periapsis.command to compile the Swift Keychain and [speech](implementation-details/voice-conversations.md) helpers. Run `bash tools/setup-voices.sh` with uv for optional local Kokoro. Its Python environment, voice data and model stay under Builds/voices.
+
+Use voice_turn_test.gd for simulated turns, synthesis_test.gd for real Kokoro synthesis and model_catalog_test.gd for live public pricing. Run those without touch arguments. Use the touch flags above for api_settings_test.gd and residents_touch_test.gd. Synthetic turns do not test microphone access.

@@ -1,6 +1,30 @@
-# Periapsis · Asterion cargo hold
+# Periapsis · Asterion station
 
-Double-click [Explore Asterion.command](Explore%20Asterion.command) on the Mac. The original physics lab remains available below.
+Double-click [Explore Asterion.command](Explore%20Asterion.command) on the Mac. Walk through arrivals to the planet window or take the stairs on the right. Turn around at the dock to walk into the cargo bay. The doorway marked **ATRIUM** behind the drill starting position leads back to the plaza. Walking preserves cargo and drill progress. **M** or the destination in **MORE** is a shortcut. The original physics lab remains available below.
+
+### Meet the residents
+
+All three residents appear on arrival. Press **N** or open **MORE → EMPTY ATRIUM** to clear the plaza. Use **N** or **MORE → RESIDENTS** to bring them back. Walk close enough to reveal their names. Tap the displayed choices on Android or use the following keys on Mac.
+
+- **Pip** patrols near the entrance. Press **Y** to talk, **H** to follow the guide upstairs and **U** to dismiss it. Pip waits when you fall behind.
+- **Anya** walks behind the arrivals desk. Press **Y** then **H** to ask about the skitter.
+- **The skitter** lives beside the planter. Approach slowly, stand still and press **Y** to feed it.
+
+### Voice conversation
+
+Walk up to Pip or Anya, press **Y** to talk, then **I** to speak. On Android tap **Talk** and **Speak**. Accept the system permission prompts and try Speak again if the prompt interrupted the game. Wait for **Listening**. Pause to finish or press **I** for Done. After a spoken reply the microphone opens again. Press **I** to interrupt, **U** to leave, walk away or say “stop listening”. Say “lead the way” to Pip to start guidance.
+
+Asterion uses on-device US English recognition on macOS and supported Android devices. Microphone audio stays on the device. Voice mode sends each final transcript and public character details to the selected text provider automatically until you leave. Charges may apply. No previous questions are included. Without a cloud provider, Mac uses local Ollama (loopback only, model `my-ai:latest`, override with `ASTERION_MODEL`). Both platforms have a handful of offline answers. **J** still opens a text field where available.
+
+### Settings, models and voices
+
+On Mac press **Esc** then click **Settings**, or press **F2**. On Android open **MORE → SETTINGS → AI & VOICE**. Choose OpenRouter or OpenAI, paste your own key and choose **Save and use**. The Mac launcher builds Keychain and speech helpers with Swift. Android encrypts keys with Android Keystore. **Use offline / local** disables cloud replies while retaining saved keys. **Remove key** deletes the selected credential.
+
+**Browse models** loads public OpenRouter or models.dev prices. Search by model name or ID, then select to save the model for that provider. Rates are USD per million input and output tokens. Availability and chat endpoint compatibility depend on your account and model. The default is GPT-4o mini.
+
+On Mac, click either voice to cycle and preview the choices. English Kokoro runs locally with George for Pip and Heart for Anya by default. On another Mac, install the optional models using `bash tools/setup-voices.sh` with uv installed. Android and Macs without Kokoro use system speech.
+
+The optional developer test `python3 tools/test_station_ai.py` requires `OPENROUTER_API_KEY` in the environment. It sends one scripted directions question and Pip’s role to OpenRouter using GPT-4o mini and may incur a charge. The test runs separately from normal gameplay.
 
 ### Controls and saves
 
@@ -8,7 +32,7 @@ Double-click [Explore Asterion.command](Explore%20Asterion.command) on the Mac. 
 - **O** opens a front view. Move the mouse to orbit the pilot independently of aim. Tap **O** again to return to the shoulder camera. **V** switches first and third person.
 - **K** or **F5** saves locally. **P** or **F9** restores. Each scene has one slot per device, overwritten by the next save. A save includes the pilot, gear, gravity, cargo transforms and velocities. Continuous inputs such as a grip in free drift must be held again.
 
-### Android cargo hold
+### Android station and cargo hold
 
 The native arm64 debug APK is [Builds/Asterion.apk](Builds/Asterion.apk), package `org.periapsis.asterion`. It can coexist with the browser prototype. Move with the left pad and drag the open area to look. Tap **FIRE**, **ORBIT** or **VIEW** on the right. **MORE** opens save, restore, lamp and equipment controls. Hold SPRINT on the right while steering with the left pad. When carrying cargo, hold TURN and drag to rotate it. Use GRIP to climb. In free drift, JUMP and DUCK become UP and DOWN.
 

@@ -35,6 +35,8 @@ The touch overlay uses the expanded landscape canvas and positions the right-han
 - [Mobile controls](implementation-details/mobile-controls.md) — touch.gd owns finger tracking, paused menus and persistent layout preferences. checkpoint.gd owns scene saves.
 - [Asset pipeline](implementation-details/asset-pipeline.md) — tools/hold.py generates models, hold.gd supplies contact geometry and build-android.sh stages native assets.
 
-## Proposed station scene
+## Connected station
 
-Keep the original lab, cargo drill and [atrium](implementation-details/station.md) independently launchable. Reuse movement, camera and touch handling. Scope spawning, reset, checkpoints and objectives to each scene so the station never starts a drone round. Separate [actor routines](implementation-details/inhabitants.md) from [interaction rules](implementation-details/interactions.md). Authored dialogue and optional speech share the same validated actions. Godot owns world changes and persistent outcomes.
+Both station entry scenes use atrium.gd, which extends hold.gd and lab.gd. The [dock](implementation-details/station.md) connects both spaces inside one physics world. Keep the original lab separate. Crossing the doorway preserves the player, cargo and drone state. Restarting a scene rebuilds them.
+
+[Residents](implementation-details/inhabitants.md) own routines and contextual [actions](implementation-details/interactions.md). Speech capture, text generation and playback are separate components. Game code alone starts guidance. Model output supplies dialogue. [Settings](implementation-details/voice-conversations.md) keep provider choices separate from credentials. Scene saves never need API keys.

@@ -32,9 +32,16 @@ func run():
  ui.layout.clear()
  touch(Vector2(ui.size.x-472,61))
  check(paused,"Menu pauses round")
- touch(Vector2(ui.size.x/2,591))
+ touch(Vector2(ui.size.x/2+160,591))
  await ticks(8)
  check(not paused and current_scene.drill.shots==0 and current_scene.drill.bots.size()==6,"Retry")
+ for destination in ["atrium","hold"]:
+  ui = current_scene.get_child(-1)
+  ui.layout.clear()
+  touch(Vector2(ui.size.x-472,61))
+  touch(Vector2(ui.size.x/2-160,591))
+  await ticks(12)
+  check(not paused and current_scene.in_atrium()==(destination=="atrium"),"Switch to "+destination)
  await create_timer(1.7,true,false,true).timeout
  print("DRILL failures ",failures)
  quit(failures)

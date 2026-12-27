@@ -18,4 +18,4 @@ Use Android as the primary playtest platform. Develop quickly on the Mac, keep t
 
 ## Life between expeditions
 
-Explore an inhabited [station](implementation-details/station.md) as a possible home between missions. Give players room to wander, meet recurring humans, robots and creatures, investigate samples and see consequences on later visits. Keep the game playable offline with authored interactions. AI voice is an optional experiment. The station and boarding story can develop independently.
+Explore an inhabited [station](implementation-details/station.md) as a possible home between missions. Give players room to wander, meet recurring humans, robots and creatures, investigate samples and see consequences on later visits. Keep the game playable offline with authored interactions. Players can speak to a station guide and a biologist. Optional AI dialogue should help players explore the environment and ask scientific questions. Long-term relationships and shared discoveries remain design goals. The station and boarding story can develop independently.

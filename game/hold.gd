@@ -72,11 +72,13 @@ func bay():
  block(Vector3(0,7,0),Vector3(18,.4,28))
  for side in [-1,1]:
   block(Vector3(8.7*side,3.4,0),Vector3(.85,6.8,28))
-  block(Vector3(0,3.4,side*13.8),Vector3(18,6.8,.7))
+  block(Vector3(side*6,3.4,13.8),Vector3(6,6.8,.7))
   for z in range(-12,13,4):
    block(Vector3(7.36*side,5.85,z),Vector3(2.8,.56,.52))
   block(Vector3(3.25*side,6.49,0),Vector3(.68,.72,28))
   block(Vector3(.7*side,6,0),Vector3(.42,.42,28))
+ block(Vector3(0,3.4,-13.8),Vector3(18,6.8,.7))
+ block(Vector3(0,5.3,13.8),Vector3(6,3,.7))
  block(Vector3(0,2.7,-13.32),Vector3(5.8,5.4,.94))
  grips.append(block(Vector3(-5,1,-9),Vector3(6,2,7)))
  for i in 10:
@@ -118,7 +120,7 @@ func bay():
  lettering(Vector3(0,5.88,-13.29),"ASTERION    /    04",180)
  lettering(Vector3(-5,1.36,-5.45),"TRANSFER",95)
  lettering(Vector3(0,5.49,2.39),"04    /    HEAVY LIFT      •      8 000 KG",62)
- lettering(Vector3(0,3,13.4),"INBOUND    /    04",240,PI)
+ lettering(Vector3(0,4.55,13.4),"ATRIUM    /    01",166,PI)
  for s in [-1,1]:
   for z in [-10,-2,6]:
    lettering(Vector3(s*8.34,3.2,z),"C  /  %02d" % ((10-z)/4+1),150,-s*PI/2)

@@ -2,6 +2,58 @@
 
 # Edit History
 
+- **2026-12-27 22:48:52 GMT+5:30** (night) [T25]: Asterion 0.7.3. T22 connected the atrium and cargo bay. T23–T24 added Pip, Anya, skitter and contextual actions. T25 added on-device speech, Kokoro, optional AI and cancellation. T17e added persistent keys, voice previews and model rates. T21d signed arm64 APK. Deepak confirmed Mac voice play.
+  - Modified: `Explore Asterion.command`
+  - Modified: `Play Periapsis.command`
+  - Modified: `README.md`
+  - Modified: `build-android.sh`
+  - Modified: `game/drill.gd`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `game/hold.gd`
+  - Modified: `game/hold.glb`
+  - Modified: `game/hold.tscn`
+  - Modified: `game/lab.gd`
+  - Modified: `game/project.godot`
+  - Modified: `game/tests/drill_test.gd`
+  - Modified: `game/tests/hold_test.gd`
+  - Modified: `game/touch.gd`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/drone-challenge.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/interactions.md`
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `memory-bank/implementation-details/voice-conversations.md`
+  - Modified: `memory-bank/projectbrief.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/techContext.md`
+  - Modified: `tools/hold.py`
+  - Created: `game/api_settings.gd`
+  - Created: `game/atrium.gd`
+  - Created: `game/atrium.tscn`
+  - Created: `game/model_catalog.gd`
+  - Created: `game/residents.gd`
+  - Created: `game/station_audio.gd`
+  - Created: `game/station_chat.gd`
+  - Created: `game/tests/api_settings_test.gd`
+  - Created: `game/tests/atrium_test.gd`
+  - Created: `game/tests/model_catalog_test.gd`
+  - Created: `game/tests/residents_test.gd`
+  - Created: `game/tests/residents_touch_test.gd`
+  - Created: `game/tests/station_chat_test.gd`
+  - Created: `game/tests/synthesis_test.gd`
+  - Created: `game/tests/vault_test.gd`
+  - Created: `game/tests/voice_turn_test.gd`
+  - Created: `game/voice_input.gd`
+  - Created: `native/StationVault.java`
+  - Created: `native/StationVault.swift`
+  - Created: `native/StationVoice.java`
+  - Created: `native/StationVoice.plist`
+  - Created: `native/StationVoice.swift`
+  - Created: `tools/build-voice.sh`
+  - Created: `tools/setup-voices.sh`
+  - Created: `tools/test_station_ai.py`
+  - Created: `tools/voice_worker.py`
 - **2026-12-27 15:26:00 GMT+5:30** (afternoon) [T22a]: Recorded the station plan, inhabitants, interactions, voice research and proposed milestones. No atrium scene built yet.
   - Modified: `memory-bank/projectbrief.md`
   - Modified: `memory-bank/systemPatterns.md`

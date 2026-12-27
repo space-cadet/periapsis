@@ -159,6 +159,10 @@ func _notification(what):
    invalid = false
 
 func _input(event):
+ if game.api_settings.visible:
+  return
+ if game.has_method("toggle_residents") and game.residents and game.residents.chat.visible:
+  return
  if event is InputEventScreenTouch:
   var id: int = event.index
   var p: Vector2 = event.position
@@ -178,6 +182,9 @@ func _input(event):
        adjust_slider(p.x)
        return
     menu_touch(p)
+  elif event.pressed and game.has_method("toggle_residents") and game.residents and game.residents.tap(p):
+   release_all()
+   return
   elif event.pressed:
    for b in BUTTONS:
     if active(b) and p.distance_to(center(b))<=b[4]+4:
@@ -269,9 +276,17 @@ func menu_touch(point: Vector2):
     send(EXTRA[i][0],true)
     send(EXTRA[i][0],false)
     return
-  if game.drill and Rect2(36,470,620,64).has_point(p):
+  if game.drill and game.in_atrium() and Rect2(356,470,300,64).has_point(p):
    change_mode(PLAY)
-   get_tree().call_deferred("reload_current_scene")
+   game.toggle_residents()
+   return
+  if game.drill and Rect2(36,470,300,64).has_point(p):
+   change_mode(PLAY)
+   game.switch_location()
+   return
+  if game.drill and Rect2(356,470,300,64).has_point(p):
+   change_mode(PLAY)
+   game.call_deferred("restart_scene")
    return
   if Rect2(36,380,620,86).has_point(p):
    change_mode(SETTINGS)
@@ -282,7 +297,9 @@ func menu_touch(point: Vector2):
  elif Rect2(36,358,620,83).has_point(p):
   previous = layout.duplicate()
   change_mode(EDIT)
- elif Rect2(36,458,620,60).has_point(p):
+ elif Rect2(414,458,242,60).has_point(p):
+  game.api_settings.open()
+ elif Rect2(36,458,360,60).has_point(p):
   sensitivity = 1
   opacity = .86
   toggle_sprint = false
@@ -318,8 +335,12 @@ func draw_menu():
   for i in EXTRA.size():
    tile(menu_rect(i),EXTRA[i][1])
   tile(Rect2(36,380,620,86),"SETTINGS",true)
-  if game.drill:
-   tile(Rect2(36,470,620,64),"RESTART DRILL")
+  if game.drill and not game.in_atrium():
+   tile(Rect2(36,470,300,64),"ATRIUM")
+   tile(Rect2(356,470,300,64),"RESTART DRILL")
+  elif game.drill:
+   tile(Rect2(36,470,300,64),"CARGO BAY DRILL")
+   tile(Rect2(356,470,300,64),"EMPTY ATRIUM" if game.residents else "RESIDENTS")
  else:
   for i in 2:
    var y := 129+i*80
@@ -332,7 +353,8 @@ func draw_menu():
    draw_circle(knob,16,AMBER)
   tile(Rect2(36,266,620,66),"Sprint    /    Tap to toggle" if toggle_sprint else "Sprint    /    Hold")
   tile(Rect2(36,358,620,83),"ARRANGE CONTROLS",true)
-  text_at(Vector2(346,485),"Reset all defaults",19,ICE)
+  text_at(Vector2(216,485),"Reset controls",19,ICE)
+  tile(Rect2(414,458,242,60),"AI & VOICE")
  if error_text!="":
   text_at(Vector2(346,522),error_text,16,AMBER)
 

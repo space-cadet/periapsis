@@ -1,5 +1,11 @@
 # Station inhabitants
 
+## Current prototype
+
+Pip patrols near arrivals and follows a reversible waypoint route up the stair. It waits beyond 5.5 m, stops when a visitor blocks its path and returns after dismissal or arrival. Anya walks near reception, turns and gestures. The six-legged skitter approaches a quiet visitor within 5 m, retreats toward the planter when startled and folds its legs while feeding. These are procedural models with scripted movement. General obstacle avoidance, trust, gravity-dependent behaviour and persistent routines remain open.
+
+## Navigation design
+
 Start with one service robot inspecting equipment in the [atrium](station.md). Give it a home position, inspection stops and a visible sensor. It should pause, face a visitor, signal attention, guide them to a known destination, wait if they fall behind and resume its route after dismissal. Test an obstructed route, a moving player and an unreachable destination.
 
 Use a navigation mesh for walkable paths, explicit links for lifts and local avoidance around visitors. Share perception and pathfinding with hostile actors where useful. Keep civilian choices separate from pursuit and combat. Give each actor a routine, current intent, sensory range and knowledge limited to observations and reports.

@@ -1,6 +1,8 @@
 # Asterion 0.6.0 drone elimination
 
-In `hold.tscn`, `hold.gd` adds `drill.gd` to the cargo bay. Six unarmed drones hover in separate lanes, dart and dodge near misses. The eye ray includes layer 2 for firing and reticle alignment. Movement and cargo queries retain their original mask. A front optic hit destroys the drone immediately. Otherwise it takes three hits. Damage triggers flicker, wobble and sparks.
+The connected station has two spawn points. Walking through the rear doorway preserves the round and loose cargo. The atrium hides the counter and results, suppresses drone motor sounds and excludes plaza shots from scoring. The round clock continues after the first shot while drones remain. Restarting in the bay rebuilds the scene.
+
+The shared `hold.gd` base adds `drill.gd` to the cargo bay. Six unarmed drones hover in separate lanes, dart and dodge near misses. The eye ray includes layer 2 for firing and reticle alignment. Movement and cargo queries retain their original mask. A front optic hit destroys the drone immediately. Otherwise it takes three hits. Damage triggers flicker, wobble and sparks.
 
 The first live shot starts the clock. Each successful hit counts once. Accuracy is hits divided by shots. The final kill freezes time and displays accuracy. MORE → RESTART DRILL or desktop T reloads the scene. The reload also resets cargo and player position.
 

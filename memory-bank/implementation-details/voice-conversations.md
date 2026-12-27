@@ -6,7 +6,27 @@ Hanyu-Xue's T24 Android engine lives in sibling checkout `hanyu-xue/lib/local-sp
 
 Hanyu-Xue T25 uses local Mandarin recognition, Android speech playback and a remote language model. Its phone trial is encouraging. English recognition, voices, concurrent rendering and the Godot binding remain untested. Consult `artifacts/chinese-learn/lib/voice/conversation.ts`, the conversation screen and `lib/chat/src/providers.ts` for turn handling and provider selection. Port the behaviour to the game. The TypeScript tutor and its review format are specific to the learning app.
 
-## Proposed first exchange
+## English conversation in 0.7.3
+
+Hanyu-Xue compares streaming and refined Mandarin recognition, asks for confirmation on disagreement, speaks via the system voice and resumes listening. Asterion borrows the turn-taking pattern. It uses native English recognition instead of bundling the Mandarin models. Mac uses StationVoice.swift with AVAudioEngine and on-device SFSpeechRecognizer. Android uses StationVoice.java with the on-device SpeechRecognizer through JavaClassWrapper. The helpers return partial and final text. Raw microphone audio stays on the device.
+
+voice_input.gd reports readiness, partial text, final text and errors. After Speak, pause or choose Done to finish. Playback ends before the next listening turn. Interrupt stops the current response. Leaving, pausing, losing focus or walking away cancels capture and obsolete replies. Say “stop listening” to end the conversation.
+
+station_chat.gd sends one final question and public character facts to the selected provider. No conversation history is attached. Keep any future history sharing explicit. Local Mac requests use Ollama on loopback. Authored fallback covers common questions when inference fails. Model text cannot change game state.
+
+## Models and credentials
+
+api_settings.gd remembers provider and model IDs in user://ai-provider.cfg. Mac secrets use StationVault.swift and Keychain. Android stores AES-GCM ciphertext in private preferences with keys in Android Keystore. Switching cloud replies off retains credentials. Remove key deletes the selected credential.
+
+Following Super Chat, model_catalog.gd uses OpenRouter names and multiplies per-token prompt and completion prices by one million. OpenAI estimates come from models.dev in USD per million tokens. Missing rates display as unknown. Catalogue inclusion does not establish account access or chat compatibility.
+
+## Playback and evidence
+
+station_audio.gd sends text to a local Kokoro ONNX worker on Mac and receives mono PCM through a pipe. Defaults are George for Pip and Heart for Anya. Voice choices persist separately. Android and Macs without Kokoro use system speech. Spatial playback and lip sync remain proposals.
+
+Deepak confirmed the Mac conversation worked. Automated checks exercised synthetic turns, cancellation, both Kokoro voices, model discovery and Keychain persistence. A direct OpenRouter directions test took about two seconds. Two short local previews took about 9–10 seconds each during a concurrent Android build. These measure different stages. Ollama failed to load its model and the installed Whisper CPU test took about 96 seconds. Measure unloaded and end-to-end latency separately. Android microphone, playback and credential persistence still need device tests.
+
+## Original proposal and future extensions
 
 1. Approach the atrium robot and tap Talk. Request microphone access on demand. Offer authored choices if declined. Use a Godot Android plugin and Gradle integration to run capture and inference off the game thread.
 2. Show partial English text. Support automatic turn completion and manual Done. Confirm uncertain transcripts. Stop playback before listening, cancel obsolete replies on interruption, pause or departure, and release the microphone.
@@ -15,6 +35,6 @@ Hanyu-Xue T25 uses local Mandarin recognition, Android speech playback and a rem
 
 ## Deployment choices
 
-Keep authored interactions available offline. Compare optional cloud text generation, a Mac-hosted model on the local network and a quantized model on the Nord 4. No provider has been selected. Keep credentials out of the APK. Disclose remote text processing before enabling it. Keep raw audio transient by default and allow clearing retained character memories.
+Keep authored interactions available offline. Compare optional cloud text generation, a Mac-hosted model on the local network and a quantized model on the Nord 4. OpenRouter and OpenAI are selectable. Keep credentials out of the APK. Disclose remote text processing before enabling it. Keep raw audio transient by default and allow clearing retained character memories.
 
 Measure recognition errors, end-of-turn to first audible reply, frame pacing, memory, heat and battery with the scene running. Test network loss and permission denial. Consider a shared package for Hanyu-Xue, Super Chat and Periapsis after a second consumer works. Mandarin-speaking station residents remain an optional later experiment.

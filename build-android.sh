@@ -36,8 +36,15 @@ SETTINGS
 stage=$(mktemp -d "$base/project.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 cp game/*.gd game/*.tscn game/asterion.svg "$stage/"
-sed 's@res://lab.tscn@res://hold.tscn@' game/project.godot > "$stage/project.godot"
-sed 's@../Builds/native/templates/@../templates/@g' game/export_presets.cfg > "$stage/export_presets.cfg"
+sed 's@res://lab.tscn@res://atrium.tscn@' game/project.godot > "$stage/project.godot"
+# Add the small Keystore bridge to a temporary copy before Godot signs it.
+mkdir "$stage/vault"
+platform="$sdk/platforms/android-36/android.jar"
+"$jdk/bin/javac" --release 11 -classpath "$platform" -d "$stage/vault" native/StationVault.java native/StationVoice.java
+"$tools/d8" --min-api 24 --lib "$platform" --output "$stage/vault" "$stage/vault/org/periapsis/asterion/"*.class
+cp "$base/templates/android_debug.apk" "$stage/vault/android_debug.apk"
+(cd "$stage/vault" && mv classes.dex classes14.dex && zip -q android_debug.apk classes14.dex)
+sed 's@../Builds/native/templates/android_debug.apk@vault/android_debug.apk@g;s@../Builds/native/templates/@../templates/@g'  game/export_presets.cfg > "$stage/export_presets.cfg"
 # Preserve the original GLBs for the runtime loader, bypassing editor scene import.
 for file in game/*.glb; do cp "$file" "$stage/$(basename "$file" .glb).bytes"; done
 "$editor" --headless --path "$stage" --import
@@ -47,6 +54,7 @@ analyzer="$sdk/cmdline-tools/latest/bin/apkanalyzer"
 "$analyzer" apk summary "$stage/Asterion.apk"
 test "$("$analyzer" manifest application-id "$stage/Asterion.apk")" = org.periapsis.asterion
 unzip -Z1 "$stage/Asterion.apk" > "$stage/entries"
+grep -Fx 'classes14.dex' "$stage/entries"
 grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$stage/entries"
 for asset in hold oxygen locker spar; do
  grep -Fx "assets/$asset.bytes" "$stage/entries"

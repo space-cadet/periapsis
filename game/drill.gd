@@ -241,6 +241,8 @@ func synth(key: String) -> AudioStreamWAV:
  return clip
 
 func sound(key: String, at: Vector3, db: float):
+ if key=="motor" and not counter.visible:
+  return
  var voice := AudioStreamPlayer3D.new()
  voice.stream = sounds[key]
  voice.volume_db = db

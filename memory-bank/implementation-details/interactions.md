@@ -1,5 +1,9 @@
 # Character interactions
 
+The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H selects authored help, I handles voice, J opens a text question where available and U leaves. Pip accepts “lead the way”, “show me the gallery” and “take me to the gallery” through the same guidance action as H. Anya offers skitter advice. Moving out of reach cancels dialogue. No actor retains past questions across turns.
+
+## Design goals
+
 Offer one contextual action when an actor is in reach and visible. Show the name and role. Approach a robot to talk, a scientist to ask about a specimen or an enclosure to scan or feed its occupant. Keep walk-away, cancel and repeat available. Restore movement and release any held input on exit.
 
 Start with authored replies and choices. For directions, let the robot point to the gallery, offer to guide the player and physically lead the way. A failed route should produce an explanation and another option. Test the same request through [voice](voice-conversations.md) later.

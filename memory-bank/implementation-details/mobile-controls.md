@@ -33,4 +33,6 @@ Use `game/tests/layout_test.gd` with `-- --touch --test-controls` for an isolate
 
 In the [cargo drill](drone-challenge.md), FIRE starts scoring with the first shot. SWAP changes weapons and RELOAD refills the current magazine. MORE pauses the round and offers RESTART DRILL. The redesigned controls received positive feedback. Gyro tuning is deferred.
 
-For the station, offer contextual Talk or Inspect within reach. Keep subtitles, Done, repeat and exit accessible without disturbing movement, custom control positions or saved preferences. Cancel listening on pause or departure.
+The plaza menu toggles residents or jumps to the cargo bay. In the bay it offers the atrium shortcut and drill restart. Nearby residents offer Talk or Feed. Speak starts voice mode, Done ends an utterance, Interrupt returns to listening and Leave cancels the conversation. Release held touch inputs when entering an interaction.
+
+MORE → SETTINGS → AI & VOICE opens masked key entry, provider selection, searchable model rates and voice previews. On Mac use F2 or Esc then Settings. The settings panel preserves the previous pause and mouse state. Controls reset independently of credentials.

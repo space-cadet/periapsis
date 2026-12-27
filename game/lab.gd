@@ -40,6 +40,7 @@ var third := false
 var orbit := false
 var orbit_angles := Vector2(PI,.08)
 var touch_mode := OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+var api_settings := preload("res://api_settings.gd").new()
 var checkpoint := preload("res://checkpoint.gd").new()
 var action_hint := Label.new()
 var slot := 0
@@ -177,6 +178,7 @@ func _ready():
  action_hint.position = Vector2(26,683)
  action_hint.add_theme_font_size_override("font_size",17)
  action_hint.add_theme_constant_override("outline_size",5)
+ add_child(api_settings)
  if touch_mode:
   add_child(preload("res://touch.gd").new())
   notice.position = Vector2(26,84)
@@ -272,7 +274,7 @@ func fire():
   info("Tap RELOAD" if touch_mode else "R   Reload")
   return
  ammo[slot]-=1
- if drill:
+ if drill and drill.counter.visible:
   drill.shoot(hit,direction)
  suit.recoil_rate += 2.1 if slot==0 else 1.45
  cooldown = 0.17 if slot==0 else 0.32
@@ -309,6 +311,8 @@ func _unhandled_input(event):
    KEY_X: equip(1-weapon)
    KEY_R: ammo[weapon] = [12,8][weapon]
    KEY_1,KEY_2,KEY_3: equip(event.keycode-KEY_1)
+   KEY_F2: api_settings.open()
+   KEY_M: switch_location()
    KEY_T: get_tree().reload_current_scene()
  if event is InputEventMouseMotion and not touch_mode and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
   look(event.relative)
@@ -460,4 +464,7 @@ func valid_movement(data: Dictionary) -> bool:
  return data.is_empty()
 
 func restore_movement(_data: Dictionary):
+ pass
+
+func switch_location():
  pass

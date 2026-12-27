@@ -29,6 +29,10 @@ Mac launches use the checked-in GLBs directly. `build-android.sh` stages the sam
 
 When geometry changes, inspect the generated model diff and run the hold and traversal tests. Check that the standing pilot stops beneath the bridge, the crouched pilot passes and the stairs still join the landing. Test roll and rotation against the collision shapes. A valid APK alone cannot establish those interactions.
 
+## Station connection
+
+tools/hold.py leaves a six-metre opening in the rear wall with a 3.8 m lintel. Match the collision boxes in hold.gd and the dock in atrium.gd when changing the mesh. The connected walk test crosses both ways. Test zero-gravity wall grips beside the opening. The Android build stages the rebuilt GLB and adds compiled speech and credential helpers to a temporary debug template before signing.
+
 ## Proposed station kit
 
 Start the [atrium](station.md) with metre-scale primitives and simple collision. Replace repeating floor bays, gallery rails, stairs, glazing and planters with modular assets once walking distances feel right. Keep robot joints and sensors independently movable. Test one rigged civilian and one creature before multiplying variants. Record licences, texture budgets, animation sources and phone frame times.

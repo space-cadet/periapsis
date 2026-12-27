@@ -2,41 +2,40 @@
 
 # Session Cache
 
-- **Events Applied**: 794
-- **Tasks Tracked**: 124
-- **Edits Recorded**: 173
+- **Events Applied**: 825
+- **Tasks Tracked**: 125
+- **Edits Recorded**: 174
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2026-12-27-morning.md](sessions/2026-12-27-morning.md)
-- **Current Focus Task**: T22a
-- **Latest Activity**: 2026-12-27 15:26:00 GMT+5:30 [T22a] — Recorded the station plan, inhabitants, interactions, voice research and proposed milestones. No atrium scene built yet.
+- **Latest Session File**: [sessions/2026-12-27-night.md](sessions/2026-12-27-night.md)
+- **Current Focus Task**: T21f
+- **Latest Activity**: 2026-12-27 22:48:52 GMT+5:30 [T25] — Asterion 0.7.3. T22 connected the atrium and cargo bay. T23–T24 added Pip, Anya, skitter and contextual actions. T25 added on-device speech, Kokoro, optional AI and cancellation. T17e added persistent keys, voice previews and model rates. T21d signed arm64 APK. Deepak confirmed Mac voice play.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-27 15:26:00 GMT+5:30
-- **Summary**: 0.6.0 drone drill completed and replayed on Nord 4. Move to a spacious station atrium. Keep the drill accessible. Defer drone visibility, effects, personal bests, armed opponents and gyro.
+- **Recorded**: 2026-12-27 22:48:52 GMT+5:30
+- **Summary**: Mac voice interaction confirmed by Deepak. Automated interaction, catalogue, synthesis and Keychain tests passed. Android 0.7.3 signed and verified, not installed or playtested. Splash screen requested for next session.
 
 ### Next
 
-- Block out a separate walkable atrium with a sunlit plaza, broad stair, gallery and planet view. Reuse movement and touch controls.
-- Test openness, navigation, collision and frame pacing on the Nord 4 before adding a service robot, then voice.
+- Add the startup credit exactly as “built by Deepak Vaid with Astra 6.3”.
+- Measure unloaded voice latency and try cached greetings. Verify speech, key persistence and frame pacing on Nord 4 when connected.
 
 ### Open Questions
 
-- Which optional voice provider and English models give acceptable response time during gameplay?
+- How fast is a full voice turn without concurrent builds? Character memory and spatial speech remain proposals.
 
 ### References
 
 - `memory-bank/projectbrief.md`
-- `memory-bank/systemPatterns.md`
 - `memory-bank/techContext.md`
+- `memory-bank/systemPatterns.md`
 - `memory-bank/implementation-details/station.md`
 - `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/implementation-details/interactions.md`
 - `memory-bank/implementation-details/voice-conversations.md`
-- `memory-bank/implementation-details/drone-challenge.md`
-- `memory-bank/implementation-details/ship.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
 - `memory-bank/implementation-details/mobile-controls.md`
+- `memory-bank/implementation-details/drone-challenge.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
 
 ## Active Tasks
 
@@ -88,40 +87,40 @@
 - **T21** (in_progress): Integration, testing and playable builds
 - **T21c** (pending): Verify offline device launch, controls and both routes
 - **T21d** (in_progress): Native Godot cargo lab
+- **T21f** (pending): Add startup splash screen
 - **T22** (in_progress): Space station and atrium
 - **T22a** (in_progress): Build a spacious walkable atrium
-- **T22b** (pending): Add observation windows, a planet and exterior activity
-- **T22c** (pending): Connect balconies, stairs, lifts and corridors
-- **T22d** (pending): Develop furniture, vegetation, signage and civilian interiors
+- **T22b** (in_progress): Add observation windows, a planet and exterior activity
+- **T22c** (in_progress): Connect balconies, stairs, lifts and corridors
+- **T22d** (in_progress): Develop furniture, vegetation, signage and civilian interiors
 - **T22e** (pending): Establish distinct station facilities and functional areas
 - **T22f** (pending): Connect the station to spacecraft and mission departures
-- **T23** (pending): Inhabitants and autonomous behaviour
-- **T23a** (pending): Implement navigation, pathfinding and obstacle avoidance
-- **T23b** (pending): Build an autonomous service robot
-- **T23c** (pending): Model and animate human characters
-- **T23d** (pending): Prototype alien locomotion and behaviour
+- **T23** (in_progress): Inhabitants and autonomous behaviour
+- **T23a** (in_progress): Implement navigation, pathfinding and obstacle avoidance
+- **T23b** (in_progress): Build an autonomous service robot
+- **T23c** (in_progress): Model and animate human characters
+- **T23d** (in_progress): Prototype alien locomotion and behaviour
 - **T23e** (pending): Simulate daily routines, social groups and environmental responses
 - **T23f** (pending): Model perception, personality and emotion
 - **T23g** (pending): Measure and optimise distant actors and crowds
-- **T24** (pending): Character interaction and relationships
-- **T24a** (pending): Offer context-sensitive actions
-- **T24b** (pending): Write branching dialogue and offline responses
-- **T24c** (pending): Animate gestures, gaze, expressions and body language
+- **T24** (in_progress): Character interaction and relationships
+- **T24a** (in_progress): Offer context-sensitive actions
+- **T24b** (in_progress): Write branching dialogue and offline responses
+- **T24c** (in_progress): Animate gestures, gaze, expressions and body language
 - **T24d** (pending): Persist character identity, knowledge and memory
 - **T24e** (pending): Track trust, familiarity and relationships
-- **T24f** (pending): Support requests, assistance, trade and missions
-- **T24g** (pending): Explore creature interaction, feeding and companionship
-- **T25** (pending): AI-powered voice conversations
-- **T25a** (pending): Assess Hanyu-Xue speech engine reuse for Android
-- **T25b** (pending): Develop a Godot Android speech plugin
-- **T25c** (pending): Test English recognition and synthesis
-- **T25d** (pending): Handle turn-taking, cancellation and interruption
-- **T25e** (pending): Integrate interchangeable language model providers
-- **T25f** (pending): Ground conversations in character knowledge and game state
-- **T25g** (pending): Validate spoken requests against game actions
+- **T24f** (in_progress): Support requests, assistance, trade and missions
+- **T24g** (in_progress): Explore creature interaction, feeding and companionship
+- **T25** (in_progress): AI-powered voice conversations
+- **T25b** (in_progress): Develop a Godot Android speech plugin
+- **T25c** (in_progress): Test English recognition and synthesis
+- **T25d** (in_progress): Handle turn-taking, cancellation and interruption
+- **T25e** (in_progress): Integrate interchangeable language model providers
+- **T25f** (in_progress): Ground conversations in character knowledge and game state
+- **T25g** (in_progress): Validate spoken requests against game actions
 - **T25h** (pending): Add spatial voice playback and lip synchronisation
-- **T25i** (pending): Benchmark Mac-hosted and on-device inference
-- **T25j** (pending): Implement offline fallback, privacy controls and conversation persistence
+- **T25i** (in_progress): Benchmark Mac-hosted and on-device inference
+- **T25j** (in_progress): Implement offline fallback, privacy controls and conversation persistence
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route
 - **T3b** (in_progress): Movement and aiming

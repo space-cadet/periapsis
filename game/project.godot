@@ -3,6 +3,8 @@ config_version=5
 config/icon="res://asterion.svg"
 config/name="Periapsis • Cargo Lab"
 run/main_scene="res://lab.tscn"
+[audio]
+general/text_to_speech=true
 [display]
 window/size/viewport_width=1280
 window/size/viewport_height=720

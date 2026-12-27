@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAW868T940FXPPNA7GA05NKX","kind":"state.set","occurred_at":"2026-12-27T17:18:51.721Z","actor":"deepak","entity":{"type":"task","id":"T21f"},"expected_version":0,"data":{"field":"title","value":"Add startup splash screen"}}

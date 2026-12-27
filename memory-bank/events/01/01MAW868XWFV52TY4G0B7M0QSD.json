@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAW868XWFV52TY4G0B7M0QSD","kind":"state.set","occurred_at":"2026-12-27T17:18:51.836Z","actor":"deepak","entity":{"type":"task","id":"T21f"},"expected_version":0,"data":{"field":"summary","value":"Display the exact credit “built by Deepak Vaid with Astra 6.3” on startup."}}
