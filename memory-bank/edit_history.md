@@ -2,6 +2,50 @@
 
 # Edit History
 
+- **2026-12-28 04:35:32 GMT+5:30** (night) [T26]: Established seven broad feature areas. Documented the working Pip prototype, headless results and proposed Super Chat integration. T23 covers embodiment, T24 interactions and T25 speech.
+  - Created: `memory-bank/implementation-details/autonomous-agents.md`
+  - Modified: `memory-bank/techContext.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/interactions.md`
+  - Modified: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-28 04:35:32 GMT+5:30** (night) [T26g]: Three deterministic and live Mac headless scenarios passed with ~deepseek/deepseek-flash-latest. Verified waiting, arrival, one-shot announcement and lunar trigger. Use real time for network tests. Android agent actions remain unverified.
+  - Created: `game/tests/pip_scenarios_test.gd`
+  - Created: `game/tests/pip_agent_test.gd`
+  - Modified: `memory-bank/techContext.md`
+- **2026-12-28 04:35:32 GMT+5:30** (night) [T26f]: Outlined a two-character experiment involving limited perception and relayed observations.
+  - Created: `memory-bank/implementation-details/autonomous-agents.md`
+- **2026-12-28 04:35:32 GMT+5:30** (night) [T26e]: Proposed an experiment in which Anya investigates skitter motion under changing gravity.
+  - Created: `memory-bank/implementation-details/autonomous-agents.md`
+- **2026-12-28 04:35:32 GMT+5:30** (night) [T26d]: Documented separate character histories, simulation time and evidence for inferred beliefs.
+  - Created: `memory-bank/implementation-details/autonomous-agents.md`
+- **2026-12-28 04:35:32 GMT+5:30** (night) [T26c]: Pip prototype can guide now, wait for a selected gravity or announce the next change. Godot executes actions.
+  - Created: `game/pip_agent.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/station_chat.gd`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T26b]: Proposed independent TypeScript sessions and a Godot connection. No shared runtime implemented.
+  - Created: `memory-bank/implementation-details/autonomous-agents.md`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T26a]: Reviewed Super Chat exports and compared Stanford, Concordia, Letta, OpenAI Agents SDK, LangGraph, OpenAgentic and LimboAI. Documented design choices and boundaries.
+  - Created: `memory-bank/implementation-details/autonomous-agents.md`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T24f]: Added immediate and conditional escort requests and one-shot gravity announcements through Speak or Ask. Existing authored commands remain available.
+  - Modified: `game/residents.gd`
+  - Modified: `memory-bank/implementation-details/interactions.md`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T23b]: Pip checks pending assignments locally and uses the existing route, wait and return logic.
+  - Modified: `game/residents.gd`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T25g]: Validated one assignment and rejected malformed or unknown actions. Checked cancellation and gravity changes using simulated responses.
+  - Created: `game/pip_agent.gd`
+  - Created: `game/tests/pip_agent_test.gd`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T25f]: Included current gravity and a constrained Pip assignment tool in selected OpenRouter requests. Anya remains single-turn.
+  - Modified: `game/station_chat.gd`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T25e]: Diagnosed HTTP 401 on Mac and Android. Added OpenRouter key check after save and explicit errors for Pip. Public catalogue access is independent of authentication.
+  - Modified: `game/api_settings.gd`
+  - Modified: `game/station_chat.gd`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T25c]: Deepak confirmed English speech on Nord 4 after 0.7.4 and both characters responding with a fresh credential on 0.7.5.
+  - Modified: `memory-bank/implementation-details/voice-conversations.md`
+- **2026-12-28 04:35:31 GMT+5:30** (night) [T25b]: Resolved Android error 13 with installed English model selection, locale fallback and a download request when language data is unavailable.
+  - Modified: `native/StationVoice.java`
+- **2026-12-28 04:35:30 GMT+5:30** (night) [T21d]: Signed and installed Android 0.7.3, 0.7.4 and 0.7.5 on Nord 4 CPH2661. Restored the playable 0.7.5 build after the diagnostic APK and verified version code 9 build settings.
+  - Modified: `game/export_presets.cfg`
 - **2026-12-27 22:48:52 GMT+5:30** (night) [T25]: Asterion 0.7.3. T22 connected the atrium and cargo bay. T23–T24 added Pip, Anya, skitter and contextual actions. T25 added on-device speech, Kokoro, optional AI and cancellation. T17e added persistent keys, voice previews and model rates. T21d signed arm64 APK. Deepak confirmed Mac voice play.
   - Modified: `Explore Asterion.command`
   - Modified: `Play Periapsis.command`

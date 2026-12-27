@@ -32,6 +32,7 @@ var rearm_at := 0
 var voice_ready := false
 var options := []
 var chat
+var pip := preload("res://pip_agent.gd").new()
 
 func actor(at: Vector3) -> Node3D:
  var body := Node3D.new()
@@ -114,6 +115,7 @@ func handle_key(code: int) -> bool:
  return false
 
 func silence():
+ pip.task = ""
  conversation = false
  rearm_at = 0
  mic.cancel()
@@ -173,6 +175,28 @@ func heard(kind: String,text: String):
    chat.submit(text)
    if chat.request:
     caption.text = "You · "+text.left(110)+"  …"
+
+func start_assignment():
+ # Stop the microphone while waiting. No network polling or new voice turns.
+ conversation = false
+ rearm_at = 0
+ mic.cancel()
+ audio.stop()
+ offer(["U  Leave"])
+ if pip.task=="announce_change":
+  say("I'll call out the next gravity change.")
+ elif pip.task=="guide_when" and pip.target!=game.gravity_index:
+  say("I'll lead you to the gallery when gravity switches to "+game.WORLDS[pip.target]+".")
+ check_assignment()
+
+func check_assignment():
+ match pip.poll(game.gravity_index):
+  "guide_now","guide_when":
+   act("H  Gallery")
+  "announce_change":
+   var i: int = game.gravity_index
+   say("Gravity changed to %s. %.2f metres per second squared." % [game.WORLDS[i],game.G[i]])
+   offer(options)
 
 func act(item: String):
  if item=="I  Done":
@@ -327,6 +351,8 @@ func _physics_process(dt):
    nearby = i
  if talking>=0 and nearby!=talking:
   cancel()
+ if talking==0 and not pip.task.is_empty():
+  check_assignment()
  if conversation and rearm_at>0 and Time.get_ticks_msec()>=rearm_at and not audio.busy():
   if voice_ready:
    listen()

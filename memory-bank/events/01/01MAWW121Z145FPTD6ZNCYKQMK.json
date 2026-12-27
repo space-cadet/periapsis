@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW121Z145FPTD6ZNCYKQMK","kind":"state.set","occurred_at":"2026-12-27T23:05:32.479Z","actor":"deepak","entity":{"type":"task","id":"T26f"},"expected_version":0,"data":{"field":"title","value":"Inter-agent communication and social behaviour"}}

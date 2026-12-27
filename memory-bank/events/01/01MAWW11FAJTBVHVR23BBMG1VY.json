@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW11FAJTBVHVR23BBMG1VY","kind":"state.set","occurred_at":"2026-12-27T23:05:31.882Z","actor":"deepak","entity":{"type":"task","id":"T26a"},"expected_version":0,"data":{"field":"title","value":"Agent framework research and architectural design"}}

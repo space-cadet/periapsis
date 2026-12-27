@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW129CG0T6CZHV5G3AJ6ZB","kind":"state.set","occurred_at":"2026-12-27T23:05:32.716Z","actor":"deepak","entity":{"type":"task","id":"T26"},"expected_version":0,"data":{"field":"title","value":"Autonomous embodied agents"}}

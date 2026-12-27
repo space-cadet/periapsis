@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW125PSG9T5R69J7WABSBT","kind":"state.set","occurred_at":"2026-12-27T23:05:32.596Z","actor":"deepak","entity":{"type":"task","id":"T26g"},"expected_version":0,"data":{"field":"summary","value":"Exercise agent behaviour headlessly and track latency, model calls, cost and device performance."}}

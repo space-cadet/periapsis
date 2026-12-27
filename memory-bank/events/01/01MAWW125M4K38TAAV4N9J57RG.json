@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW125M4K38TAAV4N9J57RG","kind":"state.set","occurred_at":"2026-12-27T23:05:32.596Z","actor":"deepak","entity":{"type":"task","id":"T26g"},"expected_version":0,"data":{"field":"title","value":"Automated testing and performance evaluation"}}

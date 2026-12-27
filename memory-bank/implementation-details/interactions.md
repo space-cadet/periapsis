@@ -2,11 +2,13 @@
 
 The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H selects authored help, I handles voice, J opens a text question where available and U leaves. Pip accepts “lead the way”, “show me the gallery” and “take me to the gallery” through the same guidance action as H. Anya offers skitter advice. Moving out of reach cancels dialogue. No actor retains past questions across turns.
 
+Pip also accepts [OpenRouter assignments](autonomous-agents.md) through Speak or Ask. Stay in reach while waiting for a condition. Leave cancels it. Once guidance starts, follow Pip or use Dismiss. A gravity announcement restores the interaction choices.
+
 ## Design goals
 
 Offer one contextual action when an actor is in reach and visible. Show the name and role. Approach a robot to talk, a scientist to ask about a specimen or an enclosure to scan or feed its occupant. Keep walk-away, cancel and repeat available. Restore movement and release any held input on exit.
 
-Start with authored replies and choices. For directions, let the robot point to the gallery, offer to guide the player and physically lead the way. A failed route should produce an explanation and another option. Test the same request through [voice](voice-conversations.md) later.
+Start with authored replies and choices. For directions, let the robot point to the gallery, offer to guide the player and physically lead the way. A failed route should produce an explanation and another option. Check [voice](voice-conversations.md) and typed requests against the same route.
 
 ## Consequences and memory
 

@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW11JZE8KABEY9P1B92DPQ","kind":"state.set","occurred_at":"2026-12-27T23:05:31.999Z","actor":"deepak","entity":{"type":"task","id":"T26b"},"expected_version":0,"data":{"field":"title","value":"Reusable agent engine and game integration"}}

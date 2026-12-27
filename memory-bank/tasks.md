@@ -99,6 +99,14 @@
 | T25h | Add spatial voice playback and lip synchronisation | pending | HIGH | 2026-12-27 15:25:57 GMT+5:30 | [Details](tasks/T25h.md) |
 | T25i | Benchmark Mac-hosted and on-device inference | in_progress | HIGH | 2026-12-27 22:48:51 GMT+5:30 | [Details](tasks/T25i.md) |
 | T25j | Implement offline fallback, privacy controls and conversation persistence | in_progress | HIGH | 2026-12-27 22:48:51 GMT+5:30 | [Details](tasks/T25j.md) |
+| T26 | Autonomous embodied agents | in_progress | HIGH | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26.md) |
+| T26a | Agent framework research and architectural design | in_progress | - | 2026-12-28 04:35:31 GMT+5:30 | [Details](tasks/T26a.md) |
+| T26b | Reusable agent engine and game integration | pending | - | 2026-12-28 04:35:31 GMT+5:30 | [Details](tasks/T26b.md) |
+| T26c | Environmental awareness and physical interaction | in_progress | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26c.md) |
+| T26d | Character identity, personality and memory | pending | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26d.md) |
+| T26e | Autonomous reasoning, planning and learning | pending | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26e.md) |
+| T26f | Inter-agent communication and social behaviour | pending | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26f.md) |
+| T26g | Automated testing and performance evaluation | in_progress | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26g.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |
 | T2b | Configure Godot Android export | completed | HIGH | 2026-12-27 12:35:48 GMT+5:30 | [Details](tasks/T2b.md) |
 | T2c | Build and deploy | completed | HIGH | 2026-12-27 12:38:15 GMT+5:30 | [Details](tasks/T2c.md) |

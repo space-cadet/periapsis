@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAWW11FCEY5RSCTN080GS70J","kind":"state.set","occurred_at":"2026-12-27T23:05:31.882Z","actor":"deepak","entity":{"type":"task","id":"T26a"},"expected_version":0,"data":{"field":"summary","value":"Compare cognitive architectures and define how independent inhabitants interact with the simulation."}}

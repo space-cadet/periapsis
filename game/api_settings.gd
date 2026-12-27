@@ -6,6 +6,7 @@ static var MODELS := ["openai/gpt-4o-mini","gpt-4o-mini"]
 static var keys := ["",""]
 static var active := -1
 var selected := 0
+var key_check: HTTPRequest
 var field := LineEdit.new()
 var status: Label
 var tabs: Array[Button] = []
@@ -111,7 +112,7 @@ func _ready():
  field.text_submitted.connect(func(_value): apply_key())
  button("Paste",574,136,138,paste_key)
  status = label_at(206,"")
- label_at(248,"Ask and Speak send each question as text with character details.\nCloud charges may apply. Remove key deletes the saved credential.")
+ label_at(248,"Cloud receives text and character details, including Pip’s gravity mode.\nCloud charges may apply. Remove key deletes the saved credential.")
  button("Save and use",24,334,220,apply_key)
  button("Remove key",256,334,220,remove_key)
  button("Back",488,334,224,close)
@@ -130,6 +131,7 @@ func open():
  select(maxi(0,active))
 
 func close():
+ cancel_key_check()
  audio.stop()
  chooser.hide()
  if fetch:
@@ -152,6 +154,7 @@ func refresh():
   status.text = "Could not read a saved key. Replace it or remove it."
 
 func select(index: int):
+ cancel_key_check()
  selected = index
  field.clear()
  refresh()
@@ -160,6 +163,7 @@ func paste_key():
  field.text = DisplayServer.clipboard_get().strip_edges()
 
 func apply_key():
+ cancel_key_check()
  var value := field.text.strip_edges()
  if value=="":
   value = keys[selected]
@@ -177,6 +181,39 @@ func apply_key():
  field.release_focus()
  refresh()
  persist()
+
+ if selected==0:
+  verify_openrouter()
+
+func cancel_key_check():
+ if key_check:
+  key_check.cancel_request()
+  key_check.queue_free()
+  key_check = null
+
+func verify_openrouter():
+ status.text = "Saved. Checking OpenRouter key…"
+ key_check = HTTPRequest.new()
+ add_child(key_check)
+ key_check.timeout = 10
+ key_check.max_redirects = 0
+ key_check.body_size_limit = 65536
+ key_check.request_completed.connect(key_checked.bind(key_check))
+ if key_check.request("https://openrouter.ai/api/v1/key",["Authorization: Bearer "+keys[0]])!=OK:
+  cancel_key_check()
+  status.text = "Saved. Could not reach OpenRouter to check the key."
+
+func key_checked(result,code,_headers,_body,source):
+ if source!=key_check:
+  return
+ key_check.queue_free()
+ key_check = null
+ if result==HTTPRequest.RESULT_SUCCESS and code==200:
+  status.text = "OpenRouter accepted the key."
+ elif code==401:
+  status.text = "OpenRouter rejected the saved key. Replace it."
+ else:
+  status.text = "Key saved but unverified. OpenRouter HTTP %d."%code
 
 func valid_token(value: String) -> bool:
  for i in value.length():

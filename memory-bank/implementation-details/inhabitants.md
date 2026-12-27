@@ -2,7 +2,7 @@
 
 ## Current prototype
 
-Pip patrols near arrivals and follows a reversible waypoint route up the stair. It waits beyond 5.5 m, stops when a visitor blocks its path and returns after dismissal or arrival. Anya walks near reception, turns and gestures. The six-legged skitter approaches a quiet visitor within 5 m, retreats toward the planter when startled and folds its legs while feeding. These are procedural models with scripted movement. General obstacle avoidance, trust, gravity-dependent behaviour and persistent routines remain open.
+Pip patrols near arrivals and follows a reversible waypoint route up the stair. It waits beyond 5.5 m, stops when a visitor blocks its path and returns after dismissal or arrival. Anya walks near reception, turns and gestures. The six-legged skitter approaches a quiet visitor within 5 m, retreats toward the planter when startled and folds its legs while feeding. These are procedural models with scripted movement. Pip can [wait for a gravity mode or announce a change](autonomous-agents.md). Anya has no model-controlled actions. General obstacle avoidance, trust, physical adaptation to gravity and persistent routines remain open.
 
 ## Navigation design
 

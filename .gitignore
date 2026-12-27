@@ -11,3 +11,5 @@ UserSettings/
 *.keystore
 *.jks
 game/.godot/
+
+/.env.local

@@ -1,6 +1,6 @@
 extends LineEdit
 
-# The selected provider receives only a submitted question and public character facts.
+# The selected provider receives only a submitted question and character facts including Pip’s current gravity mode.
 const Settings = preload("res://api_settings.gd")
 var provider := -1
 var send_button := Button.new()
@@ -14,6 +14,8 @@ const FACTS := [
 var resident
 var request: HTTPRequest
 var pending_question := ""
+var pip_request := false
+var sent_gravity := -1
 
 func fallback(question_text: String):
  var question := question_text.to_lower()
@@ -52,7 +54,7 @@ func begin(host):
  resident = host
  provider = Settings.active
  var service: String = Settings.PROVIDERS[provider] if provider>=0 else "Ollama on this Mac"
- resident.caption.text = service+" will receive your question and character details."+(" Charges may apply." if provider>=0 else "")
+ resident.caption.text = service+" receives your question and character details"+(" including gravity." if provider==0 and host.talking==0 else ".")+(" Charges may apply." if provider>=0 else "")
  placeholder_text = "Ask via "+service
  position = Vector2(get_viewport_rect().size.x/2-406,180)
  resident.choices.hide()
@@ -78,6 +80,7 @@ func _input(event):
   resident.caption.text = "Question cancelled."
 
 func stop():
+ pip_request = false
  pending_question = ""
  if visible:
   hide()
@@ -120,6 +123,12 @@ func submit(question: String):
   target = Settings.URLS[provider]
   headers.append("Authorization: Bearer "+Settings.keys[provider])
   payload = {"model":Settings.MODELS[provider],"max_completion_tokens" if provider==1 else "max_tokens":192,"messages":payload.messages}
+  if provider==0 and resident.talking==0:
+   pip_request = true
+   sent_gravity = resident.game.gravity_index
+   payload.messages[0].content = resident.pip.prompt(sent_gravity)
+   payload.tools = [resident.pip.TOOL]
+   payload.max_tokens = 512
  resident.caption.text = "Waiting for a reply…   U to leave"
  if request.request(target,headers,HTTPClient.METHOD_POST,JSON.stringify(payload))!=OK:
   stop()
@@ -128,8 +137,15 @@ func submit(question: String):
 func finish(result, status, _headers, bytes, source):
  if source!=request:
   return
+ var was_pip := pip_request
  var question_text := pending_question
  stop()
+ if was_pip and (result!=HTTPRequest.RESULT_SUCCESS or status!=200):
+  var reason := "OpenRouter unavailable" if status==0 else "OpenRouter HTTP %d"%status
+  if status==401:
+   reason = "OpenRouter rejected the key. Check Settings"
+  resident.say(reason+". You can still use Gallery.")
+  return
  var parser := JSON.new()
  if result!=HTTPRequest.RESULT_SUCCESS or status!=200 or parser.parse(bytes.get_string_from_utf8())!=OK:
   fallback(question_text)
@@ -138,6 +154,18 @@ func finish(result, status, _headers, bytes, source):
  if provider>=0 and data is Dictionary and data.get("choices") is Array and not data.choices.is_empty():
   data = data.choices[0]
  if data is Dictionary and data.get("message") is Dictionary:
+  if was_pip:
+   if resident.talking!=0 or Settings.active!=0:
+    return
+   if sent_gravity!=resident.game.gravity_index:
+    resident.say("Gravity changed while I was thinking. Ask me again?")
+    return
+   if data.message.get("tool_calls")!=null and data.message.tool_calls!=[]:
+    if resident.pip.accept(data.message.tool_calls,sent_gravity):
+     resident.start_assignment()
+    else:
+     resident.say("I couldn't work out that task. Can you rephrase it?")
+    return
   var reply = data.message.get("content")
   if reply is String and not reply.strip_edges().is_empty():
    resident.say(reply.strip_edges().left(180))

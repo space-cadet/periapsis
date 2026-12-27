@@ -2,40 +2,38 @@
 
 # Session Cache
 
-- **Events Applied**: 825
-- **Tasks Tracked**: 125
-- **Edits Recorded**: 174
+- **Events Applied**: 867
+- **Tasks Tracked**: 133
+- **Edits Recorded**: 190
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2026-12-27-night.md](sessions/2026-12-27-night.md)
-- **Current Focus Task**: T21f
-- **Latest Activity**: 2026-12-27 22:48:52 GMT+5:30 [T25] — Asterion 0.7.3. T22 connected the atrium and cargo bay. T23–T24 added Pip, Anya, skitter and contextual actions. T25 added on-device speech, Kokoro, optional AI and cancellation. T17e added persistent keys, voice previews and model rates. T21d signed arm64 APK. Deepak confirmed Mac voice play.
+- **Latest Session File**: [sessions/2026-12-28-night.md](sessions/2026-12-28-night.md)
+- **Current Focus Task**: T26b
+- **Latest Activity**: 2026-12-28 04:35:32 GMT+5:30 [T26] — Established seven broad feature areas. Documented the working Pip prototype, headless results and proposed Super Chat integration. T23 covers embodiment, T24 interactions and T25 speech.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-27 22:48:52 GMT+5:30
-- **Summary**: Mac voice interaction confirmed by Deepak. Automated interaction, catalogue, synthesis and Keychain tests passed. Android 0.7.3 signed and verified, not installed or playtested. Splash screen requested for next session.
+- **Recorded**: 2026-12-28 04:35:32 GMT+5:30
+- **Summary**: Asterion 0.7.5 installed on Nord 4. Deepak confirmed speech and replies from both residents. Three Pip scenarios passed in headless Godot on Mac with simulated and live OpenRouter responses. Runtime integration and conversational memory remain proposals.
 
 ### Next
 
-- Add the startup credit exactly as “built by Deepak Vaid with Astra 6.3”.
-- Measure unloaded voice latency and try cached greetings. Verify speech, key persistence and frame pacing on Nord 4 when connected.
+- T26b test the existing Super Chat exports with an isolated game adapter before extracting a package. Preserve playable standalone Android behaviour.
+- T26d and T26g give Pip and Anya separate sessions. Test reference resolution, revised instructions, cancellation, memory across restarts and agent actions on the Nord.
+- Local credential storage requested earlier remains outstanding. Use a private ignored location outside game exports. Keep credentials out of Git and Memory Bank.
+- Carry forward T21f startup credit exactly as “built by Deepak Vaid with Astra 6.3”. Check replacement key persistence, unloaded voice latency, greeting caching and sustained Nord frame pacing.
 
 ### Open Questions
 
-- How fast is a full voice turn without concurrent builds? Character memory and spatial speech remain proposals.
+- Can the existing Super Chat agent loop handle interrupted physical actions through an adapter, and which runtime components can run on Android?
 
 ### References
 
-- `memory-bank/projectbrief.md`
+- `memory-bank/implementation-details/autonomous-agents.md`
 - `memory-bank/techContext.md`
 - `memory-bank/systemPatterns.md`
-- `memory-bank/implementation-details/station.md`
 - `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/implementation-details/interactions.md`
 - `memory-bank/implementation-details/voice-conversations.md`
-- `memory-bank/implementation-details/mobile-controls.md`
-- `memory-bank/implementation-details/drone-challenge.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
 
 ## Active Tasks
 
@@ -121,6 +119,14 @@
 - **T25h** (pending): Add spatial voice playback and lip synchronisation
 - **T25i** (in_progress): Benchmark Mac-hosted and on-device inference
 - **T25j** (in_progress): Implement offline fallback, privacy controls and conversation persistence
+- **T26** (in_progress): Autonomous embodied agents
+- **T26a** (in_progress): Agent framework research and architectural design
+- **T26b** (pending): Reusable agent engine and game integration
+- **T26c** (in_progress): Environmental awareness and physical interaction
+- **T26d** (pending): Character identity, personality and memory
+- **T26e** (pending): Autonomous reasoning, planning and learning
+- **T26f** (pending): Inter-agent communication and social behaviour
+- **T26g** (in_progress): Automated testing and performance evaluation
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route
 - **T3b** (in_progress): Movement and aiming

@@ -6,17 +6,19 @@ Hanyu-Xue's T24 Android engine lives in sibling checkout `hanyu-xue/lib/local-sp
 
 Hanyu-Xue T25 uses local Mandarin recognition, Android speech playback and a remote language model. Its phone trial is encouraging. English recognition, voices, concurrent rendering and the Godot binding remain untested. Consult `artifacts/chinese-learn/lib/voice/conversation.ts`, the conversation screen and `lib/chat/src/providers.ts` for turn handling and provider selection. Port the behaviour to the game. The TypeScript tutor and its review format are specific to the learning app.
 
-## English conversation in 0.7.3
+## English conversation in 0.7.5
 
-Hanyu-Xue compares streaming and refined Mandarin recognition, asks for confirmation on disagreement, speaks via the system voice and resumes listening. Asterion borrows the turn-taking pattern. It uses native English recognition instead of bundling the Mandarin models. Mac uses StationVoice.swift with AVAudioEngine and on-device SFSpeechRecognizer. Android uses StationVoice.java with the on-device SpeechRecognizer through JavaClassWrapper. The helpers return partial and final text. Raw microphone audio stays on the device.
+Hanyu-Xue compares streaming and refined Mandarin recognition, asks for confirmation on disagreement, speaks via the system voice and resumes listening. Asterion borrows the turn-taking pattern. It uses native English recognition instead of bundling the Mandarin models. Mac uses StationVoice.swift with AVAudioEngine and on-device SFSpeechRecognizer. Android uses StationVoice.java with the on-device SpeechRecognizer through JavaClassWrapper. On Android 13 and later the helper queries installed English models, preferring the device English locale and then US English. If the query stalls it tries the preferred locale after 1.2 seconds. Error 13 can trigger a model download request. Retry after installation. The helpers return partial and final text. Raw microphone audio stays on the device.
 
 voice_input.gd reports readiness, partial text, final text and errors. After Speak, pause or choose Done to finish. Playback ends before the next listening turn. Interrupt stops the current response. Leaving, pausing, losing focus or walking away cancels capture and obsolete replies. Say “stop listening” to end the conversation.
 
-station_chat.gd sends one final question and public character facts to the selected provider. No conversation history is attached. Keep any future history sharing explicit. Local Mac requests use Ollama on loopback. Authored fallback covers common questions when inference fails. Model text cannot change game state.
+station_chat.gd sends one final question and public character facts to the selected provider. No conversation history is attached. Keep any future history sharing explicit. Local Mac requests use Ollama on loopback. Authored fallback covers common questions when inference fails. For Pip, OpenRouter also receives the current gravity mode and an [assignment tool](autonomous-agents.md). Only validated tool calls trigger actions. HTTP failures on this path are reported explicitly.
 
 ## Models and credentials
 
 api_settings.gd remembers provider and model IDs in user://ai-provider.cfg. Mac secrets use StationVault.swift and Keychain. Android stores AES-GCM ciphertext in private preferences with keys in Android Keystore. Switching cloud replies off retains credentials. Remove key deletes the selected credential.
+
+Saving an OpenRouter key stores it first, then checks GET /api/v1/key. A rejection leaves the saved key in place. A successful check confirms authentication only. Public model browsing requires no key.
 
 Following Super Chat, model_catalog.gd uses OpenRouter names and multiplies per-token prompt and completion prices by one million. OpenAI estimates come from models.dev in USD per million tokens. Missing rates display as unknown. Catalogue inclusion does not establish account access or chat compatibility.
 
@@ -24,7 +26,7 @@ Following Super Chat, model_catalog.gd uses OpenRouter names and multiplies per-
 
 station_audio.gd sends text to a local Kokoro ONNX worker on Mac and receives mono PCM through a pipe. Defaults are George for Pip and Heart for Anya. Voice choices persist separately. Android and Macs without Kokoro use system speech. Spatial playback and lip sync remain proposals.
 
-Deepak confirmed the Mac conversation worked. Automated checks exercised synthetic turns, cancellation, both Kokoro voices, model discovery and Keychain persistence. A direct OpenRouter directions test took about two seconds. Two short local previews took about 9–10 seconds each during a concurrent Android build. These measure different stages. Ollama failed to load its model and the installed Whisper CPU test took about 96 seconds. Measure unloaded and end-to-end latency separately. Android microphone, playback and credential persistence still need device tests.
+Deepak confirmed the Mac conversation worked. Automated checks exercised synthetic turns, cancellation, both Kokoro voices, model discovery and Keychain persistence. A direct OpenRouter directions test took about two seconds. Two short local previews took about 9–10 seconds each during a concurrent Android build. These measure different stages. Ollama failed to load its model and the installed Whisper CPU test took about 96 seconds. Measure unloaded and end-to-end latency separately. Deepak confirmed Android speech and replies from both characters on the Nord 4. Check persistence of the replacement credential after restart and measure sustained playback performance separately.
 
 ## Original proposal and future extensions
 
