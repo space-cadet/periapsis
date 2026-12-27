@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAV6JSE56QFGXGFX0RK2MEJ3","kind":"state.set","occurred_at":"2026-12-27T07:31:30.370Z","actor":"deepak","entity":{"type":"task","id":"T10f"},"expected_version":0,"data":{"field":"summary","value":"Support deliberate traversal of eligible structures with collision checks and clear transitions between movement states."}}

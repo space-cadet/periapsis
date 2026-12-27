@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAV6JSHW3EPHZE9SP8528XQ5","kind":"state.set","occurred_at":"2026-12-27T07:31:30.490Z","actor":"deepak","entity":{"type":"task","id":"T12d"},"expected_version":0,"data":{"field":"summary","value":"Distinguish physically simulated impulses from assisted holding. Compare off-axis impacts, body inertia and future articulated loads."}}

@@ -1,0 +1,81 @@
+extends RefCounted
+
+# A separate local slot per scene. Keep tests away from the player's slot.
+var directory := "user://"
+
+func filename(game) -> String:
+ return directory.path_join(game.scene_file_path.get_file().get_basename()+"-v1.save")
+
+func save_game(game):
+ var bodies := []
+ for body in game.cargo:
+  bodies.append([body.transform,body.linear_velocity,body.angular_velocity])
+ var data := {
+  "version":1,"scene":game.scene_file_path,"bodies":bodies,
+  "pilot":game.pilot.transform,"velocity":game.pilot.velocity,"head":game.head.transform,
+  "gravity":game.gravity_index,"boots":game.boots,"lamp":game.lamp.visible,
+  "ammo":game.ammo,"slot":game.slot,"weapon":game.weapon,"cooldown":game.cooldown,
+  "held":game.cargo.find(game.held),"third":game.third,"orbit":game.orbit,"angles":game.orbit_angles,
+  "movement":game.movement_snapshot()
+ }
+ var path := filename(game)
+ var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
+ if file:
+  file.store_var(data)
+  file.flush()
+  var error := file.get_error()
+  file.close()
+  if error==OK and DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))==OK:
+   game.info("Game saved")
+   return
+ game.info("Could not save game")
+
+func valid(data,game) -> bool:
+ if not data is Dictionary or data.get("version")!=1 or data.get("scene")!=game.scene_file_path:
+  return false
+ if not data.has_all(["bodies","pilot","velocity","head","gravity","boots","lamp","ammo","slot","weapon","cooldown","held","third","orbit","angles","movement"]):
+  return false
+ if not data.bodies is Array or data.bodies.size()!=game.cargo.size():
+  return false
+ for entry in data.bodies:
+  if not entry is Array or entry.size()!=3 or not entry[0] is Transform3D or not entry[1] is Vector3 or not entry[2] is Vector3:
+   return false
+ return data.pilot is Transform3D and data.head is Transform3D and data.velocity is Vector3 and data.angles is Vector2 and data.gravity in range(4) and data.slot in range(3) and data.weapon in range(2) and data.held in range(-1,game.cargo.size()) and data.ammo is Array and data.ammo.size()==2 and data.movement is Dictionary and game.valid_movement(data.movement)
+
+func restore_game(game):
+ var file := FileAccess.open(filename(game),FileAccess.READ)
+ if not file:
+  game.info("No saved game yet")
+  return
+ var data = file.get_var(false)
+ file.close()
+ if not valid(data,game):
+  game.info("Cannot read this saved game")
+  return
+ game.set_gravity(data.gravity)
+ game.pilot.transform = data.pilot
+ game.pilot.velocity = data.velocity
+ game.head.transform = data.head
+ game.boots = data.boots
+ game.lamp.visible = data.lamp
+ game.ammo = data.ammo
+ game.weapon = data.weapon
+ game.equip(data.slot)
+ game.cooldown = data.cooldown
+ game.third = data.third
+ game.orbit = data.orbit
+ game.orbit_angles = data.angles
+ game.gripping = false
+ game.jump_buffer = 0.0
+ game.floor_grace = 0.0
+ game.suit.recoil = 0.0
+ game.suit.recoil_rate = 0.0
+ for i in game.cargo.size():
+  var body: RigidBody3D = game.cargo[i]
+  body.transform = data.bodies[i][0]
+  body.linear_velocity = data.bodies[i][1]
+  body.angular_velocity = data.bodies[i][2]
+  body.sleeping = false
+ game.held = game.cargo[data.held] if data.held>=0 else null
+ game.restore_movement(data.movement)
+ game.info("Game restored")

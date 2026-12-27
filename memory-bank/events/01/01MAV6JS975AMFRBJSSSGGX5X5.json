@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAV6JS975AMFRBJSSSGGX5X5","kind":"state.set","occurred_at":"2026-12-27T07:31:30.210Z","actor":"deepak","entity":{"type":"task","id":"T10e"},"expected_version":0,"data":{"field":"summary","value":"Refine stance, foot planting, arm reach and landing response without changing controller clearance."}}

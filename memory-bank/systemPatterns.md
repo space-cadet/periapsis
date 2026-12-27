@@ -16,4 +16,21 @@ An eye transform owns the lamp and gear. Wall clearance checks the equipped mode
 
 ## Native cargo lab
 
-game/lab.gd builds a separate Godot scene. CharacterBody3D drives the pilot. Six RigidBody3D cargo objects receive impulses at the hit point. Holding uses a damped force towards a point two metres ahead. Throw impulse is 55 N·s. The free pilot receives the opposite impulse at an assumed 100 kg. Holding is an assisted tractor, not a closed momentum-conserving system. Gravity presets change player acceleration and crate gravity scale together. Magnetic boots approximate deck attraction. Free flight allows three translation axes plus pitch and yaw. Roll, true surface adhesion and atmospheric coupling remain open. The browser build remains the reference for boarding and pressure tests.
+game/lab.gd builds a separate Godot scene. CharacterBody3D drives the pilot. RigidBody3D cargo objects receive impulses at the hit point. Holding uses a damped force towards a point two metres ahead. Throw impulse is 55 N·s. The free pilot receives the opposite impulse at an assumed 100 kg. Holding is an assisted tractor, not a closed momentum-conserving system. Gravity presets change player acceleration and crate gravity scale together. Magnetic boots approximate deck attraction. The Asterion subclass adds roll, handholds, crouching and climbing. The collision capsule stays upright. The jointed suit follows the controller. The browser build remains the reference for boarding and pressure tests.
+
+## Native input and checkpoints
+
+The touch overlay tracks each finger independently, sends keyboard events to the shared controller and forwards look drags directly. Orbit mode moves the camera independently of the aim transform. Firing leaves orbit. Space prioritizes held cargo, and releasing it ends that throw input.
+
+Each native scene has one local save under user://. Checkpoints store plain Godot values, with object deserialization disabled. The cargo and handhold arrays use stable construction order. Bump the checkpoint version if that order changes. The browser mission has its own simulation.
+
+### Touch layout
+
+The touch overlay uses the expanded landscape canvas and positions the right-hand controls from its right edge. Drawing and hit detection use the same centers. Custom positions are stored as viewport fractions in user://touch-v1.cfg, separately from checkpoints. The menu pauses gameplay and releases pressed keys. The editor keeps a copy for Cancel and rejects drops over another control or the top-left status area. Sprint defaults to hold. Toggle mode releases on pause, focus loss, grabbing cargo or entering free drift.
+
+## Native subsystem guide
+
+- [Player controller](implementation-details/player-controller.md) — lab.gd owns shared motion and camera behavior. The hold.gd subclass adds traversal. suit.gd poses the pilot after movement.
+- [Physics](implementation-details/physics.md) — ship coordinates, cargo forces, impulse checks and the limits of assisted motion.
+- [Mobile controls](implementation-details/mobile-controls.md) — touch.gd owns finger tracking, paused menus and persistent layout preferences. checkpoint.gd owns scene saves.
+- [Asset pipeline](implementation-details/asset-pipeline.md) — tools/hold.py generates models, hold.gd supplies contact geometry and build-android.sh stages native assets.

@@ -1,0 +1,425 @@
+extends Control
+
+# Coordinates use a 720-high landscape canvas. Right-hand defaults follow the edge.
+const PAD := -1
+const LOOK := -2
+const PLAY := 0
+const MENU := 1
+const SETTINGS := 2
+const EDIT := 3
+const ICE := Color("a6e5ed")
+const AMBER := Color("ffae61")
+const WHITE := Color("eefaff")
+const BUTTONS := [
+ [PAD,"MOVE",158,551,101],
+ [KEY_F,"FIRE",1160,495,65],[KEY_SPACE,"JUMP",1038,600,51],
+ [KEY_E,"GRAB",1038,396,47],[KEY_Q,"GRIP",932,491,46],
+ [KEY_CTRL,"DUCK",1172,635,44],[KEY_SHIFT,"SPRINT",906,620,52],
+ [KEY_V,"VIEW",1196,61,38],[KEY_O,"ORBIT",1099,61,38],
+ [KEY_G,"GRAV",1002,61,38],[KEY_B,"BOOTS",905,61,38],
+ [KEY_NONE,"MORE",808,61,38],[KEY_X,"SWAP",1172,321,42],
+ [KEY_R,"RELOAD",1172,213,42],
+ [KEY_Z,"ROLL −",446,599,43],[KEY_C,"ROLL +",561,599,43]]
+const EXTRA := [[KEY_K,"SAVE"],[KEY_P,"RESTORE"],[KEY_L,"LIGHT"],[KEY_1,"RIFLE"],[KEY_2,"PISTOL"],[KEY_3,"SCAN"]]
+const PREFS := "user://touch-v1.cfg"
+var preference_path := PREFS
+var fingers := {}
+var pad := Vector2.ZERO
+var pressed := {}
+var game
+var mode := PLAY
+var layout := {}
+var previous := {}
+var sensitivity := 1.0
+var opacity := .86
+var toggle_sprint := false
+var latched := false
+var drag_id := -1
+var moving := -2
+var grab_offset := Vector2.ZERO
+var saved_drag := Vector2.ZERO
+var invalid := false
+var ui_state := []
+var error_text := ""
+var slider_id := -1
+var slider_row := -1
+
+func _ready():
+ game = get_parent()
+ process_mode = Node.PROCESS_MODE_ALWAYS
+ mouse_filter = Control.MOUSE_FILTER_IGNORE
+ set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ z_index = 5
+ if "--test-controls" in OS.get_cmdline_user_args():
+  preference_path = "user://controls-test.cfg"
+ load_layout()
+ resized.connect(queue_redraw)
+
+func load_layout():
+ var cfg := ConfigFile.new()
+ if cfg.load(preference_path)!=OK:
+  return
+ sensitivity = clampf(cfg.get_value("touch","look",1.0),.5,2)
+ opacity = clampf(cfg.get_value("touch","opacity",.86),.35,1)
+ toggle_sprint = cfg.get_value("touch","toggle",false)
+ layout = cfg.get_value("touch","layout",{})
+ queue_redraw()
+
+func persist() -> bool:
+ var cfg := ConfigFile.new()
+ cfg.set_value("touch","look",sensitivity)
+ cfg.set_value("touch","opacity",opacity)
+ cfg.set_value("touch","toggle",toggle_sprint)
+ cfg.set_value("touch","layout",layout)
+ if cfg.save(preference_path)!=OK:
+  error_text = "Could not save settings"
+  queue_redraw()
+  return false
+ error_text = ""
+ return true
+
+func center(b: Array) -> Vector2:
+ if layout.has(b[0]):
+  return clamp_center(layout[b[0]]*size,b[4])
+ return Vector2(b[2]+(size.x-1280 if b[2]>640 else 0),b[3])
+
+func clamp_center(p: Vector2, radius: float) -> Vector2:
+ var edge := Vector2.ONE*(radius+14)
+ return p.clamp(edge,size-edge)
+
+func allowed(b: Array) -> bool:
+ var p := center(b)
+ if p.x-b[4]<610 and p.y-b[4]<112:
+  return false
+ for other in BUTTONS:
+  if other[0]!=b[0] and p.distance_to(center(other))<b[4]+other[4]+8:
+   return false
+ return true
+
+func drifting() -> bool:
+ return game.gravity_index==3 and not game.boots
+
+func active(b: Array) -> bool:
+ return mode==EDIT or drifting() or b[0] not in [KEY_Z,KEY_C]
+
+func send(code: int, down: bool):
+ if pressed.has(code)==down:
+  return
+ if down:
+  pressed[code] = true
+ else:
+  pressed.erase(code)
+ var event := InputEventKey.new()
+ event.keycode = code
+ event.physical_keycode = code
+ event.pressed = down
+ Input.parse_input_event(event)
+ queue_redraw()
+
+func release_all():
+ fingers.clear()
+ pad = Vector2.ZERO
+ latched = false
+ for code in pressed.keys():
+  send(code,false)
+ queue_redraw()
+
+func stick(p: Vector2):
+ pad = ((p-center(BUTTONS[0]))/92).limit_length(1)
+ send(KEY_A,pad.x<-.27)
+ send(KEY_D,pad.x>.27)
+ send(KEY_W,pad.y<-.27)
+ send(KEY_S,pad.y>.27)
+ queue_redraw()
+
+func change_mode(next: int):
+ release_all()
+ mode = next
+ drag_id = -1
+ invalid = false
+ get_tree().paused = mode!=PLAY
+ queue_redraw()
+
+func _process(_dt):
+ var state := [game.held!=null,game.slot,drifting(),game.boots,game.third,game.orbit]
+ if state!=ui_state:
+  ui_state = state
+  if latched and (game.held or drifting()):
+   latched = false
+   send(KEY_SHIFT,false)
+  queue_redraw()
+
+func _notification(what):
+ if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
+  slider_id = -1
+  release_all()
+  if drag_id>=0:
+   layout[moving] = saved_drag
+   drag_id = -1
+   invalid = false
+
+func _input(event):
+ if event is InputEventScreenTouch:
+  var id: int = event.index
+  var p: Vector2 = event.position
+  if mode==EDIT:
+   edit_touch(id,p,event.pressed)
+  elif mode!=PLAY:
+   if id==slider_id and not event.pressed:
+    slider_id = -1
+    persist()
+   elif event.pressed and slider_id<0:
+    if mode==SETTINGS:
+     var local_point := p-Vector2(size.x/2-346,90)
+     for row in 2:
+      if Rect2(292,96+row*80,352,66).has_point(local_point):
+       slider_id = id
+       slider_row = row
+       adjust_slider(p.x)
+       return
+    menu_touch(p)
+  elif event.pressed:
+   for b in BUTTONS:
+    if active(b) and p.distance_to(center(b))<=b[4]+4:
+     var code: int = b[0]
+     if code==KEY_NONE:
+      change_mode(MENU)
+     elif code==PAD:
+      if PAD not in fingers.values():
+       fingers[id] = PAD
+       stick(p)
+     elif code==KEY_SHIFT and toggle_sprint and not game.held and not drifting():
+      latched = not latched
+      send(code,latched)
+     else:
+      fingers[id] = code
+      send(code,true)
+     return
+   fingers[id] = LOOK
+  else:
+   var code: int = fingers.get(id,LOOK)
+   fingers.erase(id)
+   if code==PAD:
+    stick(center(BUTTONS[0]))
+   elif code>0 and code not in fingers.values():
+    send(code,false)
+ elif event is InputEventScreenDrag:
+  if mode==SETTINGS and event.index==slider_id:
+   adjust_slider(event.position.x)
+  elif mode==EDIT and event.index==drag_id:
+   for b in BUTTONS:
+    if b[0]==moving:
+     layout[moving] = clamp_center(event.position+grab_offset,b[4])/size
+     invalid = not allowed(b)
+     queue_redraw()
+     break
+  elif mode==PLAY:
+   var code: int = fingers.get(event.index,0)
+   if code==PAD:
+    stick(event.position)
+   elif code==LOOK:
+    game.look(event.relative*1.7*sensitivity)
+
+func edit_touch(id: int,p: Vector2,down: bool):
+ if not down:
+  if id==drag_id:
+   if invalid:
+    layout[moving] = saved_drag
+   drag_id = -1
+   invalid = false
+   queue_redraw()
+  return
+ if drag_id>=0:
+  return
+ if p.y<100 and p.x<604:
+  if p.x<190:
+   layout = previous
+   change_mode(SETTINGS)
+  elif p.x<392:
+   layout = {}
+  elif persist():
+   change_mode(PLAY)
+  queue_redraw()
+  return
+ for b in BUTTONS:
+  if p.distance_to(center(b))<=b[4]+4:
+   drag_id = id
+   moving = b[0]
+   saved_drag = center(b)/size
+   grab_offset = center(b)-p
+   break
+
+func adjust_slider(x: float):
+ var value := clampf((x-size.x/2+38)/320,0,1)
+ if slider_row==0:
+  sensitivity = snappedf(.5+1.5*value,.05)
+ else:
+  opacity = snappedf(.35+.65*value,.05)
+ queue_redraw()
+
+func menu_touch(point: Vector2):
+ var p := point-Vector2(size.x/2-346,90)
+ if Rect2(552,12,126,60).has_point(p):
+  change_mode(PLAY)
+  return
+ if mode==MENU:
+  for i in EXTRA.size():
+   if menu_rect(i).has_point(p):
+    change_mode(PLAY)
+    send(EXTRA[i][0],true)
+    send(EXTRA[i][0],false)
+    return
+  if Rect2(36,380,620,86).has_point(p):
+   change_mode(SETTINGS)
+  return
+ if Rect2(36,266,620,66).has_point(p):
+  toggle_sprint = not toggle_sprint
+  persist()
+ elif Rect2(36,358,620,83).has_point(p):
+  previous = layout.duplicate()
+  change_mode(EDIT)
+ elif Rect2(36,458,620,60).has_point(p):
+  sensitivity = 1
+  opacity = .86
+  toggle_sprint = false
+  layout.clear()
+  persist()
+ queue_redraw()
+
+func menu_rect(i: int) -> Rect2:
+ return Rect2(36+(i%3)*210,112+floori(i/3.0)*123,198,103)
+
+func text_at(p: Vector2,caption: String,px: int,color: Color):
+ draw_string(ThemeDB.fallback_font,p+Vector2(-150,px*.35),caption,HORIZONTAL_ALIGNMENT_CENTER,300,px,color)
+
+func tile(rect: Rect2,caption: String,highlight := false):
+ var panel := StyleBoxFlat.new()
+ panel.bg_color = AMBER if highlight else Color("203c4d")
+ panel.set_corner_radius_all(13)
+ draw_style_box(panel,rect)
+ text_at(rect.get_center(),caption,21,Color("101c28") if highlight else WHITE)
+
+func draw_menu():
+ draw_rect(Rect2(Vector2.ZERO,size),Color("030b14bd"))
+ draw_set_transform(Vector2(size.x/2-346,90))
+ var panel := StyleBoxFlat.new()
+ panel.bg_color = Color("101f2dfc")
+ panel.set_corner_radius_all(24)
+ panel.set_border_width_all(2)
+ panel.border_color = Color("427384")
+ draw_style_box(panel,Rect2(0,0,692,540))
+ text_at(Vector2(155,46),"ASTERION   /   04" if mode==MENU else "TOUCH SETTINGS",24,ICE)
+ tile(Rect2(552,16,115,56),"RESUME")
+ if mode==MENU:
+  for i in EXTRA.size():
+   tile(menu_rect(i),EXTRA[i][1])
+  tile(Rect2(36,380,620,86),"SETTINGS",true)
+  text_at(Vector2(346,501),"Game paused",17,ICE)
+ else:
+  for i in 2:
+   var y := 129+i*80
+   var value := (sensitivity-.5)/1.5 if i==0 else (opacity-.35)/.65
+   var label := "Look speed   %.2f×"%sensitivity if i==0 else "Opacity   %d%%"%roundi(opacity*100)
+   text_at(Vector2(150,y),label,20,WHITE)
+   draw_line(Vector2(308,y),Vector2(628,y),Color("345363"),8)
+   var knob := Vector2(308+320*value,y)
+   draw_line(Vector2(308,y),knob,ICE,8)
+   draw_circle(knob,16,AMBER)
+  tile(Rect2(36,266,620,66),"Sprint    /    Tap to toggle" if toggle_sprint else "Sprint    /    Hold")
+  tile(Rect2(36,358,620,83),"ARRANGE CONTROLS",true)
+  text_at(Vector2(346,485),"Reset all defaults",19,ICE)
+ if error_text!="":
+  text_at(Vector2(346,522),error_text,16,AMBER)
+
+func glyph(code: int,c: Vector2,col: Color):
+ match code:
+  KEY_F:
+   draw_arc(c,14,0,TAU,32,col,2,true)
+   draw_circle(c,3,col)
+   for i in 4:
+    var d := Vector2.RIGHT.rotated(i*PI/2)
+    draw_line(c+d*9,c+d*21,col,2,true)
+  KEY_SPACE,KEY_SHIFT,KEY_CTRL:
+   var direction := Vector2.RIGHT if code==KEY_SHIFT else (Vector2.UP if code==KEY_SPACE else Vector2.DOWN)
+   var side := direction.orthogonal()*10
+   for k in [-1,1]:
+    var a: Vector2 = c+direction*k*5
+    draw_polyline(PackedVector2Array([a+side-direction*4,a+direction*4,a-side-direction*4]),col,3,true)
+  KEY_V:
+   draw_arc(c+Vector2(0,7),16,-2.62,-.52,20,col,2,true)
+   draw_arc(c-Vector2(0,7),16,.52,2.62,20,col,2,true)
+   draw_circle(c,4,col)
+  KEY_X:
+   for s in [-1,1]:
+    var a: Vector2 = Vector2(11,5)*s
+    draw_line(c+Vector2(-a.x,a.y),c+a,col,2,true)
+    draw_line(c+a,c+a-Vector2(5,5)*s,col,2,true)
+  KEY_G:
+   draw_arc(c,9,0,TAU,32,col,2,true)
+   draw_line(c+Vector2(-14,6),c+Vector2(14,-6),col,2,true)
+  KEY_B:
+   for s in [-1,1]:
+    draw_rect(Rect2(c+Vector2(6*s-3,-9),Vector2(6,13)),col)
+    draw_rect(Rect2(c+Vector2(6*s-3,6),Vector2(6,4)),col)
+  KEY_NONE:
+   for i in [-1,0,1]:
+    draw_circle(c+Vector2(i*10,0),3,col)
+  KEY_E,KEY_Q:
+   for k in [-1,1]:
+    var d := Vector2(12*k,0)
+    draw_polyline(PackedVector2Array([c+d*.5+Vector2.UP*9,c+d+Vector2.UP*9,c+d+Vector2.DOWN*9,c+d*.5+Vector2.DOWN*9]),col,2,true)
+   draw_circle(c,5,col)
+  _:
+   draw_arc(c,10,-PI*.85,PI*.75,24,col,2,true)
+   draw_circle(c,3,col)
+
+func _draw():
+ if mode in [MENU,SETTINGS]:
+  draw_menu()
+  return
+ if mode==EDIT:
+  draw_rect(Rect2(Vector2.ZERO,size),Color("051523bf"))
+  for i in 3:
+   tile(Rect2(18+i*194,18,181,70),["CANCEL","RESET","DONE"][i],i==2)
+  text_at(Vector2(size.x/2,305),"Drag controls to move",22,ICE)
+  if invalid:
+   text_at(Vector2(size.x/2,345),"Leave space between controls",18,AMBER)
+ for b in BUTTONS:
+  if not active(b):
+   continue
+  var code: int = b[0]
+  var c := center(b)
+  var radius: float = b[4]
+  var caption: String = b[1]
+  var lit: bool = pressed.has(code) or (code==KEY_O and game.orbit) or (code==KEY_V and game.third) or (code==KEY_B and game.boots)
+  var accent := AMBER if code in [KEY_F,KEY_SHIFT] else ICE
+  if mode==EDIT and drag_id>=0 and moving==code:
+   accent = Color("ff564e") if invalid else WHITE
+  accent.a = opacity if mode==PLAY else 1.0
+  var base := Color("0d2130")
+  base.a = accent.a*.78
+  draw_circle(c,radius,base)
+  draw_arc(c,radius-1,0,TAU,64,Color(accent,accent.a*.56),2,true)
+  draw_arc(c,radius-4,-2.16,-.98,24,accent,3,true)
+  if code==PAD:
+   for i in 4:
+    var d := Vector2.RIGHT.rotated(i*PI/2)
+    draw_line(c+d*78,c+d*90,accent,3,true)
+   draw_circle(c+pad*62,36,Color(accent,accent.a*.56))
+   draw_arc(c+pad*62,34,0,TAU,48,accent,2,true)
+   continue
+  if lit:
+   draw_circle(c,radius-5,Color(accent,.3))
+   draw_arc(c,radius-3,0,TAU,64,accent,3,true)
+  if code==KEY_SPACE:
+   caption = "THROW" if game.held else ("UP" if drifting() else "JUMP")
+  if code==KEY_CTRL and drifting():
+   caption = "DOWN"
+  if code==KEY_E and game.held:
+   caption = "DROP"
+  if code==KEY_SHIFT and game.held:
+   caption = "TURN"
+  if code==KEY_F:
+   caption = "THROW" if game.held else ("SCAN" if game.slot==2 else "FIRE")
+  glyph(code,c-Vector2(0,radius*.21),accent)
+  text_at(c+Vector2(0,radius*.36),caption,19 if radius>=50 else 15,Color(WHITE,accent.a))

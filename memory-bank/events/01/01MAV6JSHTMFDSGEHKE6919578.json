@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAV6JSHTMFDSGEHKE6919578","kind":"state.set","occurred_at":"2026-12-27T07:31:30.490Z","actor":"deepak","entity":{"type":"task","id":"T12d"},"expected_version":0,"data":{"field":"title","value":"Rigid-body interaction and rotational dynamics"}}

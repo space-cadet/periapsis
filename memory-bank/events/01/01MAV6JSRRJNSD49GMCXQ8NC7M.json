@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAV6JSRRJNSD49GMCXQ8NC7M","kind":"state.set","occurred_at":"2026-12-27T07:31:30.712Z","actor":"deepak","entity":{"type":"task","id":"T17e"},"expected_version":0,"data":{"field":"title","value":"Settings and configurable interface"}}

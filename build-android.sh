@@ -1,0 +1,55 @@
+#!/bin/bash
+# Keep the Godot editor cache, SDK settings and copied templates local to Builds.
+set -euo pipefail
+cd "$(dirname "$0")"
+base="$PWD/Builds/native"
+sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+jdk="${JAVA_HOME:-$(/usr/libexec/java_home -v 21)}"
+tools="$sdk/build-tools/36.1.0"
+godot="${GODOT:-$HOME/Applications/Godot.app/Contents/MacOS/Godot}"
+apk="$PWD/Builds/Asterion.apk"
+mkdir -p "$base/templates" "$base/editor_data"
+if [ ! -s "$base/templates/android_debug.apk" ]; then
+ archive=$(mktemp)
+ trap 'rm -f "$archive"' EXIT
+ curl -fsSL --retry 2 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_export_templates.tpz -o "$archive"
+ echo "b8469c093e25fab3b78c8e3e12474cd962550116ba363eac7bb83adc9c730c78  $archive" | shasum -a 256 -c -
+ unzip -jo "$archive" templates/android_debug.apk templates/android_release.apk -d "$base/templates"
+fi
+case "$godot" in
+  *.app/Contents/MacOS/Godot) ditto "${godot%/Contents/MacOS/Godot}" "$base/Godot.app" ;;
+  *) echo "GODOT must point to the Mac app's Contents/MacOS/Godot" >&2; exit 1 ;;
+esac
+editor="$base/Godot.app/Contents/MacOS/Godot"
+codesign --verify "$base/Godot.app"
+touch "$base/_sc_"
+cat > "$base/editor_data/editor_settings-4.8.tres" <<SETTINGS
+[gd_resource type="EditorSettings" format=3]
+
+[resource]
+export/android/android_sdk_path = "$sdk"
+export/android/java_sdk_path = "$jdk"
+export/android/debug_keystore = "$HOME/.android/debug.keystore"
+export/android/debug_keystore_user = "androiddebugkey"
+export/android/debug_keystore_pass = "android"
+SETTINGS
+stage=$(mktemp -d "$base/project.XXXXXX")
+trap 'rm -rf "$stage"' EXIT
+cp game/*.gd game/*.tscn game/asterion.svg "$stage/"
+sed 's@res://lab.tscn@res://hold.tscn@' game/project.godot > "$stage/project.godot"
+sed 's@../Builds/native/templates/@../templates/@g' game/export_presets.cfg > "$stage/export_presets.cfg"
+# Preserve the original GLBs for the runtime loader, bypassing editor scene import.
+for file in game/*.glb; do cp "$file" "$stage/$(basename "$file" .glb).bytes"; done
+"$editor" --headless --path "$stage" --import
+"$editor" --headless --path "$stage" --export-debug Android "$stage/Asterion.apk"
+"$tools/apksigner" verify --verbose "$stage/Asterion.apk"
+analyzer="$sdk/cmdline-tools/latest/bin/apkanalyzer"
+"$analyzer" apk summary "$stage/Asterion.apk"
+test "$("$analyzer" manifest application-id "$stage/Asterion.apk")" = org.periapsis.asterion
+unzip -Z1 "$stage/Asterion.apk" > "$stage/entries"
+grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$stage/entries"
+for asset in hold oxygen locker spar; do
+ grep -Fx "assets/$asset.bytes" "$stage/entries"
+done
+mv "$stage/Asterion.apk" "$apk"
+ls -lh "$apk"

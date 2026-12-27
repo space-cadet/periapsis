@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAV6JSNBT8Y58Z447NADCBV4","kind":"state.set","occurred_at":"2026-12-27T07:31:30.601Z","actor":"deepak","entity":{"type":"task","id":"T12e"},"expected_version":0,"data":{"field":"summary","value":"Develop full pilot orientation and contact mechanics beyond the current upright capsule and deck attraction."}}

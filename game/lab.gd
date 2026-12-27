@@ -7,26 +7,47 @@ const STEEL = Color("435870")
 const DARK = Color("162633")
 const GOLD = Color("f49e38")
 const ICE = Color("7dfaff")
+const RISER := 0.20
+const STEP_LIMIT := RISER + 0.02
+const GEAR_POSITION := Vector3(0.21,-0.21,-0.49)
+const CAMERA_OFFSET := Vector3(0.6,0.38,2.9)
+var posture := CollisionShape3D.new()
+var walk_speed := 4.6
 var pilot := CharacterBody3D.new()
 var head := Node3D.new()
 var camera := Camera3D.new()
-var suit := Node3D.new()
+var suit := preload("res://suit.gd").new()
+var hand_contact := Vector3.ZERO
+var reaching := false
+var slide_pose := false
 var equipment := Node3D.new()
+var camera_probe := PhysicsShapeQueryParameters3D.new()
+var gear_probe := PhysicsShapeQueryParameters3D.new()
+var gear_center := Vector3.ZERO
+var gun_offset := Vector3.ZERO
+var jump_buffer := 0.0
+var floor_grace := 0.0
 var lamp := SpotLight3D.new()
 var hud := Label.new()
 var notice := Label.new()
 var cross := Label.new()
 var cargo: Array[RigidBody3D] = []
 var held: RigidBody3D
+var space_used_for_throw := false
 var gravity_index := 0
 var boots := true
 var third := false
+var orbit := false
+var orbit_angles := Vector2(PI,.08)
+var touch_mode := OS.has_feature("mobile") or "--touch" in OS.get_cmdline_user_args()
+var checkpoint := preload("res://checkpoint.gd").new()
+var action_hint := Label.new()
 var slot := 0
 var weapon := 0
 var ammo := [12,8]
 var cooldown := 0.0
 var timer := 0.0
-var docked := false
+var gripping := false
 var test_mode := false
 
 func part(parent: Node3D, at: Vector3, size: Vector3, tint: Color, glow := false):
@@ -90,9 +111,11 @@ func bay():
   light.light_color = Color("c5eafb")
   light.light_energy = 4
   light.shadow_enabled = z == 9
- solid(Vector3(-5,1,-9),Vector3(6,2,7),STEEL)
+ var landing_height := 10 * RISER
+ solid(Vector3(-5,landing_height/2,-9),Vector3(6,landing_height,7),STEEL)
  for i in 10:
-  solid(Vector3(-5,0.1*(i+1),-0.75-i*0.5),Vector3(3,0.2*(i+1),0.5),DARK)
+  var height := (i+1) * RISER
+  solid(Vector3(-5,height/2,-0.75-i*0.5),Vector3(3,height,0.5),DARK)
  for pos in [Vector3(0,0.55,6),Vector3(2,0.55,2),Vector3(-1,0.55,-4),Vector3(4,0.55,-5),Vector3(4,1.65,-5),Vector3(-5,2.55,-9)]:
   var kg := 8.0 if cargo.size()%2==0 else 32.0
   var crate: PhysicsBody3D = solid(pos,Vector3.ONE,STEEL if kg==8 else DARK,kg)
@@ -110,30 +133,36 @@ func _ready():
  bay()
  add_child(pilot)
  pilot.position = Vector3(0,0.05,9)
- var collider := CollisionShape3D.new()
+ var collider := posture
  var capsule := CapsuleShape3D.new()
  capsule.radius = 0.37
  capsule.height = 1.84
+ # At a step edge the vertical part of the capsule normal is (radius - rise) / radius.
+ pilot.floor_max_angle = acos(1.0 - STEP_LIMIT / capsule.radius)
+ pilot.floor_snap_length = STEP_LIMIT
+ pilot.floor_constant_speed = true
  collider.shape = capsule
  collider.position.y = 0.92
  pilot.add_child(collider)
  pilot.add_child(suit)
- part(suit,Vector3(0,1.14,0),Vector3(0.49,0.63,0.38),Color.WHITE)
- part(suit,Vector3(0,1.18,0.22),Vector3(0.4,0.46,0.19),DARK)
- part(suit,Vector3(0,1.64,0),Vector3(0.39,0.39,0.39),GOLD)
- for k in [-1,1]:
-  part(suit,Vector3(0.14*k,0.43,0),Vector3(0.23,0.84,0.3),DARK)
-  part(suit,Vector3(0.31*k,1.17,-0.12),Vector3(0.15,0.52,0.23),STEEL)
  pilot.add_child(head)
  head.position.y = 1.58
  add_child(camera)
  camera.current = true
  camera.fov = 77
+ # Leave room for the corners of the near plane even at grazing angles.
+ var lens := SphereShape3D.new()
+ lens.radius = 0.15
+ camera_probe.shape = lens
+ for probe in [camera_probe,gear_probe]:
+  probe.exclude = [pilot.get_rid()]
+  probe.collision_mask = 1
  head.add_child(lamp)
  lamp.spot_range = 17
  lamp.spot_angle = 24
  lamp.light_energy = 4
  head.add_child(equipment)
+ suit.make_sleeves(head)
  equip(0)
  for label in [hud,notice,cross]:
   add_child(label)
@@ -143,8 +172,17 @@ func _ready():
  hud.position = Vector2(26,22)
  notice.position = Vector2(26,646)
  cross.text = "+"
- Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
- info("G   Change gravity     E   Grab / drop     Fire   Throw     Esc   Release mouse")
+ add_child(action_hint)
+ action_hint.position = Vector2(26,683)
+ action_hint.add_theme_font_size_override("font_size",17)
+ action_hint.add_theme_constant_override("outline_size",5)
+ if touch_mode:
+  add_child(preload("res://touch.gd").new())
+  notice.position = Vector2(26,84)
+  notice.add_theme_font_size_override("font_size",14)
+ elif not test_mode:
+  Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+ info("Left pad to move     Drag to aim     MORE for gear and saves" if touch_mode else "G   Gravity     E   Grab / drop     Space   Jump or throw     Esc   Release mouse")
  if test_mode:
   verify()
 
@@ -156,9 +194,27 @@ func equip(index: int):
   child.queue_free()
  var length: float = [0.56,0.26,0.16][slot]
  part(equipment,Vector3.ZERO,Vector3(0.13,0.14,length),DARK)
- part(equipment,Vector3(0,0.075,0),Vector3(0.08,0.02,length),ICE if slot==2 else GOLD,true)
+ part(equipment,Vector3(0,.076,0),Vector3(.096,.018,length*.84),STEEL)
+ part(equipment,Vector3(0,.088,length*.32),Vector3(.042,.008,.036),ICE if slot==2 else GOLD,true)
+ part(equipment,Vector3(0,-.106,.13 if slot==0 else .045),Vector3(.068,.117,.072),DARK)
  if slot==0:
+  for i in 5:
+   part(equipment,Vector3(0,.09,-.18+i*.052),Vector3(.084,.014,.024),DARK)
+  for side in [-1,1]:
+   part(equipment,Vector3(side*.051,.108,.13),Vector3(.012,.065,.022),DARK)
+  part(equipment,Vector3(0,.14,.13),Vector3(.11,.012,.022),DARK)
   part(equipment,Vector3(0,0,-0.34),Vector3(0.07,0.07,0.16),STEEL)
+ # Include the space between the eye and the gear so a thin wall can't split them.
+ var bounds := AABB()
+ for piece in equipment.get_children():
+  if not piece.is_queued_for_deletion():
+   var box: AABB = piece.get_aabb()
+   box.position += GEAR_POSITION + piece.position
+   bounds = bounds.merge(box)
+ var shape := BoxShape3D.new()
+ shape.size = bounds.size
+ gear_center = bounds.get_center()
+ gear_probe.shape = shape
 
 func info(msg: String):
  notice.text = msg
@@ -182,7 +238,7 @@ func grab():
  var hit := ray(Vector3.FORWARD*4.5)
  if hit.get("collider") is RigidBody3D:
   held = hit.collider
-  info("Cargo   %.0f kg   /   Fire to throw"%held.mass)
+  info("Cargo   %.0f kg   /   Throw or drop"%held.mass)
  else:
   info("Aim at cargo within 4.5 m")
 
@@ -191,7 +247,9 @@ func impulse(force: Vector3):
   pilot.velocity -= force/100.0
 
 func fire():
- if cooldown>0:
+ if orbit:
+  orbit = false
+ if cooldown>0 and not held:
   return
  var direction := -head.global_basis.z
  if held:
@@ -213,6 +271,7 @@ func fire():
   info("R   Reload")
   return
  ammo[slot]-=1
+ suit.recoil_rate += 2.1 if slot==0 else 1.45
  cooldown = 0.17 if slot==0 else 0.32
  var shot := direction*(8.0 if slot==0 else 4.0)
  impulse(shot)
@@ -223,20 +282,34 @@ func fire():
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and not event.echo:
   match event.keycode:
+   KEY_SPACE:
+    # Reserve the whole keypress even after fire() clears held.
+    space_used_for_throw = held != null
+    jump_buffer = .105 if not held and gravity_index!=3 else 0.0
+    if space_used_for_throw:
+     fire()
    KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
    KEY_G: set_gravity(gravity_index+1)
    KEY_B: boots = not boots
-   KEY_V: third = not third
+   KEY_V:
+    third = not third
+    orbit = false
+   KEY_O:
+    orbit = not orbit
+    third = true
+    orbit_angles = Vector2(PI,.08)
+   KEY_F5,KEY_K: checkpoint.save_game(self)
+   KEY_F9,KEY_P: checkpoint.restore_game(self)
    KEY_E: grab()
-   KEY_F: lamp.visible = not lamp.visible
+   KEY_F: fire()
+   KEY_L: lamp.visible = not lamp.visible
    KEY_X: equip(1-weapon)
    KEY_R: ammo[weapon] = [12,8][weapon]
    KEY_1,KEY_2,KEY_3: equip(event.keycode-KEY_1)
    KEY_T: get_tree().reload_current_scene()
- if event is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
-  pilot.rotate_y(-event.relative.x*0.0025)
-  head.rotation.x = clampf(head.rotation.x-event.relative.y*0.0025,-1.45,1.45)
- if event is InputEventMouseButton and event.pressed:
+ if event is InputEventMouseMotion and not touch_mode and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+  look(event.relative)
+ if event is InputEventMouseButton and event.pressed and not touch_mode:
   if Input.mouse_mode!=Input.MOUSE_MODE_CAPTURED:
    Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
   elif event.button_index==MOUSE_BUTTON_WHEEL_UP:
@@ -246,48 +319,109 @@ func _unhandled_input(event):
   elif event.button_index==MOUSE_BUTTON_LEFT:
    fire()
 
-func _physics_process(dt):
- timer -= dt
- cooldown -= dt
- if timer<=0:
-  notice.text = "WASD   Move     Space / Ctrl   Up / down     B   Boots     V   View     G   Gravity     E   Grab     T   Reset"
+func look(delta: Vector2):
+ if orbit:
+  orbit_angles.x -= delta.x*.006
+  orbit_angles.y = clampf(orbit_angles.y+delta.y*.004,-.85,1.2)
+  return
+ pilot.rotate_y(-delta.x*.0025)
+ head.rotation.x = clampf(head.rotation.x-delta.y*.0025,-1.45,1.45)
+
+func gear_fits(scale_factor: float) -> bool:
+ gear_probe.transform = head.global_transform * Transform3D(
+  Basis.IDENTITY.scaled(Vector3.ONE * scale_factor),(gear_center+gun_offset) * scale_factor)
+ return get_world_3d().direct_space_state.intersect_shape(gear_probe,1).is_empty()
+
+func update_view():
+ var eye := head.global_position
+ camera.global_transform = head.global_transform
+ suit.visible = false
+ if third:
+  var anchor := eye
+  var target := head.to_global(Vector3(.35,-.57,-.2))
+  camera_probe.motion = head.global_basis * CAMERA_OFFSET
+  if orbit:
+   anchor = eye-Vector3.UP*.48
+   target = anchor
+   camera_probe.motion = pilot.basis * Vector3.BACK.rotated(Vector3.RIGHT,-orbit_angles.y).rotated(Vector3.UP,orbit_angles.x)*2.65
+  camera_probe.transform = Transform3D(Basis.IDENTITY,anchor)
+  var travel := get_world_3d().direct_space_state.cast_motion(camera_probe)[0]
+  var offset := camera_probe.motion * travel
+  if offset.length()>0.8:
+   suit.visible = true
+   camera.global_position = anchor+offset
+   camera.look_at(target,Vector3.UP if orbit else head.global_basis.y)
+ cross.visible = not orbit
+ var aim := ray(Vector3.FORWARD*50)
+ cross.position = camera.unproject_position(aim.get("position",eye-head.global_basis.z*50))-Vector2(6,13)
+ var fit := 1.0
+ if not gear_fits(fit):
+  fit = 0.12
+  var blocked := 1.0
+  for i in 5:
+   var mid := (fit+blocked)/2
+   if gear_fits(mid):
+    fit = mid
+   else:
+    blocked = mid
+ equipment.scale = Vector3.ONE * fit
+ equipment.position = (GEAR_POSITION+gun_offset) * fit
+
+func can_jump() -> bool:
+ return true
+
+func move_pilot(dt: float):
  var move := Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
  var gravity: float = G[gravity_index]
- if gravity==0 and not boots:
-  move.y = int(Input.is_key_pressed(KEY_SPACE))-int(Input.is_key_pressed(KEY_CTRL))
+ var drifting := gravity==0 and not boots
+ pilot.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING if drifting else CharacterBody3D.MOTION_MODE_GROUNDED
+ var lift := Input.is_key_pressed(KEY_SPACE) and not space_used_for_throw and can_jump()
+ if pilot.is_on_floor():
+  floor_grace = .075
+ if drifting and gripping:
+  pilot.velocity = Vector3.ZERO
+ elif drifting:
+  move.y = int(lift)-int(Input.is_key_pressed(KEY_CTRL))
   pilot.velocity += head.global_basis*move.normalized()*dt*3.5
  else:
-  var desired := pilot.basis*move.normalized()*4.6
+  var desired := pilot.basis*move.normalized()*walk_speed
   if pilot.is_on_floor() or boots and gravity==0:
-   pilot.velocity.x = move_toward(pilot.velocity.x,desired.x,dt*22)
-   pilot.velocity.z = move_toward(pilot.velocity.z,desired.z,dt*22)
-   if Input.is_key_pressed(KEY_SPACE) and pilot.is_on_floor() and gravity>0:
-    pilot.velocity.y = 4.4
+   # Limit the total force, including when moving diagonally.
+   var flat := Vector3(pilot.velocity.x,0,pilot.velocity.z).move_toward(desired,dt*22)
+   pilot.velocity.x = flat.x
+   pilot.velocity.z = flat.z
+  if jump_buffer>0 and floor_grace>0 and gravity>0 and can_jump() and not held:
+   pilot.velocity.y = 4.4
+   jump_buffer = 0.0
+   floor_grace = 0.0
   pilot.velocity.y -= (gravity if gravity>0 else 6.0)*dt
  pilot.velocity = pilot.velocity.limit_length(12)
  pilot.move_and_slide()
+
+func _physics_process(dt):
+ timer -= dt
+ cooldown -= dt
+ if timer<=0 and not touch_mode:
+  notice.text = "WASD   Move     Space / Ctrl   Up / down     B   Boots     V   View     G   Gravity     E   Grab     T   Reset"
+ var gravity: float = G[gravity_index]
+ move_pilot(dt)
+ jump_buffer = maxf(0,jump_buffer-dt)
+ floor_grace = maxf(0,floor_grace-dt)
  if held:
   var offset := head.global_position-head.global_basis.z*2-held.global_position
   if offset.length()>4:
    held = null
   else:
    held.apply_central_force(held.mass*(offset*30+9*(pilot.velocity-held.linear_velocity)+Vector3.UP*gravity))
- var back := Vector3(0.6,0.38,2.9)
- var obstruction := ray(back)
- var eye := head.global_position
- camera.global_transform = head.global_transform
- if third:
-  var length := maxf(0,eye.distance_to(obstruction.position)-0.25) if obstruction else back.length()
-  camera.global_position += head.global_basis*back.normalized()*length
- suit.visible = third and camera.global_position.distance_to(eye)>0.8
- if suit.visible:
-  camera.look_at(eye+head.global_basis*Vector3(0.35,-0.57,-0.2))
- var aim := ray(Vector3.FORWARD*50)
- cross.position = camera.unproject_position(aim.get("position",eye-head.global_basis.z*50))-Vector2(6,13)
- equipment.position = Vector3(0.21,-0.21,-0.49)
- var clearance := ray(Vector3(0.22,-0.22,-1.1))
- equipment.scale = Vector3.ONE*clampf(eye.distance_to(clearance.position)/1.2,0.12,1) if clearance else Vector3.ONE
- equipment.position *= equipment.scale.x
+ gun_offset = suit.sway(dt)
+ update_view()
+ equipment.visible = not reaching and not held
+ suit.animate(dt,pilot,head,equipment,gravity==0 and not boots,held!=null,slide_pose,reaching,hand_contact)
+ suit.first_person(head,equipment,slot,reaching,held!=null,hand_contact)
+ action_hint.visible = not touch_mode
+ action_hint.text = "F   Fire     L   Light     V   View     O   Orbit     K   Save     P   Restore"
+ if orbit:
+  action_hint.text = "Move mouse to orbit     O   Return to shoulder view"
  hud.text = "04   /   CARGO LAB      %s     %.2f m/s²      %s     %.2f m/s\n1   RIFLE  %d     2   PISTOL  %d     3   SCANNER       [ %s ]"%[WORLDS[gravity_index],gravity,"BOOTS" if boots else "FREE",pilot.velocity.length(),ammo[0],ammo[1],ITEMS[slot]]
 
 func verify():
@@ -315,3 +449,12 @@ func verify():
  assert(suit.visible)
  print("LAB TEST PASS")
  get_tree().quit()
+
+func movement_snapshot() -> Dictionary:
+ return {}
+
+func valid_movement(data: Dictionary) -> bool:
+ return data.is_empty()
+
+func restore_movement(_data: Dictionary):
+ pass

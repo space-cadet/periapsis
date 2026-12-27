@@ -1,10 +1,58 @@
-# Periapsis · Godot cargo lab v0.4
+# Periapsis · Asterion cargo hold
+
+Double-click [Explore Asterion.command](Explore%20Asterion.command) on the Mac. The original physics lab remains available below.
+
+### Controls and saves
+
+- **F** or left-click fires the selected weapon, scans or throws held cargo. **R** reloads. **L** switches the lamp. **Space** jumps, throws held cargo or thrusts upwards in free drift.
+- **O** opens a front view. Move the mouse to orbit the pilot independently of aim. Tap **O** again to return to the shoulder camera. **V** switches first and third person.
+- **K** or **F5** saves locally. **P** or **F9** restores. Each scene has one slot per device, overwritten by the next save. A save includes the pilot, gear, gravity, cargo transforms and velocities. Continuous inputs such as a grip in free drift must be held again.
+
+### Android cargo hold
+
+The native arm64 debug APK is [Builds/Asterion.apk](Builds/Asterion.apk), package `org.periapsis.asterion`. It can coexist with the browser prototype. Move with the left pad and drag the open area to look. Tap **FIRE**, **ORBIT** or **VIEW** on the right. **MORE** opens save, restore, lamp and equipment controls. Hold SPRINT on the right while steering with the left pad. When carrying cargo, hold TURN and drag to rotate it. Use GRIP to climb. In free drift, JUMP and DUCK become UP and DOWN.
+
+Open **MORE → SETTINGS** to adjust look speed, control opacity or hold/toggle sprint. **ARRANGE CONTROLS** lets you drag the stick and buttons, including the two roll buttons that appear during free drift. A red highlight marks a blocked position. **DONE** saves on this device. **CANCEL** undoes the current edits. **RESET** inside the editor restores the default layout for review. **Reset all defaults** in Settings resets both layout and preferences. Neither action affects game saves.
+
+Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/layout_test.gd -- --touch --test-controls` to check two-thumb sprint, layout changes and persistence using separate preferences.
+
+Run `./build-android.sh` from the Mac with the standard Godot 4.8 app, JDK 21, the Android SDK with platform 36, Build Tools 36.1.0, command-line tools latest, platform-tools and an Android debug keystore. The first run downloads and checks the standard export archive. Temporary editor settings stay under Builds/native. The build stages the hold as the main scene and copies raw models as bytes for runtime loading. Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/controls_test.gd -- --touch` for the controller and checkpoint test.
+
+### Pilot
+
+Press **V** for the full pressure suit. Try moving sideways, climbing the stairs, then jumping and landing. The suit leans into changes of direction, bends on impact and adjusts each boot to the terrain. A single tap of Space jumps once. Free drift keeps continuous thrust. The first-person gloves follow the equipment or a handhold.
+
+The character uses a procedural rig in `game/suit.gd`. Its joint positions follow the movement controller. The upright physics capsule still determines passage clearance. Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/pilot_test.gd` for the pilot checks.
+
+### Movement in the hold
+
+- **Ctrl** crouches. Walk under the bridge between its supports. You stay low until you have room to stand. **Shift** sprints with empty hands. Press **Ctrl** at speed to slide.
+- **Q** starts a climb while facing the transfer platform or the ribbed service cabinet on the right, within about a metre. **W/S** climb up or down. **A/D** move sideways. Release the movement keys to hang. At the lip, tap **Space** to pull up. Tap **Q** again to drop.
+- **Space** at a low console pulls you onto it. Face the bridge railing at close range and tap **Space** to vault over it. Clear your hands first. Space takes priority as a throw when carrying cargo.
+- In free drift, hold **Q** to grip fixed structure and use **WASD** to move along it. Release **Q** to push off. Ctrl is downward thrust in this mode.
+
+Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/traversal_test.gd` for the movement checks.
+
+Walk left to the orange handrails, climb the stairs and turn right onto the transfer bridge. The loading hatch beyond the bridge is sealed. On the deck, try carrying the long spar under the bridge. Aim at it and press E, then hold Shift and drag to turn it. Keep Shift held with the mouse still to damp its spin. Press Space or click to throw, or press E to release. Release Space and press it again to jump or thrust upward.
+
+Press G three times and B once to drift. Use Space and Ctrl for vertical thrust, Z and C to roll. Aim at fixed structure within 1.65 m and hold Q to brace. Release Q to push away perpendicular to the contact. Engaging the boots restores an upright view. The flight controls rotate your view and thrust axes while the collision capsule stays upright.
+
+The checked-in GLB models run without Blender. Rebuild them from the repository root with `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python-exit-code 1 -P tools/hold.py`. The collision shapes live in `game/hold.gd`. Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/hold_test.gd` to check the route and flight controls.
+
+## Original Godot cargo lab v0.4
 
 Double-click [Play Periapsis.command](Play%20Periapsis.command) on the Mac or run `./Play\ Periapsis.command`. Requires the standard Godot 4.8 binary in ~/Applications/Godot.app or a GODOT environment variable pointing to the executable. Open game/project.godot to edit.
 
-Try G three times for zero gravity. Press B to release the boots. Aim down at the nearest amber crate, press E, then click to throw. Compare the drift with a cyan crate. E also drops cargo. Space and Ctrl thrust vertically in free drift. Boots in zero gravity pull you towards the deck. WASD moves, Space jumps under gravity, mouse aims, V toggles view, F toggles light. Wheel or 1–3 selects rifle, pistol or scanner. Click to fire or measure. X swaps weapons. R refills the current weapon. T resets. Esc releases the pointer. Close the window to quit.
+Try G three times for zero gravity. Press B to release the boots. Aim down at the nearest amber crate, press E, then press Space or click to throw. Compare the drift with a cyan crate. E also drops cargo. Space and Ctrl thrust vertically in free drift. Boots in zero gravity pull you towards the deck. WASD moves, Space jumps under gravity, mouse aims, V toggles view, L toggles light. Wheel or 1–3 selects rifle, pistol or scanner. Click to fire or measure. X swaps weapons. R refills the current weapon. T resets. Esc releases the pointer. Close the window to quit.
 
-For the physics smoke test run `./Play\ Periapsis.command --headless --quit-after 200 -- --test` and check for LAB TEST PASS. The Mac lab is separate from the browser boarding mission. The existing APK belongs to the browser prototype.
+To try the stairs, move left from spawn and line up with the steps to the raised cargo platform. Hold W to walk up, stop halfway, then use S to back down. Try V near a wall to see the trailing camera move in and return to eye level.
+
+The Mac lab is separate from the browser boarding mission. The separate Periapsis.apk belongs to the browser prototype.
+
+### Mac physics checks
+
+- Run `./Play\ Periapsis.command --headless --quit-after 200 -- --test` for the short smoke test. Look for `LAB TEST PASS`.
+- Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/lab_test.gd` for stair traversal, jumps, walls, camera clearance and cargo throws. Look for `LAB REGRESSION PASS`.
 
 ## Browser prototype · Boarding 01
 
