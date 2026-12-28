@@ -1,16 +1,19 @@
 extends Node3D
 
+const Bridge = preload("res://agent_bridge.gd")
 const Settings = preload("res://api_settings.gd")
 
-# A reversible route across the clear plaza and up the centre of the stair.
+# Reversible track route. Lift before reaching the first riser and land
+# beyond the top edge. The actor itself moves so perception follows Pip.
 const PATH := [Vector3(1,1.35,6),Vector3(6,1.35,5.5),Vector3(11,1.35,5.5),
- Vector3(11,1.35,4),Vector3(11,5.35,-6),Vector3(11,5.35,-10)]
+ Vector3(11,2,4.7),Vector3(11,2,4),Vector3(11,6,-6),
+ Vector3(11,6,-6.7),Vector3(11,5.35,-7.5),Vector3(11,5.35,-10)]
 const NAMES := ["Pip · Station guide","Anya · Field biologist","Skitter · Juvenile"]
 var game
 var actors: Array[Node3D] = []
 var limbs: Array[Node3D] = []
-var feet: Array[Node3D] = []
-var sensor: MeshInstance3D
+var skitter_body := preload("res://skitter_body.gd").new()
+var pip_body := preload("res://pip_body.gd").new()
 var clock := 0.0
 var waypoint := 0
 var guiding := false
@@ -32,6 +35,10 @@ var rearm_at := 0
 var voice_ready := false
 var options := []
 var chat
+var bridge
+var encounter
+var field
+var animal
 var pip := preload("res://pip_agent.gd").new()
 
 func actor(at: Vector3) -> Node3D:
@@ -54,24 +61,17 @@ func _ready():
  add_child(mic)
  mic.update.connect(heard)
  var bot := actor(PATH[0])
- game.part(bot,Vector3.ZERO,Vector3(.68,.46,.5),game.PEARL)
- game.part(bot,Vector3(0,0,-.25),Vector3(.57,.31,.06),game.DARK)
- sensor = game.part(bot,Vector3(0,0,-.29),Vector3(.19,.11,.04),game.ICE,true)
+ bot.add_child(pip_body)
  var bio := actor(Vector3(-7,0,5.5))
  game.part(bio,Vector3(0,1.13,0),Vector3(.43,.67,.29),game.PEARL)
  game.part(bio,Vector3(0,1.62,0),Vector3(.27,.31,.25),Color("ad6746"))
  game.part(bio,Vector3(0,1.77,.02),Vector3(.31,.13,.31),game.DARK)
  game.part(bio,Vector3(.1,1.3,-.16),Vector3(.11,.08,.02),game.BLUE)
  var pet := actor(Vector3(-5,.35,-1))
- game.part(pet,Vector3.ZERO,Vector3(.48,.29,.72),game.COPPER)
- game.part(pet,Vector3(0,.15,-.34),Vector3(.38,.24,.31),game.BLUE)
+ pet.add_child(skitter_body)
  for side in [-1,1]:
-  game.part(bot,Vector3(.39*side,0,0),Vector3(.1,.32,.38),game.COPPER)
   limbs.append(joint(bio,Vector3(.12*side,.81,0),Vector3(.18,.8,.23),game.BLUE))
   limbs.append(joint(bio,Vector3(.3*side,1.39,0),Vector3(.14,.6,.16),game.PEARL))
-  game.part(pet,Vector3(side*.1,.18,-.5),Vector3.ONE*.065,game.ICE,true)
-  for i in 3:
-   feet.append(joint(pet,Vector3(side*.29,0,(i-1)*.25),Vector3(.09,.34,.09),game.BLUE))
  var layer := CanvasLayer.new()
  add_child(layer)
  layer.add_child(caption)
@@ -83,6 +83,12 @@ func _ready():
  choices.add_theme_constant_override("separation",10)
  chat = preload("res://station_chat.gd").new()
  layer.add_child(chat)
+ if OS.get_name()=="macOS" and (Bridge.endpoint!="" or OS.has_environment("ASTERION_BRIDGE")):
+  bridge = Bridge.new(self)
+  encounter = preload("res://resident_encounter.gd").new(self,bridge)
+  if OS.get_environment("ASTERION_LIFE")=="1":
+   field = preload("res://fieldwork.gd").new(self,bridge)
+   animal = preload("res://skitter_drives.gd").new()
 
 func offer(items: Array):
  if items==actions:
@@ -108,6 +114,18 @@ func tap(point: Vector2) -> bool:
  return false
 
 func handle_key(code: int) -> bool:
+ if field and code==KEY_F7:
+  field.enabled = not field.enabled
+  if not field.enabled:
+   field.stop()
+  game.info("Fieldwork enabled" if field.enabled else "Fieldwork paused")
+  return true
+ if field and field.phase!="" and code==KEY_F6 and talking<0:
+  field.stop()
+  return true
+ if encounter and code==KEY_F6:
+  encounter.toggle()
+  return true
  for item in actions:
   if item.begins_with(OS.get_keycode_string(code)+" "):
    act(item)
@@ -115,7 +133,10 @@ func handle_key(code: int) -> bool:
  return false
 
 func silence():
- pip.task = ""
+ if bridge:
+  bridge.interrupt()
+ else:
+  pip.task = ""
  conversation = false
  rearm_at = 0
  mic.cancel()
@@ -124,6 +145,18 @@ func silence():
   chat.stop()
 
 func cancel():
+ if field and field.return_after_visit:
+  field.return_after_visit = false
+  returning = true
+  waypoint = 0
+ if encounter and encounter.phase!="":
+  encounter.stop()
+ if bridge:
+  if bridge.escort:
+   returning = true
+   guiding = false
+   waypoint = maxi(0,waypoint-1)
+  bridge.leave()
  silence()
  talking = -1
  caption.text = ""
@@ -166,7 +199,7 @@ func heard(kind: String,text: String):
    if words in ["goodbye","stop listening","bye"]:
     cancel()
     return
-   if talking==0 and words in ["show me the gallery","take me to the gallery","lead the way"]:
+   if not bridge and talking==0 and words in ["show me the gallery","take me to the gallery","lead the way"]:
     act("H  Gallery")
     return
    offer(["I  Interrupt","U  Leave"])
@@ -182,7 +215,7 @@ func start_assignment():
  rearm_at = 0
  mic.cancel()
  audio.stop()
- offer(["U  Leave"])
+ offer(options if bridge else ["U  Leave"])
  if pip.task=="announce_change":
   say("I'll call out the next gravity change.")
  elif pip.task=="guide_when" and pip.target!=game.gravity_index:
@@ -190,7 +223,10 @@ func start_assignment():
  check_assignment()
 
 func check_assignment():
- match pip.poll(game.gravity_index):
+ var task: String = pip.poll(game.gravity_index)
+ if bridge and task!="":
+  bridge.remember("pip",{"trigger":task,"gravity":pip.MODES[game.gravity_index]})
+ match task:
   "guide_now","guide_when":
    act("H  Gallery")
   "announce_change":
@@ -199,11 +235,23 @@ func check_assignment():
    offer(options)
 
 func act(item: String):
+ if field and field.phase!="" and item in ["Y  Talk","Y  Feed"]:
+  field.suspend()
+ if field and item=="H  Gallery":
+  field.stop()
+  field.return_after_visit = false
+ if item=="F6  Cancel encounter":
+  encounter.stop()
+  return
  if item=="I  Done":
   mic.done()
   caption.text = "Finishing…"
   offer(["U  Leave"])
   return
+ if bridge and guiding and (item.begins_with("J ") or item=="I  Speak") and nearby==0:
+  talking = 0
+  guiding = false
+  offer(options)
  if item in ["I  Speak","I  Interrupt"]:
   listen()
   return
@@ -212,8 +260,11 @@ func act(item: String):
   "Y  Talk":
    talking = nearby
    options = ["H  Gallery" if talking==0 else "H  Skitter"]
-   Settings.load_keys()
-   if Settings.active>=0:
+   if not bridge:
+    Settings.load_keys()
+   if bridge:
+    options.append("J  Ask agent")
+   elif Settings.active>=0:
     options.append("J  Ask "+Settings.PROVIDERS[Settings.active])
    elif OS.get_name()=="macOS" and not game.touch_mode:
     options.append("J  Ask locally")
@@ -222,6 +273,9 @@ func act(item: String):
    offer(options)
    say("Going up? I can show you the observation gallery." if talking==0 else "Have you met the little six-legged fellow near the planter?")
    var service: String = Settings.PROVIDERS[Settings.active] if Settings.active>=0 else "local"
+   if bridge:
+    caption.text += "\nOpenRouter receives text, observations and saved personal history."
+    return
    caption.text += "\nSpeak · "+service+" text · listens after replies until you leave"
   "Y  Feed":
    talking = 2
@@ -231,16 +285,23 @@ func act(item: String):
   "H  Skitter":
    say("Walk slowly. Sudden movement scares it back to the planter.")
   "H  Gallery":
-   waypoint = 1
+   if not bridge or not bridge.escort:
+    waypoint = 1
+   if bridge:
+    bridge.escort = true
+    pip.task = ""
    guiding = true
    returning = false
    stop_time = 0
    say("Follow my blue light. I'll wait if you fall behind.")
    talking = -1
    offer(["U  Dismiss"])
-  "J  Ask locally","J  Ask OpenRouter","J  Ask OpenAI":
+  "J  Ask agent","J  Ask locally","J  Ask OpenRouter","J  Ask OpenAI":
    chat.begin(self)
   "U  Dismiss":
+   if bridge:
+    cancel()
+    return
    waypoint = maxi(0,waypoint-1)
    guiding = false
    returning = true
@@ -262,7 +323,6 @@ func robot(dt: float, visitor: Vector3):
  var bot := actors[0]
  var distance := bot.position.distance_to(visitor)
  waiting = guiding and distance>5.5
- sensor.scale.x = 1.4+.3*sin(clock*7) if nearby==0 or waiting else 1.0
  if talking==0 or waiting or (not guiding and not returning and nearby==0):
   face(bot,visitor)
   return
@@ -279,6 +339,9 @@ func robot(dt: float, visitor: Vector3):
   return
  if guiding:
   if waypoint==PATH.size()-1:
+   if bridge:
+    bridge.escort = false
+    bridge.remember("pip",{"outcome":"arrived at gallery"})
    guiding = false
    returning = true
    stop_time = 5
@@ -298,30 +361,41 @@ func robot(dt: float, visitor: Vector3):
 
 func scientist(dt: float, visitor: Vector3):
  var bio := actors[1]
- var swing := 0.0
+ var walking := nearby!=1
  if nearby==1:
   face(bio,visitor)
  else:
   var goal := Vector3(-7+direction*2,0,5.5)
   face(bio,goal)
   bio.position = bio.position.move_toward(goal,dt*.8)
-  stride += dt*4
-  swing = sin(stride)*.35
   if bio.position==goal:
    direction *= -1
+ walk_cycle(dt if walking else 0)
+
+func walk_cycle(dt: float):
+ stride += dt*4
+ var swing := sin(stride)*.35 if dt>0 else 0.0
  for i in 4:
   limbs[i].rotation.x = swing*(1 if i in [0,3] else -1)
  if talking==1:
   limbs[1].rotation.x = 1.1+.2*sin(clock*4)
 
-func skitter(dt: float, visitor: Vector3):
+func skitter(dt: float, visitor: Vector3, curious := false):
  var pet := actors[2]
  fed = maxf(0,fed-dt)
  var goal := Vector3(-5,.35,-1)
  var speed := 1.8
- if fed>0:
+ if animal and encounter.phase=="":
+  goal = animal.choose(self,dt,visitor)
+  speed = 1.8 if animal.state in ["hide","forage","rest"] else .65
+ elif fed>0:
   goal = pet.position
   goal.y = .22
+ elif curious:
+  goal = actors[1].position
+  goal.y = .35
+  goal = goal.move_toward(pet.position,1.1)
+  speed = .65
  elif visitor.distance_to(pet.position)<5 and game.pilot.velocity.length()<1.2 and visible_to_player(pet.position):
   goal = visitor
   goal.y = .35
@@ -329,10 +403,20 @@ func skitter(dt: float, visitor: Vector3):
   goal.x = clampf(goal.x,-5.7,-1)
   goal.z = clampf(goal.z,-5,4)
   speed = .65
+ var before := pet.position
  face(pet,goal)
  pet.position = pet.position.move_toward(goal,speed*dt)
- for i in 6:
-  feet[i].rotation.x = 1.0 if fed>0 else (sin(clock*12+i*PI)*.5 if goal!=pet.position else 0.0)
+ var travel := Vector2(pet.position.x-before.x,pet.position.z-before.z).length()
+ var mode: String = animal.state if animal and encounter.phase=="" else ""
+ var focus := Vector3.ZERO
+ if curious or mode=="anya":
+  focus = actors[1].position+Vector3.UP*1.3-pet.position
+ elif mode=="pip":
+  focus = actors[0].position-pet.position
+ elif visitor.distance_to(pet.position)<5 and visible_to_player(pet.position):
+  focus = visitor-pet.position
+ var alarm: bool = mode=="hide" or (focus!=Vector3.ZERO and mode=="" and not curious and game.pilot.velocity.length()>=1.2)
+ skitter_body.animate(dt,travel,fed>0,mode=="rest" or (travel==0 and focus==Vector3.ZERO),alarm,focus)
 
 func _physics_process(dt):
  clock += dt
@@ -340,7 +424,10 @@ func _physics_process(dt):
  var center := get_viewport().get_visible_rect().size.x/2
  caption.position = Vector2(center-300,125)
  caption.size = Vector2(600,82)
- choices.position = Vector2(center-choices.size.x/2,212)
+ var top := 212.0
+ if field and field.phase=="talk" and talking<0:
+  top = maxf(top,caption.position.y+caption.get_combined_minimum_size().y+6)
+ choices.position = Vector2(center-choices.size.x/2,top)
  nearby = -1
  var best := 3.25
  for i in 3:
@@ -351,7 +438,28 @@ func _physics_process(dt):
    nearby = i
  if talking>=0 and nearby!=talking:
   cancel()
- if talking==0 and not pip.task.is_empty():
+ if bridge:
+  bridge.update(dt)
+ if encounter and encounter.phase!="":
+  encounter.update(dt,visitor)
+  if encounter.phase=="talk" and encounter.lines:
+   var index: int = encounter.lines.size()%2
+   caption.text = (["Pip","Anya"][index]+" · "+encounter.lines.back()) if visitor.distance_to(encounter.eye(index))<=10 else ""
+  return
+ if field and talking<0 and not guiding:
+  if field.phase=="":
+   field.consider()
+  if field.phase!="":
+   field.update(dt,visitor)
+   if field.phase!="":
+    offer(["Y  Feed" if nearby==2 else "Y  Talk"] if nearby>=0 else [])
+    caption.text = NAMES[nearby] if nearby>=0 else ""
+    if field.lines and field.phase=="talk":
+     var speaker: int = field.lines.size()%2
+     if visitor.distance_to(field.eye(speaker))<=10:
+      caption.text = ["Pip","Anya"][speaker]+" · "+field.lines.back()
+    return
+ if talking==0 and not pip.task.is_empty() and (not bridge or (not bridge.pending and not chat.visible and not conversation)):
   check_assignment()
  if conversation and rearm_at>0 and Time.get_ticks_msec()>=rearm_at and not audio.busy():
   if voice_ready:
@@ -359,11 +467,14 @@ func _physics_process(dt):
   else:
    voice_ready = true
    rearm_at = Time.get_ticks_msec()+300
- robot(dt,visitor)
- scientist(dt,visitor)
+ if field and field.paused:
+  walk_cycle(0)
+ else:
+  robot(dt,visitor)
+  scientist(dt,visitor)
  skitter(dt,visitor)
  if guiding:
-  offer(["U  Dismiss"])
+  offer(["J  Ask agent","I  Speak","U  Dismiss"] if bridge and nearby==0 else ["U  Dismiss"])
   caption.text = "Pip is waiting for you." if waiting else "Follow Pip to the gallery."
  elif returning and stop_time>0:
   pass
@@ -372,11 +483,13 @@ func _physics_process(dt):
    caption.text = NAMES[nearby]
    offer(["Y  Feed" if nearby==2 else "Y  Talk"])
   else:
-   caption.text = ""
+   caption.text = game.get_node("WindowGarden").keepers.describe()
    offer([])
 
 func _notification(what):
  if what in [NOTIFICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT] and is_node_ready():
+  if field:
+   field.stop()
   cancel()
 
 

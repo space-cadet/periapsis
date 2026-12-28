@@ -50,3 +50,34 @@ Run from the repository root with the live test variables unset for deterministi
 For a paid live run of the second test, supply OPENROUTER_API_KEY and PIP_LIVE_MODEL privately to that process and omit --fixed-fps 90. Accelerating simulation time can expire HTTP requests prematurely. The first test uses the saved Mac credential in live mode. Keep secrets out of commands saved in history, test output, exports and tracked files.
 
 On the Mac, `~deepseek/deepseek-flash-latest` passed immediate escort, a single Mars announcement and escort conditional on lunar gravity. Both escorts waited for a lagging visitor and reached the gallery. The test injects final text and moves the visitor programmatically. Android voice confirmation and these headless [agent scenarios](implementation-details/autonomous-agents.md) establish different things.
+
+## Mac agent experiments
+
+Use Node 22.22 or compatible, the installed sibling checkout at `../super-chat` relative to Periapsis, and Godot at `~/Applications/Godot.app/Contents/MacOS/Godot` or set `GODOT`. Run from the repository root.
+
+```sh
+cd agents
+npm ci
+npm run check
+npm test
+# Paid headless test followed by a fresh host reading the same trial
+export EXPERIMENT_ID=$(uuidgen)
+npm run live && RECALL_ONLY=1 npm run live
+npm run metrics
+# Paid interactive Mac session
+npm start
+```
+
+Only the host reads OPENROUTER_API_KEY from the repository's ignored .env.local. The default alias is `~deepseek/deepseek-flash-latest`. ASTERION_MODEL overrides it for the host independently of the game's settings. Each process allows 40 requests of up to 512 completion tokens each. The host timeout is 35 s. Aborted calls can still incur charges. See [architecture and results](implementation-details/autonomous-agents.md).
+
+The ignored `agents/data/calls.jsonl` records request starts and finishes with IDs, provider usage, status and duration. It omits prompts and credentials. Personal files in the same directory contain actual conversation text and measurements. OpenRouter receives recent history from the speaking actor. Set ASTERION_SAVE to select a play history (default `default`). To forget a history, stop the host and remove the corresponding SAVE-pip.jsonl and SAVE-anya.jsonl. Keep the call log for accounting. Test histories have separate names. Never copy this directory into game exports.
+
+## Asterion 0.7.6
+
+Version code 10 installed over code 9 on CPH2661 via adb install -r. Android reported 1318 ms cold launch. Godot 4.8 entered its main loop with Vulkan Forward Mobile on Adreno 732. The signed debug APK includes the window garden, orbital operative and skitter. Headless garden, pilot, atrium, traversal, controls, touch residents, skitter body, lab and hold tests passed. Visual review and sustained phone performance remain open.
+
+## Asterion 0.7.7 and 0.7.8
+
+0.7.7 introduced articulated Pip and stair assistance. The separate watering build `Builds/Asterion-0.7.8.apk` (code 12) installed over 0.7.7 on CPH2661 and entered the Godot main loop. The earlier APK was retained. Launch confirms startup only. Frame pacing with three skitters needs device playtesting.
+
+The Android garden runs locally. For the separate Mac experiment run `FIELDWORK=1 npm test` in `agents/` with scripted replies. In Mac play mode F7 toggles [fieldwork](implementation-details/autonomous-agents.md#self-initiated-fieldwork).

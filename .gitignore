@@ -13,3 +13,6 @@ UserSettings/
 game/.godot/
 
 /.env.local
+
+/agents/node_modules/
+/agents/data/

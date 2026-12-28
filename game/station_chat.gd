@@ -55,6 +55,9 @@ func begin(host):
  provider = Settings.active
  var service: String = Settings.PROVIDERS[provider] if provider>=0 else "Ollama on this Mac"
  resident.caption.text = service+" receives your question and character details"+(" including gravity." if provider==0 and host.talking==0 else ".")+(" Charges may apply." if provider>=0 else "")
+ if host.bridge:
+  service = "OpenRouter"
+  resident.caption.text = "OpenRouter receives text, observations and saved history. Charges may apply."
  placeholder_text = "Ask via "+service
  position = Vector2(get_viewport_rect().size.x/2-406,180)
  resident.choices.hide()
@@ -98,6 +101,9 @@ func submit(question: String):
  stop()
  if question_text.is_empty():
   resident.caption.text = "Question cancelled."
+  return
+ if resident.bridge:
+  resident.bridge.ask(question_text)
   return
  if provider<0 and OS.get_name()!="macOS":
   fallback(question_text)

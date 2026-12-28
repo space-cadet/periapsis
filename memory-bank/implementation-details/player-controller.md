@@ -17,6 +17,10 @@ The pilot is a CharacterBody3D with its origin at the soles. A single upright ca
 
 The head defines aim. A 0.15 m sphere checks the trailing camera path. When there is less than 0.8 m of useful room the view returns to the eyes. Orbit starts in front and moves independently of aim. A separate box checks the equipped model and the space between it and the eye.
 
-`game/suit.gd` places the torso using velocity, acceleration, posture and landing speed. Each leg uses two 0.436 m segments and each arm uses two 0.325 m segments. The solver limits reach, then chooses a knee or elbow position on the circle equidistant from the endpoints. Boot rays sample local floor height in third person. Separate first-person sleeves follow the grip points. The visual limbs do not apply forces. Lean is automatic. Manual peeking and physical limb collisions remain open.
+`game/suit.gd` places the torso using velocity, acceleration, posture and landing speed. The 28-bone orbital operative faces positive Z in the GLB. A half turn aligns it to the controller. The solver uses the separate upper and lower rest lengths for each limb and rotates bones toward a knee or elbow bend target. The game owns equipment, so the imported rifle attachment is hidden. The authored helmet and low-ready clips are not triggered. Boot rays sample local floor height in third person. Separate first-person sleeves follow the grip points. The visual limbs do not apply forces. Lean is automatic. Manual peeking and physical limb collisions remain open.
 
 Use `game/tests/lab_test.gd`, `traversal_test.gd`, `pilot_test.gd` and `hold_test.gd` in the same directory for contact, pose, route and drift checks. See [physics](physics.md) for limits of the model.
+
+## Operative compatibility
+
+The third-person driver in `game/suit.gd` targets the integrated 28-bone operative. First-person motion remains procedural. Agy's second model adds curved armour, flexible joints, articulated gloves, a bubble visor, facial detail, a rail rifle and a holstered sidearm. Its authored actions are `LowReady`, `HelmetClosed` and `Rest_Pose`. Before substitution, compare bone names, rest transforms, scale and attachments against the driven poses. Check hand contact, visor clearance and feet under movement. Render review alone leaves these runtime checks open.

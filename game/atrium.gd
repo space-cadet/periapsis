@@ -49,11 +49,22 @@ func build_plaza():
  solid(Vector3(0,3.25,14.15),Vector3(6,.78,.15),BLUE)
  for side in [-1,1]:
   solid(Vector3(side*11.5,1.9,15),Vector3(17,3.8,.4),BLUE)
-  solid(Vector3(side*20,7.5,0),Vector3(.4,15,30),PEARL)
+  if side==1:
+   solid(Vector3(20,7.5,0),Vector3(.4,15,30),PEARL)
+  else:
+   solid(Vector3(-20,10.25,0),Vector3(.4,9.5,30),PEARL)
+   for end in [-1,1]:
+    solid(Vector3(-20,2.75,end*13.25),Vector3(.4,5.5,3.5),PEARL)
+   var garden := preload("res://window_garden.gd").new()
+   garden.name = "WindowGarden"
+   garden.position = Vector3(-16.9,0,0)
+   garden.rotation.y = PI/2
+   add_child(garden)
   solid(Vector3(side*4,2,12),Vector3(.5,4,6),BLUE)
   part(self,Vector3(side*3.71,2,9),Vector3(.08,3.8,.12),ICE,true)
   for z in range(-12,15,6):
-   solid(Vector3(side*19.4,7.5,z),Vector3(.8,15,.6),BLUE)
+   if side==1 or abs(z)==12:
+    solid(Vector3(side*19.4,7.5,z),Vector3(.8,15,.6),BLUE)
  solid(Vector3(0,4,12),Vector3(8,.4,6),BLUE)
  sign_at(Vector3(0,4.7,8.7),"DOCK  01",PI)
  for x in range(-18,20,6):
@@ -77,6 +88,15 @@ func build_plaza():
  ocean.emission = Color("164779")
  globe.material_override = ocean
  add_child(globe)
+ var moon := MeshInstance3D.new()
+ moon.mesh = SphereMesh.new()
+ moon.scale = Vector3.ONE*60
+ moon.position = Vector3(-90,-19,-14)
+ var stone := StandardMaterial3D.new()
+ stone.albedo_color = Color("bd997a")
+ stone.roughness = 1
+ moon.material_override = stone
+ add_child(moon)
  # Twenty half-metre treads meet a four-metre gallery at z = -6.
  for i in 20:
   var h := (i+1)*RISER
@@ -178,3 +198,6 @@ func _physics_process(dt):
  hud.text = hud.text.replace("04   /   CARGO LAB","01   /   ATRIUM")
  if not touch_mode and timer<=0:
   notice.text = "F2   Settings     N   Toggle residents     M   Cargo bay drill     V   View     Esc   Release mouse"
+  if residents and residents.field:
+   var state := "Pause" if residents.field.enabled else "Enable"
+   notice.text = "F7   "+state+" fieldwork     F6   Encounter     F2   Settings     M   Cargo bay     Esc   Release mouse"

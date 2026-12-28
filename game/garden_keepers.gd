@@ -1,0 +1,210 @@
+extends Node3D
+
+# Litres. Each bed holds one litre. Vapour from both beds returns to the
+# condenser, so one animal cannot draw water already carried by the other.
+const Body := preload("res://skitter_body.gd")
+const CAPACITY := .52
+const DRY := .35
+const SOURCE := 4.65
+const WATER := Color("45dffb")
+const STEEL := Color("263d4b")
+var reservoir := 1.1
+var vapour := 0.0
+var keepers: Array[Keeper] = []
+var clock := 0.0
+var game
+var supply: MeshInstance3D
+
+class Keeper:
+ var actor := Node3D.new()
+ var body := Body.new()
+ var label: String
+ var lane: float
+ var outlet: float
+ var speed: float
+ var moisture: float
+ var loss: float
+ var water := 0.0
+ var petals: Array[Node3D] = []
+ var trips := 0
+ var task := "rest"
+ var blocked := false
+ var gauge: MeshInstance3D
+ var tank: MeshInstance3D
+ var bead: MeshInstance3D
+ var animation_dt := 0.0
+ var travel := 0.0
+
+func _ready():
+ game = get_parent().get_parent()
+ # Two flush drinking ports share a return pipe under the deck.
+ game.part(self,Vector3(-1.9,.013,SOURCE),Vector3(2.45,.01,.22),STEEL)
+ supply = game.part(self,Vector3(-1.9,.021,SOURCE),Vector3(1.25,.006,.04),WATER,true)
+ # Preserve a neutral copy before either body starts animating.
+ var model := preload("res://art_model.gd").load_scene("skitter")
+ add_keeper("Dew", -2.65, .94, .69, .19, .024, Color("ff9e32"),model.duplicate())
+ add_keeper("Moss", -1.15, .39, .52, .40, .018, Color("99ed75"),model)
+
+func add_keeper(label: String, lane: float, outlet: float, speed: float, moisture: float, loss: float, tint: Color, model: Node3D):
+ var k := Keeper.new()
+ keepers.append(k)
+ k.label = label
+ k.lane = lane
+ k.outlet = outlet
+ k.speed = speed
+ k.moisture = moisture
+ k.loss = loss
+ k.actor.name = label
+ k.actor.position = Vector3(lane,.35,outlet+.38)
+ add_child(k.actor)
+ k.body.source = model
+ k.body.deck_height = .009
+ k.actor.add_child(k.body)
+ k.body.time = keepers.size()*1.7
+
+ # A dorsal cistern with two coloured retaining bands and a rising water line.
+ var pack := k.body.abdomen
+ game.part(pack,Vector3(0,.094,-.093),Vector3(.145,.035,.16),STEEL)
+ k.tank = game.part(pack,Vector3(0,.117,-.093),Vector3(.112,.076,.125),WATER,true)
+ for side in [-1,1]:
+  game.part(pack,Vector3(0,.137,-.093+side*.07),Vector3(.139,.07,.017),tint)
+ game.part(self,Vector3(lane,.025,SOURCE),Vector3(.29,.016,.29),tint)
+ game.part(self,Vector3(lane,.037,SOURCE),Vector3(.2,.012,.2),WATER,true)
+ # A ground-level inlet feeds the existing water-recovery planter.
+ var height := .55 if outlet>.5 else .82
+ game.part(self,Vector3(lane,height/2,outlet),Vector3(.114,height,.066),STEEL)
+ game.part(self,Vector3(lane,.12,outlet+.043),Vector3(.13,.084,.052),tint)
+ k.gauge = game.part(self,Vector3(lane,.26,outlet+.04),Vector3(.052,height-.2,.015),WATER,true)
+ k.bead = game.part(self,Vector3.ZERO,Vector3(.036,.036,.036),WATER,true)
+ k.bead.visible = false
+ bloom(k)
+ refresh(k)
+
+# The canopy in the GLB is one rigid mesh. Give each root zone its own
+# articulated flower at the near edge of the existing bed.
+func bloom(k: Keeper):
+ var stem := Vector3(k.lane,1.43,.07)
+ game.part(self,stem-Vector3.UP*.29,Vector3(.017,.59,.017),Color("388457"))
+ var petal := SphereMesh.new()
+ petal.radial_segments = 12
+ petal.rings = 6
+ var pigment := StandardMaterial3D.new()
+ pigment.albedo_color = Color("ff7543") if k.label=="Dew" else Color("ffe1a4")
+ pigment.cull_mode = BaseMaterial3D.CULL_DISABLED
+ petal.material = pigment
+ for i in 7:
+  var pivot := Node3D.new()
+  add_child(pivot)
+  pivot.position = stem
+  pivot.rotation.y = i*TAU/7
+  var blade := MeshInstance3D.new()
+  pivot.add_child(blade)
+  blade.mesh = petal
+  blade.position.z = .087
+  blade.scale = Vector3(.085,.035,.178)
+  k.petals.append(pivot)
+ var heart := MeshInstance3D.new()
+ heart.mesh = SphereMesh.new()
+ heart.position = stem+Vector3.UP*.017
+ heart.scale = Vector3(.10,.083,.10)
+ var gold := StandardMaterial3D.new()
+ gold.albedo_color = Color("ffb82b")
+ heart.material_override = gold
+ add_child(heart)
+
+func refresh(k: Keeper):
+ for pivot in k.petals:
+  pivot.rotation.x = lerpf(-1.27,-.08,smoothstep(.13,.50,k.moisture))
+ var fill := k.water/CAPACITY
+ k.tank.visible = fill>.001
+ k.tank.scale.y = maxf(.001,fill)
+ k.tank.position.y = .112+.038*fill
+ k.gauge.scale.y = maxf(.002,k.moisture)
+ k.gauge.position.y = .18+k.moisture*(.175 if k.outlet>.5 else .31)
+ k.gauge.material_override.emission = WATER if k.moisture>DRY else Color("ff712c")
+ k.gauge.material_override.albedo_color = k.gauge.material_override.emission
+
+func step(k: Keeper,dt: float,visitor: Vector3):
+ var evaporated := minf(k.moisture,k.loss*dt)
+ k.moisture -= evaporated
+ vapour += evaporated
+ if k.task=="rest" and k.moisture<=DRY:
+  k.task = "collect"
+ var collecting := k.task in ["collect","fill"]
+ var destination := SOURCE-.32 if collecting else k.outlet+.38
+ var old := k.actor.position.z
+ var next := move_toward(old,destination,k.speed*dt)
+ k.blocked = false
+ if old!=next:
+  k.actor.rotation.y = PI if collecting else 0.0
+  var offset := Vector2(visitor.x-k.lane,visitor.z-next)
+  k.blocked = absf(visitor.y)<1.1 and offset.length()<.80 and (visitor.z-old)*(next-old)>0
+  if not k.blocked:
+   k.actor.position.z = next
+ var contact := is_equal_approx(k.actor.position.z,destination)
+ var transfer := 0.0
+ if contact and k.task=="collect":
+  k.task = "fill"
+ elif contact and k.task=="deliver":
+  k.task = "water"
+ if contact and k.task=="fill":
+  transfer = minf(.22*dt,minf(reservoir,CAPACITY-k.water))
+  reservoir -= transfer
+  k.water += transfer
+  if k.water>=CAPACITY-.00001:
+   k.task = "deliver"
+ elif contact and k.task=="water":
+  transfer = minf(.15*dt,minf(k.water,1.0-k.moisture))
+  k.water -= transfer
+  k.moisture += transfer
+  if k.water<=.00001:
+   k.task = "rest"
+   k.trips += 1
+ k.bead.visible = transfer>0
+ if transfer>0:
+  var mouth := to_local(k.body.head.global_position)
+  var port := Vector3(k.lane,.045,SOURCE) if collecting else Vector3(k.lane,.12,k.outlet+.07)
+  var t := fposmod(clock*3.5,1.0)
+  k.bead.position = mouth.lerp(port,1-t if collecting else t)
+ k.animation_dt += dt
+ k.travel += absf(old-k.actor.position.z)
+ var distance := visitor.distance_to(k.actor.position)
+ if distance<9 or k.animation_dt>.09:
+  k.body.animate(k.animation_dt,k.travel,transfer>0,k.task=="rest",k.blocked,visitor-k.actor.position if k.blocked else Vector3.ZERO)
+  k.travel = 0
+  k.animation_dt = 0
+  refresh(k)
+
+func _physics_process(dt: float):
+ var active: bool = game.residents!=null
+ for k in keepers:
+  k.actor.visible = active
+  if not active:
+   k.bead.visible = false
+ if not active:
+  return
+ clock += dt
+ var recovered := minf(vapour,.065*dt)
+ reservoir += recovered
+ vapour -= recovered
+ var visitor := to_local(game.pilot.global_position)
+ for k in keepers:
+  step(k,dt,visitor)
+ supply.scale.x = clampf(reservoir/1.1,.001,1)
+
+func describe() -> String:
+ var visitor := to_local(game.pilot.global_position)
+ var closest := 3.25
+ var text := ""
+ for k in keepers:
+  var distance := k.actor.position.distance_to(visitor)
+  if distance>=closest:
+   continue
+  closest = distance
+  var verb: String = {"collect":"Fetching water","fill":"Refilling","deliver":"Carrying water","water":"Watering roots","rest":"Resting"}[k.task]
+  if k.task=="fill" and reservoir<=0:
+   verb = "Waiting for condensate"
+  if k.blocked:
+   verb = "Waiting for a clear path"
+  text = "%s · %s · %d ml aboard · Soil %d%%" % [k.label,verb,roundi(k.water*1000),roundi(k.moisture*100)]
+ return text

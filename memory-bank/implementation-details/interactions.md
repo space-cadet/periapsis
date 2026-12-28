@@ -1,6 +1,6 @@
 # Character interactions
 
-The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H selects authored help, I handles voice, J opens a text question where available and U leaves. Pip accepts “lead the way”, “show me the gallery” and “take me to the gallery” through the same guidance action as H. Anya offers skitter advice. Moving out of reach cancels dialogue. No actor retains past questions across turns.
+The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H selects authored help, I handles voice, J opens a text question where available and U leaves. Pip accepts “lead the way”, “show me the gallery” and “take me to the gallery” through the same guidance action as H. Anya offers skitter advice. Moving out of reach cancels dialogue. Standalone actors retain no questions across turns. The [Mac agent experiment](autonomous-agents.md) adds personal histories and lets a nearby visitor use J or I to interrupt a moving escort.
 
 Pip also accepts [OpenRouter assignments](autonomous-agents.md) through Speak or Ask. Stay in reach while waiting for a condition. Leave cancels it. Once guidance starts, follow Pip or use Dismiss. A gravity announcement restores the interaction choices.
 
@@ -15,3 +15,7 @@ Start with authored replies and choices. For directions, let the robot point to 
 Identify actors and places by stable IDs. Separate durable facts (identity, role, access, knowledge, promises, trust and familiarity) from current activity, mood, gaze and gestures. Persist important shared events so a scientist can recognise a returned sample across visits. Keep private information specific to each actor.
 
 Map requests such as follow, inspect, trade, grant access or accept a mission to explicit game actions. Check the actor's capabilities, authority, inventory, range and route before committing a change. Record the outcome once and let the character describe what actually happened. A creature can express the same choices through movement and posture.
+
+## Interrupting fieldwork
+
+In Mac life mode Y to talk or feed suspends an active investigation. H to request the gallery ends it and clears the return after a visit. F7 disables fieldwork and stops the current attempt. A change of gravity or loss of visual contact between colleagues invalidates a pending reply. Feeding can change the juvenile's later approach distance, so record visitor involvement when interpreting repeated trials.

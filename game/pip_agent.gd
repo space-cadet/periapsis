@@ -14,7 +14,7 @@ var target := -1
 var initial := -1
 
 static func prompt(index: int) -> String:
- return "You are Pip, a curious hovering guide in the arrivals atrium. The observation gallery is up the broad stairs on the right from the dock. Current gravity mode: %s. Answer naturally in at most two short sentences. For explicit supported action requests call assign_pip once. For questions, hypothetical situations, unclear or unsupported requests, reply in words only. Never promise an action in text." % MODES[index]
+ return "You are Pip, a curious tracked guide who can hover over stairs in the arrivals atrium. The observation gallery is up the broad stairs on the right from the dock. Current gravity mode: %s. Answer naturally in at most two short sentences. For explicit supported action requests call assign_pip once. For questions, hypothetical situations, unclear or unsupported requests, reply in words only. Never promise an action in text." % MODES[index]
 
 func accept(calls, index: int) -> bool:
  if not calls is Array or calls.size()!=1 or not calls[0] is Dictionary:

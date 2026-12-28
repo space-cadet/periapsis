@@ -77,7 +77,7 @@
 | T23b | Build an autonomous service robot | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23b.md) |
 | T23c | Model and animate human characters | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23c.md) |
 | T23d | Prototype alien locomotion and behaviour | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23d.md) |
-| T23e | Simulate daily routines, social groups and environmental responses | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23e.md) |
+| T23e | Simulate daily routines, social groups and environmental responses | in_progress | HIGH | 2026-12-28 07:33:59 GMT+5:30 | [Details](tasks/T23e.md) |
 | T23f | Model perception, personality and emotion | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23f.md) |
 | T23g | Measure and optimise distant actors and crowds | pending | HIGH | 2026-12-27 15:25:54 GMT+5:30 | [Details](tasks/T23g.md) |
 | T24 | Character interaction and relationships | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T24.md) |
@@ -101,11 +101,11 @@
 | T25j | Implement offline fallback, privacy controls and conversation persistence | in_progress | HIGH | 2026-12-27 22:48:51 GMT+5:30 | [Details](tasks/T25j.md) |
 | T26 | Autonomous embodied agents | in_progress | HIGH | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26.md) |
 | T26a | Agent framework research and architectural design | in_progress | - | 2026-12-28 04:35:31 GMT+5:30 | [Details](tasks/T26a.md) |
-| T26b | Reusable agent engine and game integration | pending | - | 2026-12-28 04:35:31 GMT+5:30 | [Details](tasks/T26b.md) |
+| T26b | Reusable agent engine and game integration | in_progress | - | 2026-12-28 04:52:48 GMT+5:30 | [Details](tasks/T26b.md) |
 | T26c | Environmental awareness and physical interaction | in_progress | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26c.md) |
-| T26d | Character identity, personality and memory | pending | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26d.md) |
-| T26e | Autonomous reasoning, planning and learning | pending | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26e.md) |
-| T26f | Inter-agent communication and social behaviour | pending | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26f.md) |
+| T26d | Character identity, personality and memory | in_progress | - | 2026-12-28 07:57:01 GMT+5:30 | [Details](tasks/T26d.md) |
+| T26e | Autonomous reasoning, planning and learning | in_progress | - | 2026-12-28 07:57:00 GMT+5:30 | [Details](tasks/T26e.md) |
+| T26f | Inter-agent communication and social behaviour | in_progress | - | 2026-12-28 04:59:43 GMT+5:30 | [Details](tasks/T26f.md) |
 | T26g | Automated testing and performance evaluation | in_progress | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26g.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |
 | T2b | Configure Godot Android export | completed | HIGH | 2026-12-27 12:35:48 GMT+5:30 | [Details](tasks/T2b.md) |

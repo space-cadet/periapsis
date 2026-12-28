@@ -2,6 +2,120 @@
 
 # Edit History
 
+- **2026-12-28 07:57:03 GMT+5:30** (morning) [T19d]: Agy (Helium and Neon) authored the operative and refined armour, face, visor and weapons in v2. Five renders reviewed by Agy. The newer sources remain ignored in Builds/models while Android uses v1.
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/player-controller.md`
+- **2026-12-28 07:57:02 GMT+5:30** (morning) [T23e]: Documented how finite water, plant demand and keeper routes give the garden a daily activity. Fixed lanes limit coordination.
+  - Modified: `memory-bank/projectbrief.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+- **2026-12-28 07:57:02 GMT+5:30** (morning) [T10e]: Linked procedural skitter foot placement, Pip gaze and stair lift, and third-person skeletal movement to the imported character models.
+  - Created: `game/skitter_body.gd`
+  - Created: `game/pip_body.gd`
+  - Modified: `game/suit.gd`
+  - Modified: `game/tests/pilot_test.gd`
+- **2026-12-28 07:57:02 GMT+5:30** (morning) [T22a]: Parallel Astra authored the modular Window Garden with panoramic glazing, seating, vegetation and lighting.
+  - Created: `tools/window_garden.py`
+  - Created: `art/window_garden/window_garden.blend`
+  - Created: `art/window_garden/window_garden.glb`
+- **2026-12-28 07:57:02 GMT+5:30** (morning) [T23b]: Parallel Astra authored the tracked Pip design and shared Blender construction and studio utilities.
+  - Created: `tools/pip_robot.py`
+  - Created: `tools/robot_parts.py`
+  - Created: `tools/robot_studio.py`
+  - Created: `art/pip/pip.blend`
+  - Created: `art/pip/pip.glb`
+- **2026-12-28 07:57:01 GMT+5:30** (morning) [T23d]: Agy explored elongated and radial skitter concepts. Parallel Astra built the elongated six-legged model. Mac juvenile drives respond to motion, quiet and feeding.
+  - Created: `tools/skitter.py`
+  - Created: `art/skitter/skitter.blend`
+  - Created: `art/skitter/skitter.glb`
+  - Created: `game/skitter_drives.gd`
+- **2026-12-28 07:57:01 GMT+5:30** (morning) [T26g]: Scripted checks covered feeding, interruption, recovery and reversal. Across 12 runs, 69 requests used 53,351 tokens and $0.0063433. Revised live reversal 7caf78ad stopped before verification.
+  - Created: `game/tests/fieldwork_test.gd`
+  - Created: `agents/server.ts`
+  - Created: `agents/metrics.mjs`
+- **2026-12-28 07:57:01 GMT+5:30** (morning) [T26f]: Extended the F6 encounter with invitations, predictions and discussion of measured observations. Fieldwork can start without player prompting.
+  - Created: `game/fieldwork.gd`
+  - Created: `agents/runtime.ts`
+- **2026-12-28 07:57:01 GMT+5:30** (morning) [T26c]: Measured two observation windows in Godot and separated signed change in range from displacement after live interpretation errors.
+  - Created: `game/fieldwork.gd`
+- **2026-12-28 07:57:01 GMT+5:30** (morning) [T26d]: Separated Pip and Anya histories and bounded per-save journals. Demonstrated restart recall for Pip and isolation from Anya.
+  - Created: `agents/runtime.ts`
+  - Created: `game/tests/agents_test.gd`
+- **2026-12-28 07:57:00 GMT+5:30** (morning) [T26e]: Implemented bounded self-initiated investigations. Pip selects motion and predicts a response, then chooses reversal or rest after Anya reviews measurements. Player actions can interrupt.
+  - Created: `game/fieldwork.gd`
+  - Modified: `game/residents.gd`
+  - Created: `agents/runtime.ts`
+- **2026-12-28 07:33:59 GMT+5:30** (morning) [T23e]: Added Dew and Moss to irrigate separate root zones from shared recovered water. Headless transfer, conservation, blocking, garden, resident touch, skitter and atrium tests passed. Signed 0.7.8 code 12 installed over 0.7.7 on CPH2661.
+  - Created: `game/garden_keepers.gd`
+  - Modified: `game/window_garden.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/skitter_body.gd`
+  - Created: `game/tests/watering_test.gd`
+  - Modified: `game/tests/garden_test.gd`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+- **2026-12-28 07:25:56 GMT+5:30** (morning) [T23b]: Replaced box Pip with the tracked Blender guide, articulated gaze and greeting, rear beacon and reversible stair hover. Verified signed APK contains exact Pip GLB. Installed 0.7.7 code 11 on Nord 4 and confirmed main loop.
+  - Created: `game/pip_body.gd`
+  - Created: `game/tests/pip_body_test.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/pip_agent.gd`
+  - Modified: `agents/runtime.ts`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `build-android.sh`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+- **2026-12-28 07:21:01 GMT+5:30** (morning) [T19d]: Preserved operative under art with generator in tools. Integrated third-person skeleton, shared GLB loader and packaged models. Signed and installed 0.7.6 on Nord 4.
+  - Created: `art/orbital_operative/orbital_operative.blend`
+  - Created: `art/orbital_operative/orbital_operative.glb`
+  - Created: `tools/orbital_operative.py`
+  - Created: `game/art_model.gd`
+  - Modified: `game/skitter_body.gd`
+  - Modified: `game/suit.gd`
+  - Modified: `game/tests/pilot_test.gd`
+  - Modified: `build-android.sh`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/player-controller.md`
+  - Modified: `memory-bank/techContext.md`
+- **2026-12-28 07:21:01 GMT+5:30** (morning) [T22a]: Integrated the Window Garden into the side wall with glazing and collision. Garden and atrium checks passed.
+  - Created: `game/window_garden.gd`
+  - Modified: `game/atrium.gd`
+  - Created: `game/tests/garden_test.gd`
+  - Modified: `memory-bank/implementation-details/station.md`
+- **2026-12-28 07:09:07 GMT+5:30** (morning) [T23d]: Integrated the articulated Blender skitter, expressive poses, flat-floor pad placement and Android staging. Headless source and extracted APK tests passed.
+  - Modified: `game/residents.gd`
+  - Created: `game/skitter_body.gd`
+  - Created: `game/tests/skitter_body_test.gd`
+  - Modified: `build-android.sh`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+- **2026-12-28 04:59:43 GMT+5:30** (night) [T26f]: Mac F6 starts a skitter approach and a face-to-face field discussion. Tested scripted and live exchanges with separate observed and heard memories.
+  - Created: `game/resident_encounter.gd`
+  - Created: `game/tests/encounter_test.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/agent_bridge.gd`
+  - Modified: `agents/runtime.ts`
+  - Modified: `agents/server.ts`
+  - Modified: `memory-bank/implementation-details/autonomous-agents.md`
+- **2026-12-28 04:52:48 GMT+5:30** (night) [T26b]: Integrated Super Chat AgentLoop and ToolExecutor via an optional Mac WebSocket host. Verified personal histories, interruptible escort and a two-condition skitter study. 35 live calls recorded.
+  - Modified: `.gitignore`
+  - Created: `agents/runtime.ts`
+  - Created: `agents/server.ts`
+  - Created: `agents/metrics.mjs`
+  - Created: `agents/package.json`
+  - Created: `agents/package-lock.json`
+  - Created: `agents/tsconfig.json`
+  - Created: `game/agent_bridge.gd`
+  - Created: `game/tests/agents_test.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/station_chat.gd`
+  - Modified: `memory-bank/techContext.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/implementation-details/autonomous-agents.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/interactions.md`
+  - Modified: `memory-bank/implementation-details/voice-conversations.md`
 - **2026-12-28 04:35:32 GMT+5:30** (night) [T26]: Established seven broad feature areas. Documented the working Pip prototype, headless results and proposed Super Chat integration. T23 covers embodiment, T24 interactions and T25 speech.
   - Created: `memory-bank/implementation-details/autonomous-agents.md`
   - Modified: `memory-bank/techContext.md`

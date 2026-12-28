@@ -25,7 +25,10 @@ func run():
  check(pilot.is_on_floor(),"Holding Space must not jump again")
  key(KEY_SPACE,false)
  for limb in lab.suit.limbs:
-  check(absf(limb.boot.position.y-.11)<.02,"Boot placement")
-  check(absf(limb.knee.position.distance_to(limb.boot.position)-.436)<.001,"Shin length")
+  var rig: Skeleton3D = lab.suit.rig
+  var boot := rig.get_bone_global_pose(limb.Foot).origin
+  var knee := rig.get_bone_global_pose(limb.Shin).origin
+  check(absf(boot.y-.11)<.02,"Boot placement")
+  check(absf(knee.distance_to(boot)-rig.get_bone_rest(limb.Foot).origin.length())<.001,"Shin length")
  print("PILOT PASS" if failures==0 else "PILOT FAILED")
  quit(0 if failures==0 else 1)

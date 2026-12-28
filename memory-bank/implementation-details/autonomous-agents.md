@@ -1,6 +1,59 @@
 # Autonomous inhabitants of Asterion
 
-## What runs today
+## Optional Mac runtime
+
+Run `npm start` inside `agents` for an agent-enabled atrium. See [setup and tests](../techContext.md#mac-agent-experiments). The normal launchers and Android use the standalone behaviour below. This experiment has two personal histories and one foreground conversation. F6 starts a bounded social encounter when the residents are idle.
+
+### T26f field encounter
+
+In the Mac host press F6 once, then watch from beside the arrivals path. F6 again cancels. The exercise can spend three OpenRouter requests. From agents run `ENCOUNTER=1 npm test` for scripted replies or `ENCOUNTER=1 npm run live` for a paid headless run.
+
+- In `game/resident_encounter.gd` the skitter approaches stationary Anya. She measures net movement while she can see it within 10 m. As she leaves, the skitter resumes its usual visitor and planter behaviour. Pip and Anya approach each other within a clear 16 m sightline. They stop if the path is blocked and eventually time out. This uses the open plaza and has no search beyond sight or general pathfinding.
+- They must remain within 2.5 m and visible to each other to speak. Godot directs a report, a question and a proposed follow-up. The model writes all three lines. Only Anya gets the measurement directly. Pip stores her words as heard. Social prompts exclude personal visitor transcripts. A nearby visitor within 10 m gets captions and local voice playback. Gravity changes, disconnection and cancellation end the exercise. No extra calls after the third line.
+- On 28 December both scripted and live headless runs passed. In live run d3d25ace Anya confused displacement with final separation. Clarified the measurement and strengthened the test. In 40804aff she reported 5.34 m of movement toward her. Both runs together used six calls, 1,645 input and 1,024 output tokens, USD 0.00029056. The scripted test also exercises early cancellation. Visual and audible playback remain untested.
+
+### Self-initiated fieldwork
+
+Mac play sets `ASTERION_LIFE=1`. Unlike the F6 encounter, `game/fieldwork.gd` can start when the bridge is free and residents are available. The controller allows three attempts and up to two completed trials. Godot supplies the investigation structure. The agents choose within it.
+
+1. Anya seeks the juvenile and invites Pip. Pip's `probe` selects slow or brisk motion and predicts closer, farther or unchanged relative to Anya.
+2. Godot measures two seconds with Pip still and two with Pip moving. The juvenile reacts independently through [local drives](inhabitants.md#how-the-juvenile-reads-movement).
+3. Anya receives the measured windows. For each, `displacement_m` measures separation between the juvenile's two positions. Signed `range_change_m = end_m - start_m` measures change in distance from Anya. A sideways move can yield substantial displacement with little range change. Negative means closer.
+4. Pip's `follow_up` can end the study or repeat with motion first at the same speed. Godot validates the choice and supplies fallback speech when omitted. Reversing order tests for an order effect. Familiarity, alarm and initial position may still differ.
+
+Scripted checks covered interruption, recovery, feeding, F7 and reversal. Earlier live attempts exposed confusion between displacement and range and missing speech. Godot now supplies the signed measure and formats the observation. The revised live run `7caf78ad` stopped after six requests before a complete reversal was verified. These trials investigate movement. A controlled comparison across gravity settings remains open.
+
+Across the 28 December local experiment log, 138 start/end entries represent 69 requests in 12 runs, including interrupted experiments. Reported usage totalled 53,351 tokens and US$0.0063433. Median request time was 2,094 ms and the maximum was 4,626 ms. These are pooled request measurements across scenarios, independent of whether a behavioural objective succeeded.
+
+### Boundary between thought and action
+
+1. `agents/server.ts` binds a random loopback port and starts Godot with a random WebSocket path. Browser origins are refused. WebSockets let the game send interruptions and outcomes between requests without blocking the physics loop or making the game accept incoming connections. The cost is polling the socket during physics, handling dropped connections and managing the child process. A local HTTP endpoint would suffice for isolated questions. This connection is for the same Mac only.
+2. `game/agent_bridge.gd` sends a numbered turn with the speaker, current gravity mode, personal plan, simulation seconds and either visitor text or a measurement. Each actor has a separate controller on the host. The next turn for that actor can abort the previous inference. Each reply proposes one action or dialogue. Game checks cover outstanding ID, current speaker, reach, visibility, gravity, capability and argument shape. IDs are consumed before execution and scoped to a connection. On a failed request the player can ask again. A restart needs a fresh connection and clears physical plans.
+3. `agents/runtime.ts` sends the current turn and up to 16 personal records to OpenRouter. The actor's identity and permitted actions are fixed. The newest world state overrides historical plans. Each save and actor has a private, plaintext JSONL file. Measurements, reported text, accepted intentions, triggers and outcomes are distinguishable. Only Godot writes memories through the bridge. A journal is read afresh on each request. For longer games use indexed retrieval, address partial writes and add explicit user controls for deletion. There is no inferred relationship model, durable belief revision or recovery of in-flight actions yet.
+4. Pip can pause a moving escort for Ask or Speak within reach. The waypoint remains intact. A conditional revision replaces the previous intention. Its physical trigger costs no inference. A question alone leaves an interrupted escort paused until instructed to resume or dismissed. Anya can begin a two-condition study. Her eye ray must remain unobstructed within 10 m for a continuous second at one setting. She measures net displacement, asks for help and receives the second sample after a gravity change. Leaving ends the study. The model selects the study and interprets its results. The sampling protocol is authored. Anya cannot move the visitor or set gravity.
+
+### What we reused
+
+Inspected sibling Super Chat at `9a8b6c4`. No changes to that repository. This prototype imports source directly, so changes there can affect the host.
+
+| Component | Decision |
+| --- | --- |
+| AgentLoop and ToolExecutor | Imported and exercised both with real and scripted responses. One step per event, with per-turn handlers that only collect proposals. Tool success in the loop means a proposal was formed. Only Godot can report motion or arrival. The loop adds read_tool_result and supports PDF tools. The adapter constructs its own small allowlist and rejects unknown or multiple calls before yielding them. |
+| ChatEngine and context management | ChatEngine builds its own executor and loop, persists chat sessions and can invoke compactSession. The host needs neither UI state nor hidden summarisation calls. The fixed event window bounds prompt length by count. Revisit token budgeting and preserving important old facts before long sessions. |
+| AgentInbox, Topology and ManyBodyOrchestrator | InboxRouter can deliver addressed messages through canReceiveFrom. Use only after Godot has checked a real communication path. Static graphs and debate rounds could share observations across walls or wake every actor for one visitor. The field encounter uses direct delivery after a Godot range check. |
+| ThreeTierMemoryStore | Core, staged and archived entries are useful for later consolidation. Its scoring uses Date.now(). Pause, reload and simulation speed need a game clock before adopting it. |
+| VercelLLMAdapter and providers | The adapter already supports OpenRouter with AI SDK streaming, budgets and provider profiles. A narrow nonstreaming LLMAdapter here makes billing, the tool list, cancellation and the one-request limit explicit. It only implements the tool path for use by this loop. Extract a package once a second deployment actually needs it. |
+
+### Experiments on 28 December 2026
+
+Mac, Godot 4.8 headless, real time. The selected alias `~deepseek/deepseek-flash-latest` resolved to `deepseek/deepseek-v4.1-flash-1214`. The scripted provider exercises the connection and physics. Only the live runs test language understanding.
+
+- Pip gave directions, interpreted “Take me there”, moved, accepted a lunar-only revision, recalled Cedar, stayed put through Mars, resumed on the Moon and cancelled. A second process reading the same save recalled Cedar without replaying the escort. Anya reported no knowledge of that nickname. Synthetic replies tested a wrong capability, an interrupted request, a duplicate ID and stale gravity.
+- Sampling failed with the visitor between Anya and the skitter, consistent with sightline obstruction. With the visitor to the side, both stationary samples were zero. In the controlled moving trial the harness reset the skitter and placed a quiet visitor in range at each onset. Both settings yielded 0.6573 m in 1.011 s, consistent with the current 0.65 m/s scripted approach. Gravity does not directly enter that routine. A first moving trial passed the motion assertions despite a spurious text tool tag. Separate interpretation instructions, markup rejection and numeric comparison checks caught this failure mode. The final reply noted the single trial per setting. Vary visitor speed, sightline and initial conditions before drawing biological conclusions.
+- Final run `28219187` had nine requests, 5,140 input and 922 output tokens, USD 0.00050818, median 1.400 s and maximum 2.195 s. During inference 1,916 process frames had a 95th percentile interval of 11.164 ms and maximum of 22.135 ms. These are headless loop intervals, excluding device rendering and speech. Restart `9613d459` used one more call. All development runs together had 35 completed calls, 22,717 input and 3,470 output tokens, USD 0.00244815, median 1.237 s and 95th percentile 2.195 s. HTTP success counts include the malformed interpretation.
+- TypeScript checks, scripted bridge, Pip validation, all three standalone scenarios, residents, touch, offline chat and synthetic voice passed. No APK build, microphone or visual acceptance in this experiment.
+
+## Standalone game
 
 Pip can accept one assignment from the selected OpenRouter model. Both typed questions and final speech transcripts reach `game/station_chat.gd`. The request includes the current gravity mode and one tool, `assign_pip`. Ordinary text supplies dialogue only. The three exact gallery commands also work locally through [authored interactions](interactions.md).
 
@@ -14,17 +67,9 @@ Pip can accept one assignment from the selected OpenRouter model. Both typed que
 
 Leaving clears a pending task. A reply arriving under a different gravity mode prompts a fresh request. Once underway, escort movement has its own waiting, dismissal and return rules. Anya still uses single-turn dialogue. Neither character remembers earlier conversations. See [voice](voice-conversations.md) and [test instructions](../techContext.md).
 
-## Proposed two-character experiment
+## Open design questions
 
-Keep Godot responsible for time, visibility, navigation, collisions, inventories and outcomes. Each inhabitant receives only what they can perceive or have been told. Pip can give outdated directions if Anya has moved since he last saw her. A character's belief may change without rewriting the underlying observations.
-
-Try the existing TypeScript exports in the sibling Super Chat checkout before extracting a separate package. The first candidate is a Mac process connected to Godot over WebSockets. This is a design proposal. The present game runs without that process. Preserve authored offline actions and local speech. Assess standalone Android execution separately.
-
-- Use one session per save and character. Start with Super Chat's AgentLoop, ToolExecutor and provider adapters. Inspect chat-specific PDF and saved-result handling before changing shared code. Give characters only game tools.
-- Feed observations into an inbox. Coalesce repeated stimuli and wake a character on conversation, a relevant change, a due goal or an action result. Limit model turns and spending. Keep movement and reflexes local while the model is busy.
-- Give each physical action an ID. Godot checks capability, range and current state, then reports acceptance and eventual success, failure or cancellation. Reject stale replies. Across a restart, reconcile pending work and return recorded outcomes for duplicate IDs. Cancelling inference alone cannot stop a moving actor.
-- Keep recent exchanges, personal history, goals and relationships separate. Retrieve memories by relevance, importance and recency using simulation time. Super Chat's ThreeTierMemoryStore currently uses wall time. Keep observations, reports and inferred beliefs distinguishable. Link reflections to supporting events, allow revision and let players clear stored memories. Disclose any new history sent to providers.
-- Give Anya a research goal and let her request assistance from Pip. Their dialogue should depend on proximity or an explicit communications channel. Derive observations from measured skitter motion. Do not give Anya a predetermined experimental conclusion.
+How should a saved world reconcile pending work and duplicate action IDs after a restart? Which memories deserve retrieval after 16 events? How should earlier beliefs survive contradictory evidence? When can Anya contact Pip, and what can an absent character learn from the exchange?
 
 ## Design references
 
@@ -39,6 +84,6 @@ Try the existing TypeScript exports in the sibling Super Chat checkout before ex
 
 These are design references. No external agent framework has been integrated.
 
-## Acceptance experiments
+## Broader acceptance experiments
 
 Ask where the gallery is, say “Take me there”, then interrupt with “Wait until lunar gravity”. Check that Pip resolves the reference, pauses and resumes once. Repeat after a save and after cancellation. Test two actors reaching for the same object. Have Anya relay a finding to Pip and check what an absent character knows. Measure model calls, cost, response time and frame pacing separately from microphone and playback latency.

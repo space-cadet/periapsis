@@ -2,38 +2,40 @@
 
 # Session Cache
 
-- **Events Applied**: 867
+- **Events Applied**: 897
 - **Tasks Tracked**: 133
-- **Edits Recorded**: 190
+- **Edits Recorded**: 208
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-28-night.md](sessions/2026-12-28-night.md)
-- **Current Focus Task**: T26b
-- **Latest Activity**: 2026-12-28 04:35:32 GMT+5:30 [T26] — Established seven broad feature areas. Documented the working Pip prototype, headless results and proposed Super Chat integration. T23 covers embodiment, T24 interactions and T25 speech.
+- **Current Focus Task**: T19d
+- **Latest Activity**: 2026-12-28 07:57:03 GMT+5:30 [T19d] — Agy (Helium and Neon) authored the operative and refined armour, face, visor and weapons in v2. Five renders reviewed by Agy. The newer sources remain ignored in Builds/models while Android uses v1.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-28 04:35:32 GMT+5:30
-- **Summary**: Asterion 0.7.5 installed on Nord 4. Deepak confirmed speech and replies from both residents. Three Pip scenarios passed in headless Godot on Mac with simulated and live OpenRouter responses. Runtime integration and conversational memory remain proposals.
+- **Recorded**: 2026-12-28 07:57:03 GMT+5:30
+- **Summary**: Three sessions reconciled. Android 0.7.8 launched on Nord 4 with Dew and Moss and the v1 operative. Agy v2 remains only in ignored Builds/models. Mac fieldwork paused during live verification.
 
 ### Next
 
-- T26b test the existing Super Chat exports with an isolated game adapter before extracting a package. Preserve playable standalone Android behaviour.
-- T26d and T26g give Pip and Anya separate sessions. Test reference resolution, revised instructions, cancellation, memory across restarts and agent actions on the Nord.
-- Local credential storage requested earlier remains outstanding. Use a private ignored location outside game exports. Keep credentials out of Git and Memory Bank.
-- Carry forward T21f startup credit exactly as “built by Deepak Vaid with Astra 6.3”. Check replacement key persistence, unloaded voice latency, greeting caching and sustained Nord frame pacing.
+- Preserve the v2 generator, Blender source, GLB and renders separately before any Builds cleanup. Check rig compatibility and mobile cost before adoption.
+- Deepak reviews watering and frame pacing on the phone.
+- When fieldwork resumes, verify the revised live reversal and compare signed range changes with predictions.
 
 ### Open Questions
 
-- Can the existing Super Chat agent loop handle interrupted physical actions through an adapter, and which runtime components can run on Android?
+- How much of the observed response depends on order, initial position or prior feeding?
 
 ### References
 
-- `memory-bank/implementation-details/autonomous-agents.md`
-- `memory-bank/techContext.md`
+- `memory-bank/projectbrief.md`
 - `memory-bank/systemPatterns.md`
+- `memory-bank/techContext.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
+- `memory-bank/implementation-details/player-controller.md`
 - `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/implementation-details/interactions.md`
-- `memory-bank/implementation-details/voice-conversations.md`
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/implementation-details/autonomous-agents.md`
 
 ## Active Tasks
 
@@ -98,7 +100,7 @@
 - **T23b** (in_progress): Build an autonomous service robot
 - **T23c** (in_progress): Model and animate human characters
 - **T23d** (in_progress): Prototype alien locomotion and behaviour
-- **T23e** (pending): Simulate daily routines, social groups and environmental responses
+- **T23e** (in_progress): Simulate daily routines, social groups and environmental responses
 - **T23f** (pending): Model perception, personality and emotion
 - **T23g** (pending): Measure and optimise distant actors and crowds
 - **T24** (in_progress): Character interaction and relationships
@@ -121,11 +123,11 @@
 - **T25j** (in_progress): Implement offline fallback, privacy controls and conversation persistence
 - **T26** (in_progress): Autonomous embodied agents
 - **T26a** (in_progress): Agent framework research and architectural design
-- **T26b** (pending): Reusable agent engine and game integration
+- **T26b** (in_progress): Reusable agent engine and game integration
 - **T26c** (in_progress): Environmental awareness and physical interaction
-- **T26d** (pending): Character identity, personality and memory
-- **T26e** (pending): Autonomous reasoning, planning and learning
-- **T26f** (pending): Inter-agent communication and social behaviour
+- **T26d** (in_progress): Character identity, personality and memory
+- **T26e** (in_progress): Autonomous reasoning, planning and learning
+- **T26f** (in_progress): Inter-agent communication and social behaviour
 - **T26g** (in_progress): Automated testing and performance evaluation
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route

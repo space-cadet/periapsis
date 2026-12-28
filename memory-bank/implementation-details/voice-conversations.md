@@ -12,7 +12,7 @@ Hanyu-Xue compares streaming and refined Mandarin recognition, asks for confirma
 
 voice_input.gd reports readiness, partial text, final text and errors. After Speak, pause or choose Done to finish. Playback ends before the next listening turn. Interrupt stops the current response. Leaving, pausing, losing focus or walking away cancels capture and obsolete replies. Say “stop listening” to end the conversation.
 
-station_chat.gd sends one final question and public character facts to the selected provider. No conversation history is attached. Keep any future history sharing explicit. Local Mac requests use Ollama on loopback. Authored fallback covers common questions when inference fails. For Pip, OpenRouter also receives the current gravity mode and an [assignment tool](autonomous-agents.md). Only validated tool calls trigger actions. HTTP failures on this path are reported explicitly.
+The optional [Mac host](autonomous-agents.md) routes typed and final spoken questions to OpenRouter with recent personal history and observations. In standalone mode station_chat.gd sends one final question and public character facts to the selected provider. No conversation history is attached. Keep any future history sharing explicit. Local Mac requests use Ollama on loopback. Authored fallback covers common questions when inference fails. For Pip, OpenRouter also receives the current gravity mode and an [assignment tool](autonomous-agents.md). Only validated tool calls trigger actions. HTTP failures on this path are reported explicitly.
 
 ## Models and credentials
 

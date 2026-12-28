@@ -8,6 +8,14 @@ The 40 × 30 m plaza has a 15 m ceiling, planet window, reception, planted seati
 
 Both entry scenes build both rooms. Walk through the doorway or use M or MORE for a shortcut. Residents appear by default. N or the plaza menu toggles them for comparison. The [drill](drone-challenge.md) stays in the cargo bay.
 
+## Window Garden
+
+The five-module garden occupies the left wall as seen from arrivals. Its local origin is at (-16.9, 0, 0) in plaza coordinates, turned 90 degrees about Y. The plaza supplies the walkable floor under the decorative deck. Panorama, seating and water recovery use static triangle collision. The window has a separate transparent barrier, with end closures. The canopy is decorative. A distant sphere gives the window an exterior view. The main walkway and stair remain clear.
+
+Two [garden skitters](inhabitants.md#window-garden-skitters) move between the floor-level refill strip and the planter. Keep the aisle in front of the planter clear for them.
+
+Use `game/tests/garden_test.gd` to check the deck, seat, planter, glazing, canopy structure and third-person movement. `atrium_test.gd` covers the dock crossing and gallery.
+
 ## Original first-walk brief
 
 Try a 40 × 30 m footprint and 15 m height. Use simple meshes, daylight, a broad stair to one upper gallery and a few unmistakable landmarks. Put reception beside the entrance and a planter with seating off the main path. A placeholder exterior is enough. Leave open floor for a robot to pass a walking player. Defer crowds, detailed interiors and speech until the space feels right.
@@ -19,3 +27,7 @@ On the Nord 4, walk from the dock to the window, climb to the gallery and find t
 Add curved balconies, lifts and an observation gallery. Cluster transit and medical services near arrivals, shops and a café above the plaza, and labs and offices farther up. Use signs, planted areas, footsteps, machinery and occasional announcements to distinguish places. Add passing ships and orbital motion after measuring the static view.
 
 A possible home between expeditions lets the player deliver a specimen to a scientist and discover changes on a later visit. Keep this possibility independent of the missing ship's explanation.
+
+## Designing around a daily activity
+
+The Window Garden combines glazing, planting, seats and architectural lights in a repeatable side-wall section. Its watering routes give the player a way to see a resource cycle at work. Keep the refill point, routes and root zones legible from the seating area. When refining foliage and lighting, check that a passing keeper remains visible and that player collision still matches the wall and planters. Fixed lanes simplify this first experiment. A shared reservoir alone demonstrates no negotiation between keepers.

@@ -7,7 +7,7 @@ sdk="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
 jdk="${JAVA_HOME:-$(/usr/libexec/java_home -v 21)}"
 tools="$sdk/build-tools/36.1.0"
 godot="${GODOT:-$HOME/Applications/Godot.app/Contents/MacOS/Godot}"
-apk="$PWD/Builds/Asterion.apk"
+apk="${ASTERION_APK:-$PWD/Builds/Asterion.apk}"
 mkdir -p "$base/templates" "$base/editor_data"
 if [ ! -s "$base/templates/android_debug.apk" ]; then
  archive=$(mktemp)
@@ -47,6 +47,10 @@ cp "$base/templates/android_debug.apk" "$stage/vault/android_debug.apk"
 sed 's@../Builds/native/templates/android_debug.apk@vault/android_debug.apk@g;s@../Builds/native/templates/@../templates/@g'  game/export_presets.cfg > "$stage/export_presets.cfg"
 # Preserve the original GLBs for the runtime loader, bypassing editor scene import.
 for file in game/*.glb; do cp "$file" "$stage/$(basename "$file" .glb).bytes"; done
+models=(pip skitter window_garden orbital_operative)
+for asset in "${models[@]}"; do
+ cp "art/$asset/$asset.glb" "$stage/$asset.bytes"
+done
 "$editor" --headless --path "$stage" --import
 "$editor" --headless --path "$stage" --export-debug Android "$stage/Asterion.apk"
 "$tools/apksigner" verify --verbose "$stage/Asterion.apk"
@@ -56,7 +60,7 @@ test "$("$analyzer" manifest application-id "$stage/Asterion.apk")" = org.periap
 unzip -Z1 "$stage/Asterion.apk" > "$stage/entries"
 grep -Fx 'classes14.dex' "$stage/entries"
 grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$stage/entries"
-for asset in hold oxygen locker spar; do
+for asset in hold oxygen locker spar "${models[@]}"; do
  grep -Fx "assets/$asset.bytes" "$stage/entries"
 done
 mv "$stage/Asterion.apk" "$apk"

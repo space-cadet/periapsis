@@ -22,7 +22,8 @@ var previous_position := Vector3.ZERO
 var climb_cycle := 0.0
 var wall_weight := 0.0
 var sphere := SphereMesh.new()
-var cube := BoxMesh.new()
+var rig: Skeleton3D
+const TURN := Basis(Vector3.UP,PI)
 var ring := CylinderMesh.new()
 
 func piece(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color) -> MeshInstance3D:
@@ -43,20 +44,6 @@ func piece(parent: Node3D, mesh: Mesh, pos: Vector3, size: Vector3, color: Color
  obj.scale = size
  return obj
 
-func joint() -> Node3D:
- var n := Node3D.new()
- add_child(n)
- return n
-
-func segment(length_m: float, width: float, outer: Color, lower: bool) -> Node3D:
- var bone := joint()
- piece(bone,ring,Vector3.ZERO,Vector3(width*.85,length_m,width*.85),CLOTH)
- piece(bone,sphere,Vector3.ZERO,Vector3(width,length_m*1.1,width),outer)
- for s in [-1,1]:
-  piece(bone,ring,Vector3(0,s*length_m*.36,0),Vector3(width*.89,.034,width*.89),RUBBER)
- piece(bone,ring,Vector3(0,length_m*.2,0),Vector3(width,.042,width),TRIM if lower else STEEL)
- return bone
-
 func _ready():
  sphere.radial_segments = 20
  sphere.rings = 12
@@ -64,72 +51,42 @@ func _ready():
  ring.height = 1
  add_child(chest)
  chest.add_child(helmet)
- piece(chest,sphere,Vector3(0,.22,0),Vector3(.41,.66,.31),CLOTH)
- piece(chest,sphere,Vector3(0,.405,0),Vector3(.51,.42,.355),SHELL)
- piece(chest,ring,Vector3(0,.54,0),Vector3(.34,.075,.32),RUBBER)
- piece(chest,ring,Vector3(0,.505,0),Vector3(.38,.035,.34),TRIM)
- piece(chest,ring,Vector3(0,.064,0),Vector3(.405,.092,.335),RUBBER)
- piece(chest,cube,Vector3(0,.35,-.173),Vector3(.25,.16,.052),STEEL)
- piece(chest,cube,Vector3(0,.37,-.203),Vector3(.14,.045,.012),GLASS)
- piece(chest,cube,Vector3(0,.32,-.205),Vector3(.09,.012,.014),LIGHT)
- # Recessed backpack panel and independent pressure bottles.
- piece(chest,cube,Vector3(0,.31,.173),Vector3(.315,.43,.16),RUBBER)
- piece(chest,cube,Vector3(0,.315,.253),Vector3(.245,.39,.052),SHELL)
- piece(chest,cube,Vector3(0,.41,.284),Vector3(.198,.097,.022),CLOTH)
- for i in 4:
-  piece(chest,cube,Vector3(-.066+i*.043,.41,.298),Vector3(.027,.053,.01),LIGHT if i<3 else RUBBER)
- for i in 5:
-  piece(chest,cube,Vector3(0,.18+i*.027,.281),Vector3(.17,.013,.012),CLOTH)
- helmet.position.y = .697
- piece(helmet,sphere,Vector3.ZERO,Vector3(.365,.39,.378),SHELL)
- piece(helmet,sphere,Vector3(0,.005,-.05),Vector3(.369,.27,.353),RUBBER)
- piece(helmet,sphere,Vector3(0,.006,-.074),Vector3(.354,.239,.33),GLASS)
- piece(helmet,cube,Vector3(0,.006,.186),Vector3(.145,.033,.015),TRIM)
- for s in [-1,1]:
-  piece(helmet,ring,Vector3(s*.173,0,0),Vector3(.135,.041,.135),STEEL).rotation.z = PI/2
-  piece(helmet,ring,Vector3(s*.196,0,0),Vector3(.082,.014,.082),TRIM).rotation.z = PI/2
-  piece(chest,ring,Vector3(s*.154,.31,.213),Vector3(.075,.346,.075),TRIM)
-  for y in [.18,.43]:
-   piece(chest,ring,Vector3(s*.154,y,.213),Vector3(.084,.032,.084),STEEL)
-  piece(chest,cube,Vector3(.199*s,.055,0),Vector3(.09,.123,.14),CLOTH)
-  var boot := joint()
-  piece(boot,sphere,Vector3(0,-.013,-.04),Vector3(.184,.172,.31),RUBBER)
-  piece(boot,cube,Vector3(0,-.089,-.04),Vector3(.179,.042,.298),STEEL)
-  piece(boot,cube,Vector3(0,-.044,.089),Vector3(.136,.028,.03),TRIM)
-  var glove := joint()
-  piece(glove,sphere,Vector3.ZERO,Vector3(.117,.14,.147),RUBBER)
-  piece(glove,sphere,Vector3(.037*s,.008,0),Vector3(.065,.102,.127),SHELL)
-  piece(glove,sphere,Vector3(-.054*s,.027,-.03),Vector3(.044,.075,.083),CLOTH)
-  var knee := piece(self,sphere,Vector3.ZERO,Vector3(.172,.171,.187),RUBBER)
-  var elbow := piece(self,sphere,Vector3.ZERO,Vector3(.129,.13,.132),RUBBER)
-  limbs.append({
-   "thigh":segment(.436,.193,CLOTH,false),"shin":segment(.436,.166,SHELL,true),
-   "upper":segment(.325,.155,SHELL,false),"fore":segment(.325,.142,CLOTH,true),
-   "shoulder":piece(self,sphere,Vector3.ZERO,Vector3(.189,.194,.203),TRIM),
-   "knee":knee,"elbow":elbow,"boot":boot,"glove":glove
-  })
+ var model := preload("res://art_model.gd").load_scene("orbital_operative")
+ model.basis = TURN
+ add_child(model)
+ rig = model.find_children("*","Skeleton3D",true,false)[0]
+ # Equipment is owned by the game. Never draw a second rifle.
+ rig.get_node("Rifle_Attach").hide()
+ for side in ["L","R"]:
+  var ids := {}
+  for part in ["Thigh","Shin","Foot","UpperArm","Forearm","Hand"]:
+   ids[part] = rig.find_bone(part+"."+side)
+  limbs.append(ids)
 
-func align_bone(bone: Node3D, a: Vector3, b: Vector3):
- var axis := (b-a).normalized()
- var ref := Vector3.RIGHT if absf(axis.x)<.97 else Vector3.FORWARD
- var z := ref.cross(axis).normalized()
- bone.transform = Transform3D(Basis(axis.cross(z),axis,z),(a+b)*.5)
+# Solve against the exported bone lengths in skeleton space (+Z forward).
+func point_bone(id: int, child: int, at: Vector3, direction: Vector3):
+ var rest := rig.get_bone_global_rest(id)
+ var axis := (rig.get_bone_global_rest(child).origin-rest.origin).normalized()
+ var rotation := Basis(Quaternion(axis,direction.normalized()))*rest.basis
+ rig.set_bone_global_pose(id,Transform3D(rotation,at))
 
-# Equal-length segments meet on a circle around the root-to-target line.
-func solve(a: Vector3, target: Vector3, pole: Vector3, length_m: float,
- upper: Node3D, lower: Node3D, hinge: Node3D, end: Node3D):
- var axis := (target-a).normalized()
- if axis.is_zero_approx():
-  axis = Vector3.DOWN
- var span := clampf(a.distance_to(target),.04,2*length_m-.001)
- var bend := pole.slide(axis)
+func solve(first: int, second: int, end: int, target: Vector3, pole: Vector3, boot: bool):
+ var start := rig.get_bone_global_pose(first).origin
+ var upper := rig.get_bone_rest(second).origin.length()
+ var lower := rig.get_bone_rest(end).origin.length()
+ var delta := TURN*target-start
+ var axis := delta.normalized() if delta.length_squared()>.000001 else Vector3.DOWN
+ var span := clampf(delta.length(),absf(upper-lower)+.001,upper+lower-.0001)
+ var bend := (TURN*pole).slide(axis)
  if bend.length_squared()<.0001:
-  bend = Vector3.RIGHT.slide(axis)
- var mid := a+axis*span*.5+bend.normalized()*sqrt(maxf(0,length_m*length_m-span*span*.25))
- end.position = a+axis*span
- hinge.position = mid
- align_bone(upper,a,mid)
- align_bone(lower,mid,end.position)
+  bend = Vector3.UP.slide(axis)
+ var along := (upper*upper-lower*lower+span*span)/(2*span)
+ var mid := start+axis*along+bend.normalized()*sqrt(maxf(0,upper*upper-along*along))
+ var tip := start+axis*span
+ point_bone(first,second,start,mid-start)
+ point_bone(second,end,mid,tip-mid)
+ if boot:
+  rig.set_bone_global_pose(end,Transform3D(rig.get_bone_global_rest(end).basis,tip))
 
 func ground_height(body: CharacterBody3D, foot: Vector3) -> float:
  var at := body.to_global(Vector3(foot.x,0,foot.z))
@@ -170,6 +127,13 @@ func animate(dt: float, body: CharacterBody3D, head: Node3D, gear: Node3D,
   position = Vector3.UP*.92-basis.y*.92
  else:
   transform = Transform3D.IDENTITY
+ if not visible:
+  return
+ var pelvis := rig.find_bone("Pelvis")
+ var neck := rig.find_bone("Head")
+ var posture := TURN*chest.basis*TURN.inverse()
+ rig.set_bone_global_pose(pelvis,Transform3D(posture*rig.get_bone_global_rest(pelvis).basis,TURN*chest.position))
+ rig.set_bone_pose_rotation(neck,rig.get_bone_rest(neck).basis.get_rotation_quaternion()*Quaternion(Vector3.RIGHT,-helmet.rotation.x))
  for i in 2:
   var leg: Dictionary = limbs[i]
   var side := i*2-1
@@ -186,17 +150,15 @@ func animate(dt: float, body: CharacterBody3D, head: Node3D, gear: Node3D,
    foot = Vector3(.15*side,.11,-.58+.14*side)
   var cycle := sin(climb_cycle+i*PI)
   foot = foot.lerp(Vector3(.17*side,.42-.14*cycle,-.235),wall_weight)
-  var hip := chest.transform*Vector3(.108*side,0,0)
-  solve(hip,foot,Vector3(.26*side,0,-1),.436,leg.thigh,leg.shin,leg.knee,leg.boot)
-  var shoulder := chest.transform*Vector3(.235*side,.412,0)
-  leg.shoulder.position = shoulder
+  solve(leg.Thigh,leg.Shin,leg.Foot,foot,Vector3(.26*side,0,-1),true)
+  var shoulder := TURN*rig.get_bone_global_pose(leg.UpperArm).origin
   var hand := to_local(gear.to_global(Vector3(.015*side,-.068,.14 if i else -.12)))
   if carrying:
    hand = shoulder+Vector3(-side*.1,.015,-.56)
   if wall_weight>0:
    var grip := to_local(contact)+Vector3(side*.22,.09*cycle*minf(1,motion.length()/dt),-.005)
    hand = hand.lerp(grip,wall_weight)
-  solve(shoulder,hand,Vector3(.58*side,-1,.38),.325,leg.upper,leg.fore,leg.elbow,leg.glove)
+  solve(leg.UpperArm,leg.Forearm,leg.Hand,hand,Vector3(.58*side,-1,.38),false)
 
 # The eye camera has its own near-field sleeves so a steep look down can't
 # put the camera inside a shoulder. Their grip points follow equipment clearance.

@@ -17,15 +17,23 @@ The script resets the Blender scene. Use a background process to protect open mo
 | oxygen.glb | 16 kg cylinder | Radius 0.33 m, height 1.5 m |
 | spar.glb | 12 kg beam | 2.6 × 0.31 × 0.30 m box |
 
+## Articulated assets
+
+Keep one folder per new asset under `art/`. For example, `art/skitter/` contains the Blender source, preview PNG and runtime GLB. The GLB is the single exported copy. Keep generators in `tools/` and Godot controllers and tests in `game/`. Existing cargo files can stay where they are.
+
+For the skitter preserve the 32-node hierarchy from `tools/skitter.py`, including the leg pivots. Joining meshes as for cargo would destroy articulation. Godot imports dots as underscores in these node names. The model faces positive Z and the pads touch Y = 0. The source-tree loader reads the GLB relative to the Godot project root. A packaged build needs `res://skitter.bytes`. Android stages it directly from art and verifies its presence. Blender files and previews stay outside the APK. See [inhabitants](inhabitants.md) for motion and checks.
+
+`game/art_model.gd` loads Pip, the skitter, window garden and orbital operative from `art/<id>/<id>.glb` in a source checkout or `res://<id>.bytes` in a staged build. `tools/orbital_operative.py` writes the Blender file, export and renders to `art/orbital_operative/`. Keep those sources outside ignored Builds. The garden generator is `tools/window_garden.py`. The 0.7.6 package contained byte-identical copies of all three GLBs.
+
 ## Runtime ownership
 
-`game/hold.gd` loads each model once through GLTFDocument and duplicates the model for repeated cargo. It adds lights, signs, service cabinet and collision shapes. The pilot is built separately in `game/suit.gd` from reusable geometry and materials so joint transforms can change at runtime. See [player controller](player-controller.md).
+`game/hold.gd` loads each model once through GLTFDocument and duplicates the model for repeated cargo. It adds lights, signs, service cabinet and collision shapes. The third-person operative uses an imported skeleton driven by `game/suit.gd`. First-person sleeves remain procedural. See [player controller](player-controller.md).
 
 Changing a model alone will not move its collision shapes. Match origin, dimensions and placement in both the generator and the scene builder. Register climbable shapes explicitly. Preserve cargo and handhold ordering because checkpoints store array indices. A change to that ordering requires a checkpoint migration or version change.
 
 ## Packaging and checks
 
-Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects hold.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies four model entries and the arm64 library.
+Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies eight model entries and the arm64 library.
 
 When geometry changes, inspect the generated model diff and run the hold and traversal tests. Check that the standing pilot stops beneath the bridge, the crouched pilot passes and the stairs still join the landing. Test roll and rotation against the collision shapes. A valid APK alone cannot establish those interactions.
 
@@ -36,3 +44,14 @@ tools/hold.py leaves a six-metre opening in the rear wall with a 3.8 m lintel. M
 ## Proposed station kit
 
 Start the [atrium](station.md) with metre-scale primitives and simple collision. Replace repeating floor bays, gallery rails, stairs, glazing and planters with modular assets once walking distances feel right. Keep robot joints and sensors independently movable. Test one rigged civilian and one creature before multiplying variants. Record licences, texture budgets, animation sources and phone frame times.
+
+## Character sources and variants
+
+The parallel Astra 6.3 art session produced Pip, the elongated skitter and the Window Garden. Their generators are `tools/pip_robot.py`, `tools/skitter.py` and `tools/window_garden.py`. Keep the shared robot helpers `robot_parts.py` and `robot_studio.py` alongside them. The Agy (Helium and Neon) concept studies include a separate radial disc-bodied six-leg design. That study is a reference for a possible variant.
+
+| Operative | Generator and output | GLB SHA-256 prefix |
+|---|---|---|
+| Integrated v1 | `tools/orbital_operative.py` → `art/orbital_operative/` | `06910ad249c2` |
+| Agy v2 | `Builds/models/build_orbital_operative.py` → `Builds/models/` | `0837e46546bb` |
+
+**Preserve v2 before cleaning Builds.** Its generator, Blender source, GLB and five Cycles renders are in an ignored directory. Keep separate version directories when preserving the two sets and check the generator's output paths before running it. Agy used `RENDER_VIEWS` for selective renders. Compare the [pilot rig](player-controller.md#operative-compatibility) and phone performance before changing the packaged GLB.

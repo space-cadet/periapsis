@@ -19,3 +19,7 @@ Use Android as the primary playtest platform. Develop quickly on the Mac, keep t
 ## Life between expeditions
 
 Explore an inhabited [station](implementation-details/station.md) as a possible home between missions. Give players room to wander, meet recurring humans, robots and creatures, investigate samples and see consequences on later visits. Keep the game playable offline with authored interactions. Players can speak to a station guide and a biologist. Optional AI dialogue should help players explore the environment and ask scientific questions. Long-term relationships and shared discoveries remain design goals. The station and boarding story can develop independently.
+
+## Inhabitants of Asterion
+
+“Intelligence lies in form and function.” Give each inhabitant a body, a reason to act and a limited view of the world. A garden keeper can reveal its purpose by carrying water to dry roots. A scientist can learn by watching how a creature responds to movement. The long-term aim is for inhabitants to remember experiences, revise beliefs and form relationships through encounters like these. The phone game remains playable offline.

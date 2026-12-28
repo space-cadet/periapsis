@@ -1,0 +1,21 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx server.ts",
+    "test": "tsx server.ts test",
+    "check": "tsc",
+    "metrics": "node metrics.mjs",
+    "live": "tsx server.ts live"
+  },
+  "dependencies": {
+    "tsx": "4.23.16",
+    "ws": "8.23.4"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3"
+  }
+}
