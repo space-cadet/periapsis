@@ -2,7 +2,9 @@ extends CanvasLayer
 
 const PROVIDERS := ["OpenRouter","OpenAI"]
 const URLS := ["https://openrouter.ai/api/v1/chat/completions","https://api.openai.com/v1/chat/completions"]
-static var MODELS := ["openai/gpt-4o-mini","gpt-4o-mini"]
+static var MODELS := ["~deepseek/deepseek-flash-latest","gpt-4o-mini"]
+static var jev_enabled := true
+static var fast_model := "google/gemma-4-26b-a4b-it"
 static var keys := ["",""]
 static var active := -1
 var selected := 0
@@ -68,6 +70,8 @@ static func load_keys():
  var cfg := ConfigFile.new()
  if cfg.load("user://ai-provider.cfg")!=OK:
   return
+ jev_enabled = cfg.get_value("ai","jev_enabled",true)
+ var migrated := false
  for i in 2:
   MODELS[i] = cfg.get_value("models",PROVIDERS[i],MODELS[i])
   if cfg.get_value("ai",PROVIDERS[i],false):
@@ -76,12 +80,21 @@ static func load_keys():
     storage_error = true
    else:
     keys[i] = value
+ if not cfg.get_value("ai","default_v2",false) and MODELS[0]=="openai/gpt-4o-mini":
+  MODELS[0] = "~deepseek/deepseek-flash-latest"
+  migrated = true
+ if migrated:
+  cfg.set_value("models",PROVIDERS[0],MODELS[0])
+  cfg.set_value("ai","default_v2",true)
+  cfg.save("user://ai-provider.cfg")
  var chosen: int = cfg.get_value("ai","selected",-1)
  active = chosen if chosen in [0,1] and keys[chosen]!="" else -1
 
 func persist():
  var cfg := ConfigFile.new()
  cfg.set_value("ai","selected",active)
+ cfg.set_value("ai","jev_enabled",jev_enabled)
+ cfg.set_value("ai","default_v2",true)
  for i in 2:
   cfg.set_value("models",PROVIDERS[i],MODELS[i])
   cfg.set_value("ai",PROVIDERS[i],keys[i]!="")
@@ -126,7 +139,7 @@ func open():
  previous_mouse = Input.mouse_mode
  get_tree().paused = true
  Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
- panel.position = Vector2((get_viewport().get_visible_rect().size.x-736)/2,26)
+ panel.position = Vector2((get_viewport().get_visible_rect().size.x-736)/2,10)
  show()
  select(maxi(0,active))
 
@@ -149,7 +162,9 @@ func refresh():
  for i in 2:
   tabs[i].text = ("> " if selected==i else "")+PROVIDERS[i]+("  •" if keys[i]!="" else "")
  field.placeholder_text = "Enter "+PROVIDERS[selected]+" key" if keys[selected]=="" else "Key set · enter a replacement or leave blank"
- status.text = "Using "+PROVIDERS[active] if active>=0 else "Cloud replies off"
+ status.text = "Using "+PROVIDERS[active]+(" · Jev + Gemma hybrid" if active==0 and jev_enabled else "") if active>=0 else "Cloud replies off"
+ if is_instance_valid(jev_button):
+  jev_button.text = "Jev + Gemma hybrid   /   "+("ON" if jev_enabled else "OFF")
  if storage_error:
   status.text = "Could not read a saved key. Replace it or remove it."
 
@@ -287,10 +302,12 @@ var search := LineEdit.new()
 var results := ItemList.new()
 var fetch: HTTPRequest
 var launcher := Button.new()
+var jev_button: Button
+var clear_mem_button: Button
 
 func setup_options():
  add_child(audio)
- panel.size.y = 654
+ panel.size.y = 700
  model_label = label_at(412,"")
  model_label.size.x = 475
  model_label.clip_text = true
@@ -304,6 +321,10 @@ func setup_options():
   voice_buttons[i].disabled = not audio.enabled
   button("Preview",510,y,202,preview.bind(i))
   voice_label(i)
+ jev_button = button("Jev + Gemma hybrid   /   "+("ON" if jev_enabled else "OFF"),24,650,470,toggle_jev)
+ jev_button.size.y = 42
+ clear_mem_button = button("Clear memories",510,650,202,clear_memories)
+ clear_mem_button.size.y = 42
  panel.add_child(chooser)
  chooser.size = panel.size
  chooser.hide()
@@ -398,6 +419,15 @@ func filter_models(query: String):
    var idx := results.add_item(row.name+"     "+row.rates)
    results.set_item_metadata(idx,row.id)
    results.set_item_tooltip(idx,row.id)
+
+func toggle_jev():
+ jev_enabled = not jev_enabled
+ refresh()
+ persist()
+
+func clear_memories():
+ preload("res://jev_agent.gd").new().clear_memory()
+ status.text = "Resident memories cleared."
 
 func pick_model(index: int):
  if index<0:

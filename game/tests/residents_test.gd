@@ -28,6 +28,14 @@ func run():
  tap(KEY_Y)
  await ticks(2)
  check(r.talking==1,"Meet biologist")
+ r.actors[2].position = Vector3(-5,.35,-1)
+ if r.animal:
+  r.animal.alarm = 0.0
+  r.animal.quiet = 0.0
+  r.animal.attention = 0.0
+  r.animal.state = "forage"
+  r.animal.speeds = [0.0,0.0]
+  r.animal.previous = []
  await start_at(lab.DOCK*Vector3(-3,0,-1),PI)
  check(r.talking==-1 and r.nearby==2,"Walk away to skitter")
  var x: float = r.actors[2].position.x

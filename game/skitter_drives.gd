@@ -29,8 +29,8 @@ func choose(r,dt: float,visitor: Vector3) -> Vector3:
  if attention<=0:
   attention = .10
   var sees_visitor: bool = visitor.distance_to(pet)<5 and r.visible_to_player(pet)
-  var sees_guide: bool = r.encounter.sees(2,0,5.5)
-  var sees_scientist: bool = r.encounter.sees(2,1,10)
+  var sees_guide: bool = r.can_see(2,0,5.5)
+  var sees_scientist: bool = r.can_see(2,1,10)
   if (sees_visitor and r.game.pilot.velocity.length()>1.4+familiar) or (sees_guide and speeds[0]>1.05) or (sees_scientist and speeds[1]>1.3):
    alarm = 2.0
    quiet = 0

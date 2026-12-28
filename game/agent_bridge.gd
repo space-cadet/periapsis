@@ -2,6 +2,7 @@ extends RefCounted
 
 static var endpoint := ""
 var socket := WebSocketPeer.new()
+var greeted := false
 var r
 var serial := 0
 var pending := {}
@@ -64,10 +65,14 @@ func ask(text: String, sample = null):
     plan += " "+r.pip.MODES[r.pip.target]
  elif studying:
   plan = "studying skitter"
- pending = {"kind":"turn","actor":"pip" if r.talking==0 else "anya","id":serial,
+ var actor_id := "pip" if r.talking==0 else "anya"
+ pending = {"kind":"turn","actor":actor_id,"id":serial,
   "gravity":r.pip.MODES[r.game.gravity_index],"plan":plan,"text":text.left(500),"tick":r.clock}
  if sample!=null:
   pending.sample = sample
+ else:
+  pending.neighborhood = r.directory.neighborhood(r,actor_id)
+  pending.live_state = r.directory.describe_live_state(r,actor_id)
  deadline = Time.get_ticks_msec()+39000
  send(pending)
  r.caption.text = "Thinking…"
@@ -101,6 +106,23 @@ func receive(reply):
   r.conversation = false
   r.say("I'll watch its movement for a second.")
   return
+ if r.talking==1 and reply.get("tool")=="lead_to" and args is Dictionary and args.get("target") is String:
+  var allowed_a: Array = r.directory.neighborhood_ids(r,"anya")
+  var dest_a: String = str(args["target"])
+  if dest_a in allowed_a:
+   var wg := -1
+   if args.has("when_gravity"):
+    wg = r.pip.MODES.find(str(args["when_gravity"]))
+    if wg<0:
+     r.say("I can't do that here.")
+     return
+   remember("anya",{"perception":turn,"accepted":args})
+   r.assign_anya_guide(dest_a,wg)
+   return
+ if r.talking==1 and reply.get("tool")=="cancel_guide" and args=={}:
+  remember("anya",{"perception":turn,"accepted":"cancel_guide"})
+  r.cancel_anya_guide()
+  return
  if r.talking==0 and reply.get("tool")=="assign_pip":
   if args=={"task":"cancel"}:
    remember("pip",{"perception":turn,"accepted":"cancel"})
@@ -111,7 +133,7 @@ func receive(reply):
     r.say("Cancelled.")
    return
   var call := {"function":{"name":"assign_pip","arguments":JSON.stringify(args)}}
-  if r.pip.accept([call],r.game.gravity_index):
+  if r.pip.accept([call],r.game.gravity_index,r.directory.neighborhood_ids(r,"pip")):
    remember("pip",{"perception":turn,"accepted":args})
    r.start_assignment()
    return
@@ -119,6 +141,11 @@ func receive(reply):
 
 func update(dt: float):
  socket.poll()
+ if not online():
+  greeted = false
+ elif not greeted:
+  greeted = true
+  send({"kind":"hello"})
  if pending and pending.gravity!=r.pip.MODES[r.game.gravity_index]:
   interrupt()
   r.offer(r.options)

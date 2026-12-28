@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAY4V5B9EQ3B5S9V3T75WDNJ","kind":"state.set","occurred_at":"2026-12-28T10:58:50.855Z","actor":"deepak","entity":{"type":"task","id":"T26h"},"expected_version":0,"data":{"field":"title","value":"Finite perception boundaries and spatial neighborhood scoping"}}

@@ -32,6 +32,7 @@ var hud := Label.new()
 var notice := Label.new()
 var cross := Label.new()
 var cargo: Array[RigidBody3D] = []
+var props: Array[RigidBody3D] = []
 var held: RigidBody3D
 var space_used_for_throw := false
 var gravity_index := 0
@@ -224,11 +225,28 @@ func info(msg: String):
  timer = 4
 
 func set_gravity(index: int):
+ var prev := gravity_index
  gravity_index = posmod(index,4)
- for body in cargo:
-  body.gravity_scale = G[gravity_index]/float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+ var scale_g: float = float(G[gravity_index])/float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+ var all_bodies: Array[RigidBody3D] = []
+ all_bodies.append_array(cargo)
+ all_bodies.append_array(props)
+ for i in all_bodies.size():
+  var body: RigidBody3D = all_bodies[i]
+  body.gravity_scale = scale_g
   body.sleeping = false
- info(WORLDS[gravity_index]+"    %.2f m/s²"%G[gravity_index])
+  body.linear_damp = 0.08 if gravity_index==3 else 0.0
+  body.angular_damp = 0.08 if gravity_index==3 else 0.0
+  if prev!=3 and gravity_index==3 and body!=held:
+   var ang := float(i)*2.09+0.3
+   body.linear_velocity += Vector3(cos(ang)*0.08,0.16+0.03*float(i%6),sin(ang)*0.08)
+   body.angular_velocity += Vector3(sin(ang)*0.25,cos(ang*1.3)*0.18,cos(ang)*0.25)
+ if prev!=3 and gravity_index==3 and not boots and pilot.is_on_floor():
+  pilot.velocity.y = maxf(pilot.velocity.y,0.42)
+ if gravity_index==3 and boots:
+  info("ZERO G    0.00 m/s²    Mag-boots ON ("+("Tap BOOTS or JUMP to float)" if touch_mode else "B or Space to float)"))
+ else:
+  info(WORLDS[gravity_index]+"    %.2f m/s²"%G[gravity_index])
 
 func ray(offset: Vector3, mask := 1) -> Dictionary:
  var q := PhysicsRayQueryParameters3D.create(head.global_position,head.global_position+head.global_basis*offset,mask,[pilot.get_rid()])
@@ -238,7 +256,7 @@ func grab():
  if held:
   held = null
   return
- var hit := ray(Vector3.FORWARD*4.5)
+ var hit := ray(Vector3.FORWARD*4.5,5)
  if hit.get("collider") is RigidBody3D:
   held = hit.collider
   info("Cargo   %.0f kg   /   Throw or drop"%held.mass)
@@ -262,7 +280,7 @@ func fire():
   held = null
   cooldown = 0.4
   return
- var hit := ray(Vector3.FORWARD*50,3)
+ var hit := ray(Vector3.FORWARD*50,7)
  if slot==2:
   if hit:
    var target: Node = hit.collider
@@ -290,7 +308,14 @@ func _unhandled_input(event):
    KEY_SPACE:
     # Reserve the whole keypress even after fire() clears held.
     space_used_for_throw = held != null
-    jump_buffer = .105 if not held and gravity_index!=3 else 0.0
+    if not held and gravity_index==3 and boots:
+     boots = false
+     pilot.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+     pilot.velocity.y = maxf(pilot.velocity.y,1.35)
+     jump_buffer = 0.0
+     info("Mag-boots released — floating free")
+    else:
+     jump_buffer = .105 if not held and gravity_index!=3 else 0.0
     if space_used_for_throw:
      fire()
    KEY_ESCAPE: Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

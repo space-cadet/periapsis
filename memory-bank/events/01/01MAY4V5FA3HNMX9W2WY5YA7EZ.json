@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAY4V5FA3HNMX9W2WY5YA7EZ","kind":"state.set","occurred_at":"2026-12-28T10:58:50.985Z","actor":"deepak","entity":{"type":"task","id":"T26i"},"expected_version":0,"data":{"field":"title","value":"System-One decision routing and live world-model grounding"}}

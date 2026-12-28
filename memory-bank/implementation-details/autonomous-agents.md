@@ -2,7 +2,7 @@
 
 ## Optional Mac runtime
 
-Run `npm start` inside `agents` for an agent-enabled atrium. See [setup and tests](../techContext.md#mac-agent-experiments). The normal launchers and Android use the standalone behaviour below. This experiment has two personal histories and one foreground conversation. F6 starts a bounded social encounter when the residents are idle.
+Run `npm start` inside `agents` for an agent-enabled atrium. See [setup and tests](../techContext.md#mac-agent-experiments) and [model benchmarks](model-benchmarks.md). The normal launchers and Android use the hybrid standalone runtime below. This Mac experiment adds two personal histories and one foreground conversation. F6 starts a bounded social encounter when the residents are idle.
 
 ### T26f field encounter
 
@@ -29,7 +29,7 @@ Across the 28 December local experiment log, 138 start/end entries represent 69 
 
 1. `agents/server.ts` binds a random loopback port and starts Godot with a random WebSocket path. Browser origins are refused. WebSockets let the game send interruptions and outcomes between requests without blocking the physics loop or making the game accept incoming connections. The cost is polling the socket during physics, handling dropped connections and managing the child process. A local HTTP endpoint would suffice for isolated questions. This connection is for the same Mac only.
 2. `game/agent_bridge.gd` sends a numbered turn with the speaker, current gravity mode, personal plan, simulation seconds and either visitor text or a measurement. Each actor has a separate controller on the host. The next turn for that actor can abort the previous inference. Each reply proposes one action or dialogue. Game checks cover outstanding ID, current speaker, reach, visibility, gravity, capability and argument shape. IDs are consumed before execution and scoped to a connection. On a failed request the player can ask again. A restart needs a fresh connection and clears physical plans.
-3. `agents/runtime.ts` sends the current turn and up to 16 personal records to OpenRouter. The actor's identity and permitted actions are fixed. The newest world state overrides historical plans. Each save and actor has a private, plaintext JSONL file. Measurements, reported text, accepted intentions, triggers and outcomes are distinguishable. Only Godot writes memories through the bridge. A journal is read afresh on each request. For longer games use indexed retrieval, address partial writes and add explicit user controls for deletion. There is no inferred relationship model, durable belief revision or recovery of in-flight actions yet.
+3. `agents/runtime.ts` defaults to `~deepseek/deepseek-flash-latest` with `ASTERION_REASONING=none`, `max_tokens=1024`, HTTP 400 compatibility fallback for `reasoning`/`temperature`, and one bounded retry on recoverable errors (`length`, empty, bad tool/JSON, markup). When `ASTERION_JEV=1`, `jevDecide()` calls `~typesafe/jev-latest` (`POST /api/v1/decisions`) first to triage `needs_action`, dynamic neighborhood `target`, `gravity`, `remember`, `unsupported_action`, and `reply_complexity` — short-circuiting direct actions, routing simple banter to `google/gemma-4-26b-a4b-it` (tools disabled), and forcing unsupported physical requests (e.g. "Move in circles", "Do a backflip") to `~deepseek/deepseek-flash-latest` without tools or durable memory writes. `agents/server.ts` tracks per-actor monotonic turn IDs with a `hello` handshake. Each turn places an authoritative `CURRENT LIVE STATE` block (gravity, physical mode/height/speed, task, visitor state, capability boundaries, and a rule not to echo raw status lines) after personal history (up to 12 durable + 16 recent records). Only Godot writes memories through the bridge.
 4. Pip can pause a moving escort for Ask or Speak within reach. The waypoint remains intact. A conditional revision replaces the previous intention. Its physical trigger costs no inference. A question alone leaves an interrupted escort paused until instructed to resume or dismissed. Anya can begin a two-condition study. Her eye ray must remain unobstructed within 10 m for a continuous second at one setting. She measures net displacement, asks for help and receives the second sample after a gravity change. Leaving ends the study. The model selects the study and interprets its results. The sampling protocol is authored. Anya cannot move the visitor or set gravity.
 
 ### What we reused
@@ -53,19 +53,24 @@ Mac, Godot 4.8 headless, real time. The selected alias `~deepseek/deepseek-flash
 - Final run `28219187` had nine requests, 5,140 input and 922 output tokens, USD 0.00050818, median 1.400 s and maximum 2.195 s. During inference 1,916 process frames had a 95th percentile interval of 11.164 ms and maximum of 22.135 ms. These are headless loop intervals, excluding device rendering and speech. Restart `9613d459` used one more call. All development runs together had 35 completed calls, 22,717 input and 3,470 output tokens, USD 0.00244815, median 1.237 s and 95th percentile 2.195 s. HTTP success counts include the malformed interpretation.
 - TypeScript checks, scripted bridge, Pip validation, all three standalone scenarios, residents, touch, offline chat and synthetic voice passed. No APK build, microphone or visual acceptance in this experiment.
 
-## Standalone game
+## Standalone game (`0.7.9`–`0.7.11`)
 
-Pip can accept one assignment from the selected OpenRouter model. Both typed questions and final speech transcripts reach `game/station_chat.gd`. The request includes the current gravity mode and one tool, `assign_pip`. Ordinary text supplies dialogue only. The three exact gallery commands also work locally through [authored interactions](interactions.md).
+Both Android and Mac standalone run the same two-stage hybrid through `game/jev_agent.gd` and `game/station_chat.gd` (with offline authored fallback when cloud AI is off or unavailable). When `jev_enabled` is on under OpenRouter, Jev (`~typesafe/jev-latest`) evaluates each typed or spoken turn first:
 
-`game/pip_agent.gd` accepts a single call with a known task and exact argument shape. `game/residents.gd` stops listening while the assignment is pending and checks gravity during physics updates. An assignment is consumed once. No additional model request is needed to wait, start moving or reach the gallery.
+- **Direct actions** execute immediately without a second LLM call: `assign_pip` (including `target` and `cancel`) for Pip; `observe`, `lead_to` (with optional `when_gravity`), and `cancel_guide` for Anya.
+- **Simple non-tool banter** routes to `google/gemma-4-26b-a4b-it` (`reasoning: none`).
+- **Complex replies, science, or `unsupported_action` requests** route to `~deepseek/deepseek-flash-latest` (`reasoning: none`, HTTP 400 fallback). Anya can also run a standalone two-gravity skitter study reporting both samples numerically.
+- **Grounding:** `game/station_directory.gd` supplies `describe_live_state()` and `describe_neighborhood()` in the **final user message after memory** for both Pip and Anya, so replies reflect actual live gravity (`Earth`/`Mars`/`Moon`/`Zero G`), physical state (`grounded`/`floating`/`falling`/`recovering`), and capability limits.
+- **Memory & ambient probes:** Isolated per-actor memory persists in `user://resident-memory-v1.json` (12 durable + 8 recent per actor, wipeable via `Clear memories`). Ambient Jev salience probes (`probe_ambient()`) can trigger brief Gemma comments on feeding, dry Window Garden status, or gravity changes (capped per session with cooldowns).
 
-| Task | Trigger | Effect |
+| Actor / Tool | Parameters | Effect |
 | --- | --- | --- |
-| `guide_now` | Acceptance | Begin the existing escort route |
-| `announce_change` | First mode different from the initial mode | Speak the new mode and acceleration |
-| `guide_when` | Current mode matches `earth`, `mars`, `moon` or `zero` | Begin the escort, immediately if already matched |
+| Pip `assign_pip` | `task`: `guide_now`, `guide_when`, `announce_change`, `cancel`; optional `target`, `gravity` | Escort to any neighborhood target via Dijkstra route, wait for gravity, announce next change, or cancel |
+| Anya `observe` | `{}` | Begin standalone two-condition skitter movement study |
+| Anya `lead_to` | `target`; optional `when_gravity` | Walk visitor to any neighborhood target (immediately or on gravity match) |
+| Anya `cancel_guide` | `{}` | Cancel Anya's active escort or pending guide task |
 
-Leaving clears a pending task. A reply arriving under a different gravity mode prompts a fresh request. Once underway, escort movement has its own waiting, dismissal and return rules. Anya still uses single-turn dialogue. Neither character remembers earlier conversations. See [voice](voice-conversations.md) and [test instructions](../techContext.md).
+Leaving clears a pending task. A reply arriving under a different gravity mode prompts a fresh request. `agents/test_grounding.mjs` verified 7/7 live OpenRouter grounding and routing checks (including honest refusals on "Move in circles." and "Do a backflip!", Earth/Mars/Zero-G state queries, and dynamic Pip→Anya / Anya→Dew routing). See [voice](voice-conversations.md) and [test instructions](../techContext.md).
 
 ## Open design questions
 

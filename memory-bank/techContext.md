@@ -4,7 +4,7 @@ Target CPH2661, Snapdragon 7+ Gen 3, Adreno 732, 12 GB physical RAM, 2772 × 124
 
 Selected Godot 4.8 standard Apple Silicon edition, GDScript and Mobile renderer. Official arm64 ZIP verified against release SHA-256 and macOS code signature. Editor installed at ~/Applications/Godot.app (139 MiB). See README for both Mac launchers.
 
-Run `./build-android.sh` to stage a native arm64 Godot debug APK at `Builds/Asterion.apk` (org.periapsis.asterion). The build uses the signed Mac app bundle in self-contained mode, the matching verified 4.8 Android templates, JDK 21, Android SDK platform 36, Build Tools 36.1.0, command-line tools latest and the local Android debug key. It checks signatures, identity, arm64 library and the four model files. The staged project starts atrium.tscn and includes the Blender GLB files as raw .bytes for GLTFDocument. Use the script to reproduce this layout.
+Run `./build-android.sh` to stage a native arm64 Godot debug APK at `Builds/Asterion.apk` (org.periapsis.asterion). The build uses the signed Mac app bundle in self-contained mode, the matching verified 4.8 Android templates, JDK 21, Android SDK platform 36, Build Tools 36.1.0, command-line tools latest and the local Android debug key. It checks signatures, identity, arm64 library and the nine model files (4 hold + 5 art GLBs including `anya.bytes`). The staged project starts atrium.tscn and includes the Blender GLB files as raw .bytes for GLTFDocument. Use the script to reproduce this layout.
 
 Measure frame times on the phone at launch and after 30 minutes. Aim for 60 fps at around 1800 × 806 internal resolution. Compare a 30 fps quality mode. Record frame time spikes, memory, temperature and battery drain. These are targets awaiting device tests.
 
@@ -68,7 +68,7 @@ npm run metrics
 npm start
 ```
 
-Only the host reads OPENROUTER_API_KEY from the repository's ignored .env.local. The default alias is `~deepseek/deepseek-flash-latest`. ASTERION_MODEL overrides it for the host independently of the game's settings. Each process allows 40 requests of up to 512 completion tokens each. The host timeout is 35 s. Aborted calls can still incur charges. See [architecture and results](implementation-details/autonomous-agents.md).
+Only the host reads OPENROUTER_API_KEY from the repository's ignored .env.local. Defaults are `~deepseek/deepseek-flash-latest` (`ASTERION_REASONING=none`, `max_tokens=1024`), `google/gemma-4-26b-a4b-it` (`ASTERION_FAST_MODEL`) and `~typesafe/jev-latest` (`ASTERION_JEV=1`). Each process allows 40 requests with a 35 s timeout. Aborted calls can still incur charges. See [architecture and results](implementation-details/autonomous-agents.md) and [model benchmarks](implementation-details/model-benchmarks.md).
 
 The ignored `agents/data/calls.jsonl` records request starts and finishes with IDs, provider usage, status and duration. It omits prompts and credentials. Personal files in the same directory contain actual conversation text and measurements. OpenRouter receives recent history from the speaking actor. Set ASTERION_SAVE to select a play history (default `default`). To forget a history, stop the host and remove the corresponding SAVE-pip.jsonl and SAVE-anya.jsonl. Keep the call log for accounting. Test histories have separate names. Never copy this directory into game exports.
 
@@ -81,3 +81,11 @@ Version code 10 installed over code 9 on CPH2661 via adb install -r. Android rep
 0.7.7 introduced articulated Pip and stair assistance. The separate watering build `Builds/Asterion-0.7.8.apk` (code 12) installed over 0.7.7 on CPH2661 and entered the Godot main loop. The earlier APK was retained. Launch confirms startup only. Frame pacing with three skitters needs device playtesting.
 
 The Android garden runs locally. For the separate Mac experiment run `FIELDWORK=1 npm test` in `agents/` with scripted replies. In Mac play mode F7 toggles [fieldwork](implementation-details/autonomous-agents.md#self-initiated-fieldwork).
+
+## Asterion 0.7.9–0.7.11
+
+- **0.7.9 (code 13):** Added hybrid `~typesafe/jev-latest` + `~deepseek/deepseek-flash-latest` (`reasoning: none`) + `google/gemma-4-26b-a4b-it` routing, persistent isolated memory (`user://resident-memory-v1.json`), `jev_enabled` toggle, `Clear memories`, and standalone Anya two-gravity studies.
+- **0.7.10 (code 14):** Added `game/station_directory.gd` neighborhood awareness (`neighborhood_radius = INF`), dynamic multi-floor guiding (`X` leads to `Y` for Pip & Anya), and initial kinematic gravity speed scaling.
+- **0.7.11 (code 15):** Replaced Anya's box model with the 20-joint Blender rig (`tools/anya.py` → `art/anya/anya.glb` → `assets/anya.bytes`, `game/anya_body.gd`), replaced cosmetic gravity tweaks with natural `game/resident_physics.gd` float/tumble/fall/self-right/resume physics across residents, skitters (with standalone `skitter_drives.gd`), 5 Atrium layer-4 props, and bootless Atrium arrival (`boots = false`), plus `CURRENT LIVE STATE` after memory and Jev `unsupported_action` refusal gating.
+- Installed signed 29 MB `Builds/Asterion-0.7.11.apk` (code `15`, v2/v3 verified, 9 model `.bytes`) onto CPH2661 (`PID=354`, Vulkan 1.3.128 / Adreno 732, clean `logcat`).
+- New verification scripts: `game/tests/anya_body_test.gd`, `game/tests/gravity_physics_test.gd`, `game/tests/jev_agent_test.gd`, `game/tests/neighborhood_gravity_test.gd`, and `agents/test_grounding.mjs` (7/7 live OpenRouter grounding checks). All 24 deterministic suites and live `agents_test.gd` passed (`0` failures). OpenRouter key usage: **\$0.065643** (**\$1.934357** remaining of \$2.00).

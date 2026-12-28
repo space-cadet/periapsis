@@ -21,11 +21,15 @@ const server = new WebSocketServer({
 });
 server.on("connection", (socket) => {
   const active = new Map<Actor, AbortController>();
-  let latest = 0;
+  const latest = new Map<Actor, number>();
   socket.on("close", () => active.forEach((controller) => controller.abort()));
   socket.on("message", async (raw) => {
     try {
       const msg = JSON.parse(raw.toString());
+      if (msg.kind === "hello") {
+        latest.clear();
+        return;
+      }
       if (msg.kind === "interrupt") {
         active.get(msg.actor)?.abort();
         return;
@@ -38,10 +42,10 @@ server.on("connection", (socket) => {
       if (
         msg.kind !== "turn" ||
         !Number.isSafeInteger(msg.id) ||
-        msg.id <= latest
+        msg.id <= (latest.get(msg.actor) ?? 0)
       )
         return;
-      latest = msg.id;
+      latest.set(msg.actor, msg.id);
       active.get(msg.actor)?.abort();
       const controller = new AbortController();
       active.set(msg.actor, controller);

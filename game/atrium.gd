@@ -27,6 +27,47 @@ func bay():
  camera.environment = null
  toggle_residents()
 
+func add_prop(at: Vector3, size: Vector3, tint: Color, kg: float, is_cylinder := false, glow_strip := false) -> RigidBody3D:
+ var body := RigidBody3D.new()
+ body.mass = kg
+ body.collision_layer = 4
+ body.collision_mask = 5
+ body.continuous_cd = true
+ body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+ body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+ add_child(body)
+ body.position = at
+ var col := CollisionShape3D.new()
+ var mesh := MeshInstance3D.new()
+ if is_cylinder:
+  var cyl := CylinderShape3D.new()
+  cyl.radius = size.x*0.5
+  cyl.height = size.y
+  col.shape = cyl
+  var cmesh := CylinderMesh.new()
+  cmesh.top_radius = size.x*0.5
+  cmesh.bottom_radius = size.x*0.5
+  cmesh.height = size.y
+  mesh.mesh = cmesh
+ else:
+  var box := BoxShape3D.new()
+  box.size = size
+  col.shape = box
+  var bmesh := BoxMesh.new()
+  bmesh.size = size
+  mesh.mesh = bmesh
+ var mat := StandardMaterial3D.new()
+ mat.albedo_color = tint
+ mat.metallic = 0.28
+ mat.roughness = 0.48
+ mesh.material_override = mat
+ body.add_child(col)
+ body.add_child(mesh)
+ if glow_strip:
+  part(body,Vector3(0,size.y*0.28 if is_cylinder else size.y*0.52,0.0 if is_cylinder else 0.0),Vector3(size.x*0.72,0.035,size.z*0.72),ICE,true)
+ props.append(body)
+ return body
+
 func build_plaza():
  var sun := DirectionalLight3D.new()
  sun.rotation_degrees = Vector3(-38,-32,0)
@@ -119,8 +160,16 @@ func build_plaza():
  for i in 9:
   var leaf = part(self,Vector3(-11+i*.5,1.48,-3),Vector3(.45,1.6+i%3*.42,.65),Color("459978"))
   leaf.rotation.z = sin(i*2.7)*.55
+ # Loose interactive station props (layer 4 so they collide with world/props without blocking LOS rays).
+ add_prop(Vector3(-5.8,1.36,7.0),Vector3(0.24,0.40,0.24),PEARL,2.0,true,true)
+ add_prop(Vector3(-8.0,1.21,6.8),Vector3(0.42,0.05,0.28),DARK,1.2,false,true)
+ add_prop(Vector3(-9.7,0.24,6.4),Vector3(0.56,0.48,0.46),COPPER,5.5,false,false)
+ add_prop(Vector3(-7.6,0.68,-1.15),Vector3(0.26,0.40,0.26),BLUE,2.5,true,true)
+ add_prop(Vector3(-12.2,0.25,5.2),Vector3(0.62,0.50,0.52),BLUE,6.0,false,true)
 
 func _ready():
+ if scene_file_path=="res://atrium.tscn":
+  boots = false
  super()
  if scene_file_path=="res://atrium.tscn":
   arrive(true)

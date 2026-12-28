@@ -6,7 +6,7 @@ The cargo hold felt cramped. Open a short entrance onto a sunlit plaza where the
 
 The 40 × 30 m plaza has a 15 m ceiling, planet window, reception, planted seating and a 20-step stair to a 4 m gallery. The DOCK transform reverses local X and Z and offsets Z by 29 m. The plaza entrance meets the rear bay wall at world Z = 14 m. Transform local resident positions to world space for sight checks. Use the same coordinates in traversal tests.
 
-Both entry scenes build both rooms. Walk through the doorway or use M or MORE for a shortcut. Residents appear by default. N or the plaza menu toggles them for comparison. The [drill](drone-challenge.md) stays in the cargo bay.
+Both entry scenes build both rooms. Walk through the doorway or use M or MORE for a shortcut. Residents appear by default. N or the plaza menu toggles them for comparison. The [drill](drone-challenge.md) stays in the cargo bay. The atrium starts with magnetic boots off (`boots = false`) and places 5 interactive layer-4 `RigidBody3D` props (specimen canister and data slate on Arrivals desk, copper sample case, planter nutrient pod, and Window Garden supply crate) that lift, drift, tumble and fall with gravity changes.
 
 ## Window Garden
 

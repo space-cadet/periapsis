@@ -1,8 +1,8 @@
 # Character interactions
 
-The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H selects authored help, I handles voice, J opens a text question where available and U leaves. Pip accepts “lead the way”, “show me the gallery” and “take me to the gallery” through the same guidance action as H. Anya offers skitter advice. Moving out of reach cancels dialogue. Standalone actors retain no questions across turns. The [Mac agent experiment](autonomous-agents.md) adds personal histories and lets a nearby visitor use J or I to interrupt a moving escort.
+The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H selects authored help, I handles voice, J opens a text question where available and U leaves. Pip accepts “lead the way”, “show me the gallery” and “take me to the gallery” through the same guidance action as H. Anya offers skitter advice and can now start a standalone `observe` study, walk visitors to any neighborhood target (`lead_to`), or cancel an escort (`cancel_guide`). Moving out of reach cancels dialogue. Both Pip and Anya retain isolated per-actor memory in standalone mode (`user://resident-memory-v1.json`) and in the Mac host. Nearby visitors can use J or I to interrupt a moving escort for either Pip or Anya.
 
-Pip also accepts [OpenRouter assignments](autonomous-agents.md) through Speak or Ask. Stay in reach while waiting for a condition. Leave cancels it. Once guidance starts, follow Pip or use Dismiss. A gravity announcement restores the interaction choices.
+Pip also accepts [OpenRouter assignments](autonomous-agents.md) through Speak or Ask (`guide_now` with optional neighborhood `target`, `guide_when`, `announce_change`, `cancel`). Stay in reach while waiting for a condition. Leave cancels it. Once guidance starts, follow the guide or use Dismiss. A gravity announcement restores the interaction choices.
 
 ## Design goals
 

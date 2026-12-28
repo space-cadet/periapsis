@@ -22,6 +22,7 @@
 | T12c | Test gravity transitions, boots and recoil | in_progress | MEDIUM | 2026-12-26 16:53:19 GMT+5:30 | [Details](tasks/T12c.md) |
 | T12d | Rigid-body interaction and rotational dynamics | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T12d.md) |
 | T12e | Six-degree-of-freedom flight and magnetic adhesion | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T12e.md) |
+| T12f | Embodied character and creature gravity physics, impact recovery and self-righting | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T12f.md) |
 | T13 | Enemy intelligence and behaviour | in_progress | MEDIUM | 2026-12-26 16:39:37 GMT+5:30 | [Details](tasks/T13.md) |
 | T13a | Implement a persistent sentinel with sight and pump response | completed | MEDIUM | 2026-12-26 16:39:38 GMT+5:30 | [Details](tasks/T13a.md) |
 | T13b | Compare sound investigation, search and cover | pending | MEDIUM | 2026-12-26 16:39:38 GMT+5:30 | [Details](tasks/T13b.md) |
@@ -62,7 +63,7 @@
 | T21a | Bundle browser build and signed debug APK | completed | HIGH | 2026-12-26 16:39:59 GMT+5:30 | [Details](tasks/T21a.md) |
 | T21b | Exercise quiet and combat extractions automatically | completed | HIGH | 2026-12-26 16:39:59 GMT+5:30 | [Details](tasks/T21b.md) |
 | T21c | Verify offline device launch, controls and both routes | pending | HIGH | 2026-12-26 16:41:21 GMT+5:30 | [Details](tasks/T21c.md) |
-| T21d | Native Godot cargo lab | in_progress | HIGH | 2026-12-26 17:20:14 GMT+5:30 | [Details](tasks/T21d.md) |
+| T21d | Native Godot cargo lab | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T21d.md) |
 | T21e | Drone elimination challenge | completed | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T21e.md) |
 | T21f | Add startup splash screen | pending | HIGH | 2026-12-27 22:48:52 GMT+5:30 | [Details](tasks/T21f.md) |
 | T22 | Space station and atrium | in_progress | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T22.md) |
@@ -75,7 +76,7 @@
 | T23 | Inhabitants and autonomous behaviour | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23.md) |
 | T23a | Implement navigation, pathfinding and obstacle avoidance | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23a.md) |
 | T23b | Build an autonomous service robot | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23b.md) |
-| T23c | Model and animate human characters | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23c.md) |
+| T23c | Model and animate human characters | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T23c.md) |
 | T23d | Prototype alien locomotion and behaviour | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23d.md) |
 | T23e | Simulate daily routines, social groups and environmental responses | in_progress | HIGH | 2026-12-28 07:33:59 GMT+5:30 | [Details](tasks/T23e.md) |
 | T23f | Model perception, personality and emotion | pending | HIGH | 2026-12-27 15:25:53 GMT+5:30 | [Details](tasks/T23f.md) |
@@ -84,7 +85,7 @@
 | T24a | Offer context-sensitive actions | in_progress | HIGH | 2026-12-27 22:48:50 GMT+5:30 | [Details](tasks/T24a.md) |
 | T24b | Write branching dialogue and offline responses | in_progress | HIGH | 2026-12-27 22:48:50 GMT+5:30 | [Details](tasks/T24b.md) |
 | T24c | Animate gestures, gaze, expressions and body language | in_progress | HIGH | 2026-12-27 22:48:50 GMT+5:30 | [Details](tasks/T24c.md) |
-| T24d | Persist character identity, knowledge and memory | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T24d.md) |
+| T24d | Persist character identity, knowledge and memory | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T24d.md) |
 | T24e | Track trust, familiarity and relationships | pending | HIGH | 2026-12-27 15:25:55 GMT+5:30 | [Details](tasks/T24e.md) |
 | T24f | Support requests, assistance, trade and missions | in_progress | HIGH | 2026-12-27 22:48:50 GMT+5:30 | [Details](tasks/T24f.md) |
 | T24g | Explore creature interaction, feeding and companionship | in_progress | HIGH | 2026-12-27 22:48:50 GMT+5:30 | [Details](tasks/T24g.md) |
@@ -102,11 +103,13 @@
 | T26 | Autonomous embodied agents | in_progress | HIGH | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26.md) |
 | T26a | Agent framework research and architectural design | in_progress | - | 2026-12-28 04:35:31 GMT+5:30 | [Details](tasks/T26a.md) |
 | T26b | Reusable agent engine and game integration | in_progress | - | 2026-12-28 04:52:48 GMT+5:30 | [Details](tasks/T26b.md) |
-| T26c | Environmental awareness and physical interaction | in_progress | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26c.md) |
+| T26c | Environmental awareness and physical interaction | in_progress | - | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T26c.md) |
 | T26d | Character identity, personality and memory | in_progress | - | 2026-12-28 07:57:01 GMT+5:30 | [Details](tasks/T26d.md) |
 | T26e | Autonomous reasoning, planning and learning | in_progress | - | 2026-12-28 07:57:00 GMT+5:30 | [Details](tasks/T26e.md) |
 | T26f | Inter-agent communication and social behaviour | in_progress | - | 2026-12-28 04:59:43 GMT+5:30 | [Details](tasks/T26f.md) |
-| T26g | Automated testing and performance evaluation | in_progress | - | 2026-12-28 04:35:32 GMT+5:30 | [Details](tasks/T26g.md) |
+| T26g | Automated testing and performance evaluation | in_progress | - | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T26g.md) |
+| T26h | Finite perception boundaries and spatial neighborhood scoping | pending | HIGH | 2026-12-28 16:28:50 GMT+5:30 | [Details](tasks/T26h.md) |
+| T26i | System-One decision routing and live world-model grounding | in_progress | MEDIUM | 2026-12-28 16:28:50 GMT+5:30 | [Details](tasks/T26i.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |
 | T2b | Configure Godot Android export | completed | HIGH | 2026-12-27 12:35:48 GMT+5:30 | [Details](tasks/T2b.md) |
 | T2c | Build and deploy | completed | HIGH | 2026-12-27 12:38:15 GMT+5:30 | [Details](tasks/T2c.md) |

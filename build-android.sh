@@ -47,7 +47,7 @@ cp "$base/templates/android_debug.apk" "$stage/vault/android_debug.apk"
 sed 's@../Builds/native/templates/android_debug.apk@vault/android_debug.apk@g;s@../Builds/native/templates/@../templates/@g'  game/export_presets.cfg > "$stage/export_presets.cfg"
 # Preserve the original GLBs for the runtime loader, bypassing editor scene import.
 for file in game/*.glb; do cp "$file" "$stage/$(basename "$file" .glb).bytes"; done
-models=(pip skitter window_garden orbital_operative)
+models=(pip skitter window_garden orbital_operative anya)
 for asset in "${models[@]}"; do
  cp "art/$asset/$asset.glb" "$stage/$asset.bytes"
 done

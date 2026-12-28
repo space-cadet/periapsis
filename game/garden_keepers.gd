@@ -3,11 +3,13 @@ extends Node3D
 # Litres. Each bed holds one litre. Vapour from both beds returns to the
 # condenser, so one animal cannot draw water already carried by the other.
 const Body := preload("res://skitter_body.gd")
+const Phys := preload("res://resident_physics.gd")
 const CAPACITY := .52
 const DRY := .35
 const SOURCE := 4.65
 const WATER := Color("45dffb")
 const STEEL := Color("263d4b")
+const GRAV_SPEED := [1.0,0.92,0.85,0.62]
 var reservoir := 1.1
 var vapour := 0.0
 var keepers: Array[Keeper] = []
@@ -34,6 +36,7 @@ class Keeper:
  var bead: MeshInstance3D
  var animation_dt := 0.0
  var travel := 0.0
+ var phys := Phys.new()
 
 func _ready():
  game = get_parent().get_parent()
@@ -61,6 +64,17 @@ func add_keeper(label: String, lane: float, outlet: float, speed: float, moistur
  k.body.deck_height = .009
  k.actor.add_child(k.body)
  k.body.time = keepers.size()*1.7
+ k.phys.deck_offset = .35
+ k.phys.com_height = .18
+ k.phys.radius = .22
+ k.phys.rest_radius = .14
+ k.phys.lift_impulse = .78 if label=="Dew" else .72
+ k.phys.spin_scale = 1.05
+ k.phys.allow_upper_deck = false
+ k.phys.seed_id = 10 + keepers.size()
+ k.phys.bounds_min = Vector3(-3.8,0.0,.65)
+ k.phys.bounds_max = Vector3(-.15,3.6,4.95)
+ k.phys.init_pos(k.actor.position,clampi(game.gravity_index,0,3))
 
  # A dorsal cistern with two coloured retaining bands and a rising water line.
  var pack := k.body.abdomen
@@ -125,15 +139,44 @@ func refresh(k: Keeper):
  k.gauge.material_override.albedo_color = k.gauge.material_override.emission
 
 func step(k: Keeper,dt: float,visitor: Vector3):
+ var gmode: int = clampi(game.gravity_index,0,3)
  var evaporated := minf(k.moisture,k.loss*dt)
  k.moisture -= evaporated
  vapour += evaporated
  if k.task=="rest" and k.moisture<=DRY:
   k.task = "collect"
+ if k.phys.step(self,k.actor,dt,gmode,game.G,visitor,Vector3.ZERO):
+  k.bead.visible = false
+  k.blocked = false
+  k.body.phys_mode = k.phys.mode
+  k.body.phys_tilt = k.phys.tilt
+  k.body.phys_recover = k.phys.recover_progress()
+  k.body.animate(dt,0.0,false,false,k.phys.mode==Phys.Mode.FALLING,Vector3.ZERO,gmode)
+  refresh(k)
+  return
+ k.body.phys_mode = 0
+ k.body.phys_tilt = Quaternion.IDENTITY
+ k.body.phys_recover = 0.0
+ var old_x := k.actor.position.x
+ var old := k.actor.position.z
+ if absf(old_x-k.lane)>0.01:
+  var nx := move_toward(old_x,k.lane,k.speed*GRAV_SPEED[gmode]*dt)
+  k.actor.rotation.y = PI/2 if nx>old_x else -PI/2
+  k.actor.position.x = nx
+  k.blocked = false
+  k.bead.visible = false
+  k.animation_dt += dt
+  k.travel += absf(nx-old_x)
+  var d_lane := visitor.distance_to(k.actor.position)
+  if d_lane<9 or k.animation_dt>.09:
+   k.body.animate(k.animation_dt,k.travel,false,false,false,Vector3.ZERO,gmode)
+   k.travel = 0
+   k.animation_dt = 0
+   refresh(k)
+  return
  var collecting := k.task in ["collect","fill"]
  var destination := SOURCE-.32 if collecting else k.outlet+.38
- var old := k.actor.position.z
- var next := move_toward(old,destination,k.speed*dt)
+ var next := move_toward(old,destination,k.speed*GRAV_SPEED[gmode]*dt)
  k.blocked = false
  if old!=next:
   k.actor.rotation.y = PI if collecting else 0.0
@@ -165,12 +208,15 @@ func step(k: Keeper,dt: float,visitor: Vector3):
   var mouth := to_local(k.body.head.global_position)
   var port := Vector3(k.lane,.045,SOURCE) if collecting else Vector3(k.lane,.12,k.outlet+.07)
   var t := fposmod(clock*3.5,1.0)
-  k.bead.position = mouth.lerp(port,1-t if collecting else t)
+  var u := 1-t if collecting else t
+  var arc := Vector3(.03*sin(u*TAU),.045*sin(u*PI),0) if gmode==3 else Vector3.ZERO
+  k.bead.position = mouth.lerp(port,u)+arc
+  k.bead.scale = Vector3.ONE*(1.35 if gmode==3 else 1.0)
  k.animation_dt += dt
  k.travel += absf(old-k.actor.position.z)
  var distance := visitor.distance_to(k.actor.position)
  if distance<9 or k.animation_dt>.09:
-  k.body.animate(k.animation_dt,k.travel,transfer>0,k.task=="rest",k.blocked,visitor-k.actor.position if k.blocked else Vector3.ZERO)
+  k.body.animate(k.animation_dt,k.travel,transfer>0,k.task=="rest",k.blocked,visitor-k.actor.position if k.blocked else Vector3.ZERO,gmode)
   k.travel = 0
   k.animation_dt = 0
   refresh(k)

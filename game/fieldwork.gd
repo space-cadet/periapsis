@@ -209,11 +209,10 @@ func receive(reply: Dictionary):
   var second := "still" if first_motion=="moving" else "moving"
   var report := report_window(first_motion)+", then "+report_window(second)+"."
   # The spoken figures come directly from the range readings.
-  var includes_number := false
-  for character in line:
-   if character in "0123456789":
-    includes_number = true
-  line = report.substr(0,1).to_upper()+report.substr(1)+(" "+line if not includes_number else "")
+  var rx := RegEx.new()
+  rx.compile("(?i)\\d+\\.\\d+|\\b\\d+\\s*(?:m|cm|metres?|meters?)\\b")
+  var thought: String = line.strip_edges()
+  line = report.substr(0,1).to_upper()+report.substr(1)+(" "+thought if not thought.is_empty() and not rx.search(thought) else "")
  var listener := "anya" if speaker=="pip" else "pip"
  request = {}
  lines.append(line)

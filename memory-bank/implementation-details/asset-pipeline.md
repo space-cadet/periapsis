@@ -23,7 +23,7 @@ Keep one folder per new asset under `art/`. For example, `art/skitter/` contains
 
 For the skitter preserve the 32-node hierarchy from `tools/skitter.py`, including the leg pivots. Joining meshes as for cargo would destroy articulation. Godot imports dots as underscores in these node names. The model faces positive Z and the pads touch Y = 0. The source-tree loader reads the GLB relative to the Godot project root. A packaged build needs `res://skitter.bytes`. Android stages it directly from art and verifies its presence. Blender files and previews stay outside the APK. See [inhabitants](inhabitants.md) for motion and checks.
 
-`game/art_model.gd` loads Pip, the skitter, window garden and orbital operative from `art/<id>/<id>.glb` in a source checkout or `res://<id>.bytes` in a staged build. `tools/orbital_operative.py` writes the Blender file, export and renders to `art/orbital_operative/`. Keep those sources outside ignored Builds. The garden generator is `tools/window_garden.py`. The 0.7.6 package contained byte-identical copies of all three GLBs.
+`game/art_model.gd` loads Pip, the skitter, window garden, orbital operative and Anya from `art/<id>/<id>.glb` in a source checkout or `res://<id>.bytes` in a staged build. `tools/orbital_operative.py` writes the Blender file, export and renders to `art/orbital_operative/`. The garden generator is `tools/window_garden.py`, and `tools/anya.py` (using shared helpers in `tools/robot_parts.py`) writes the 20-joint field biologist model to `art/anya/anya.{blend,glb}` (240 KB GLB, underscore-named joints, soles at `z = 0`). The `0.7.11` package verified all 9 model entries including `assets/anya.bytes`.
 
 ## Runtime ownership
 
@@ -33,7 +33,7 @@ Changing a model alone will not move its collision shapes. Match origin, dimensi
 
 ## Packaging and checks
 
-Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies eight model entries and the arm64 library.
+Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies nine model entries (`hold`, `oxygen`, `locker`, `spar`, `pip`, `skitter`, `window_garden`, `orbital_operative`, `anya`) and the arm64 library.
 
 When geometry changes, inspect the generated model diff and run the hold and traversal tests. Check that the standing pilot stops beneath the bridge, the crouched pilot passes and the stairs still join the landing. Test roll and rotation against the collision shapes. A valid APK alone cannot establish those interactions.
 

@@ -2,18 +2,29 @@ extends Node3D
 
 const Bridge = preload("res://agent_bridge.gd")
 const Settings = preload("res://api_settings.gd")
+const Phys = preload("res://resident_physics.gd")
 
 # Reversible track route. Lift before reaching the first riser and land
 # beyond the top edge. The actor itself moves so perception follows Pip.
 const PATH := [Vector3(1,1.35,6),Vector3(6,1.35,5.5),Vector3(11,1.35,5.5),
  Vector3(11,2,4.7),Vector3(11,2,4),Vector3(11,6,-6),
  Vector3(11,6,-6.7),Vector3(11,5.35,-7.5),Vector3(11,5.35,-10)]
+const ANYA_HOME := Vector3(-7,0,5.5)
+const SKITTER_APPROACH := [0.65,0.78,0.90,0.36]
+const SKITTER_RETREAT := [1.80,1.95,2.10,0.70]
+const ANYA_PATROL_SPEED := [0.80,0.74,0.66,0.48]
+const ANYA_GUIDE_SPEED := [1.85,1.70,1.55,1.15]
+const PIP_GUIDE_SPEED := [2.45,2.35,2.15,1.85]
+const PIP_PATROL_SPEED := [0.85,0.80,0.72,0.60]
 const NAMES := ["Pip · Station guide","Anya · Field biologist","Skitter · Juvenile"]
 var game
 var actors: Array[Node3D] = []
-var limbs: Array[Node3D] = []
 var skitter_body := preload("res://skitter_body.gd").new()
 var pip_body := preload("res://pip_body.gd").new()
+var anya_body := preload("res://anya_body.gd").new()
+var phys: Array = []
+var anya_speed := 0.0
+var anya_prev_pos := Vector3.ZERO
 var clock := 0.0
 var waypoint := 0
 var guiding := false
@@ -40,6 +51,32 @@ var encounter
 var field
 var animal
 var pip := preload("res://pip_agent.gd").new()
+var directory := preload("res://station_directory.gd").new()
+var pip_route: Array[Vector3] = []
+var pip_target_id := "gallery"
+var anya_task := ""
+var anya_wait_gravity := -1
+var anya_target_id := ""
+var anya_guiding := false
+var anya_returning := false
+var anya_waiting := false
+var anya_escort_paused := false
+var anya_route: Array[Vector3] = []
+var anya_wp := 0
+var anya_stop_time := 0.0
+var last_gravity := 0
+var escort_paused := false
+var standalone_studying := false
+var study_samples := 0
+var study_prev_mode := -1
+var study_cond := -1
+var study_elapsed := -1.0
+var study_origin := Vector3.ZERO
+var ambient_cooldown := 12.0
+var fed_noticed := false
+var garden_noticed := false
+var ambient_caption := ""
+var ambient_caption_until := 0.0
 
 func actor(at: Vector3) -> Node3D:
  var body := Node3D.new()
@@ -63,15 +100,47 @@ func _ready():
  var bot := actor(PATH[0])
  bot.add_child(pip_body)
  var bio := actor(Vector3(-7,0,5.5))
- game.part(bio,Vector3(0,1.13,0),Vector3(.43,.67,.29),game.PEARL)
- game.part(bio,Vector3(0,1.62,0),Vector3(.27,.31,.25),Color("ad6746"))
- game.part(bio,Vector3(0,1.77,.02),Vector3(.31,.13,.31),game.DARK)
- game.part(bio,Vector3(.1,1.3,-.16),Vector3(.11,.08,.02),game.BLUE)
+ bio.add_child(anya_body)
+ anya_prev_pos = bio.position
  var pet := actor(Vector3(-5,.35,-1))
  pet.add_child(skitter_body)
- for side in [-1,1]:
-  limbs.append(joint(bio,Vector3(.12*side,.81,0),Vector3(.18,.8,.23),game.BLUE))
-  limbs.append(joint(bio,Vector3(.3*side,1.39,0),Vector3(.14,.6,.16),game.PEARL))
+ var p_pip := Phys.new()
+ p_pip.deck_offset = 1.35
+ p_pip.com_height = 0.68
+ p_pip.radius = 0.42
+ p_pip.rest_radius = 0.34
+ p_pip.lift_impulse = 0.42
+ p_pip.spin_scale = 0.40
+ p_pip.allow_upper_deck = true
+ p_pip.seed_id = 1
+ p_pip.bounds_min = Vector3(-15.5,0.0,-13.0)
+ p_pip.bounds_max = Vector3(17.5,12.0,11.2)
+ p_pip.init_pos(bot.position,clampi(game.gravity_index,0,3))
+ var p_anya := Phys.new()
+ p_anya.deck_offset = 0.0
+ p_anya.com_height = 0.92
+ p_anya.radius = 0.36
+ p_anya.rest_radius = 0.30
+ p_anya.lift_impulse = 0.56
+ p_anya.spin_scale = 0.55
+ p_anya.allow_upper_deck = true
+ p_anya.seed_id = 2
+ p_anya.bounds_min = Vector3(-15.5,0.0,-13.0)
+ p_anya.bounds_max = Vector3(17.5,12.0,11.2)
+ p_anya.init_pos(bio.position,clampi(game.gravity_index,0,3))
+ var p_skit := Phys.new()
+ p_skit.deck_offset = 0.35
+ p_skit.com_height = 0.18
+ p_skit.radius = 0.24
+ p_skit.rest_radius = 0.14
+ p_skit.lift_impulse = 0.85
+ p_skit.spin_scale = 1.05
+ p_skit.allow_upper_deck = false
+ p_skit.seed_id = 3
+ p_skit.bounds_min = Vector3(-14.5,0.0,-12.0)
+ p_skit.bounds_max = Vector3(7.0,10.5,10.0)
+ p_skit.init_pos(pet.position,clampi(game.gravity_index,0,3))
+ phys = [p_pip,p_anya,p_skit]
  var layer := CanvasLayer.new()
  add_child(layer)
  layer.add_child(caption)
@@ -89,6 +158,8 @@ func _ready():
   if OS.get_environment("ASTERION_LIFE")=="1":
    field = preload("res://fieldwork.gd").new(self,bridge)
    animal = preload("res://skitter_drives.gd").new()
+ else:
+  animal = preload("res://skitter_drives.gd").new()
 
 func offer(items: Array):
  if items==actions:
@@ -155,8 +226,28 @@ func cancel():
   if bridge.escort:
    returning = true
    guiding = false
-   waypoint = maxi(0,waypoint-1)
+   if not pip_route.is_empty():
+    pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
+    waypoint = 0
+   else:
+    waypoint = maxi(0,waypoint-1)
   bridge.leave()
+ elif escort_paused:
+  escort_paused = false
+  returning = true
+  guiding = false
+  if not pip_route.is_empty():
+   pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
+   waypoint = 0
+  else:
+   waypoint = maxi(0,waypoint-1)
+ if anya_escort_paused:
+  anya_escort_paused = false
+  anya_guiding = false
+  anya_route = directory.plan_route(actors[1].position,ANYA_HOME,1,"place")
+  anya_wp = 0
+  anya_returning = true
+ standalone_studying = false
  silence()
  talking = -1
  caption.text = ""
@@ -209,6 +300,100 @@ func heard(kind: String,text: String):
    if chat.request:
     caption.text = "You · "+text.left(110)+"  …"
 
+func start_standalone_study():
+ standalone_studying = true
+ study_samples = 0
+ study_prev_mode = -1
+ study_cond = -1
+ study_elapsed = -1.0
+ conversation = false
+ rearm_at = 0
+ mic.cancel()
+ audio.stop()
+ say("I'll watch the skitter's movement for a second.")
+ offer(options)
+
+func show_ambient(actor_idx: int, line: String):
+ ambient_caption = ["Pip","Anya"][actor_idx]+" · "+line
+ ambient_caption_until = clock+5.5
+ if to_local(game.head.global_position).distance_to(actors[actor_idx].position)<=10.0:
+  audio.speak(line,actor_idx)
+
+func start_guide(actor_idx: int, target_id: String):
+ var self_id := "pip" if actor_idx==0 else "anya"
+ var target := directory.find_target(self,self_id,target_id)
+ if target.is_empty():
+  say("I don't know where that is nearby.")
+  return
+ if field:
+  field.stop()
+  field.return_after_visit = false
+ if actor_idx==0:
+  escort_paused = false
+  pip.task = ""
+  pip_target_id = target_id
+  guiding = true
+  returning = false
+  stop_time = 0.0
+  if target_id=="gallery" and actors[0].position.distance_to(PATH[0])<1.5:
+   pip_route.clear()
+   waypoint = 1
+   say("Follow my blue light. I'll wait if you fall behind.")
+  else:
+   pip_route = directory.plan_route(actors[0].position,target["pos"],0,str(target["kind"]))
+   waypoint = 0
+   say("Follow my blue light to "+directory.target_name(self,target_id)+". I'll wait if you fall behind.")
+  if bridge:
+   bridge.escort = true
+  talking = -1
+  offer(["U  Dismiss"])
+ else:
+  anya_escort_paused = false
+  anya_task = ""
+  anya_target_id = target_id
+  anya_guiding = true
+  anya_returning = false
+  anya_stop_time = 0.0
+  standalone_studying = false
+  anya_route = directory.plan_route(actors[1].position,target["pos"],1,str(target["kind"]))
+  anya_wp = 0
+  say("Follow me to "+directory.target_name(self,target_id)+". I'll wait if you fall behind.")
+  talking = -1
+  offer(["U  Dismiss"])
+
+func assign_anya_guide(target_id: String, when_gravity: int = -1):
+ var target := directory.find_target(self,"anya",target_id)
+ if target.is_empty():
+  say("I don't know where that is nearby.")
+  return
+ if when_gravity<0 or when_gravity==game.gravity_index:
+  start_guide(1,target_id)
+  return
+ anya_task = "guide_when"
+ anya_wait_gravity = when_gravity
+ anya_target_id = target_id
+ conversation = false
+ rearm_at = 0
+ mic.cancel()
+ audio.stop()
+ say("I'll walk you to %s when gravity switches to %s." % [directory.target_name(self,target_id),game.WORLDS[when_gravity]])
+ offer(options if bridge else ["U  Leave"])
+
+func cancel_anya_guide():
+ anya_task = ""
+ anya_wait_gravity = -1
+ if anya_guiding or anya_escort_paused:
+  anya_escort_paused = false
+  anya_guiding = false
+  anya_route = directory.plan_route(actors[1].position,ANYA_HOME,1,"place")
+  anya_wp = 0
+  anya_returning = true
+  talking = -1
+  say("Okay, I'll head back to arrivals.")
+  offer([])
+ else:
+  say("Cancelled.")
+
 func start_assignment():
  # Stop the microphone while waiting. No network polling or new voice turns.
  conversation = false
@@ -216,10 +401,30 @@ func start_assignment():
  mic.cancel()
  audio.stop()
  offer(options if bridge else ["U  Leave"])
+ if pip.task=="cancel":
+  pip.task = ""
+  if guiding or escort_paused or (bridge and bridge.escort):
+   escort_paused = false
+   guiding = false
+   returning = true
+   if not pip_route.is_empty():
+    pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
+    waypoint = 0
+   else:
+    waypoint = maxi(0,waypoint-1)
+   if bridge:
+    bridge.escort = false
+   talking = -1
+   say("Escort cancelled.")
+   offer([])
+  else:
+   say("Cancelled.")
+  return
  if pip.task=="announce_change":
   say("I'll call out the next gravity change.")
  elif pip.task=="guide_when" and pip.target!=game.gravity_index:
-  say("I'll lead you to the gallery when gravity switches to "+game.WORLDS[pip.target]+".")
+  var dest := directory.target_name(self,pip.target_id)
+  say("I'll lead you to %s when gravity switches to %s." % [dest,game.WORLDS[pip.target]])
  check_assignment()
 
 func check_assignment():
@@ -228,7 +433,10 @@ func check_assignment():
   bridge.remember("pip",{"trigger":task,"gravity":pip.MODES[game.gravity_index]})
  match task:
   "guide_now","guide_when":
-   act("H  Gallery")
+   if escort_paused and pip.target_id==pip_target_id:
+    act("H  Gallery")
+   else:
+    start_guide(0,pip.target_id)
   "announce_change":
    var i: int = game.gravity_index
    say("Gravity changed to %s. %.2f metres per second squared." % [game.WORLDS[i],game.G[i]])
@@ -248,9 +456,19 @@ func act(item: String):
   caption.text = "Finishing…"
   offer(["U  Leave"])
   return
- if bridge and guiding and (item.begins_with("J ") or item=="I  Speak") and nearby==0:
+ if (bridge or Settings.active>=0) and guiding and (item.begins_with("J ") or item=="I  Speak") and nearby==0:
   talking = 0
   guiding = false
+  escort_paused = true
+  if options.is_empty():
+   options = ["H  Gallery","J  Ask agent" if bridge else "J  Ask "+Settings.PROVIDERS[Settings.active],"I  Speak","U  Leave"]
+  offer(options)
+ if (bridge or Settings.active>=0) and anya_guiding and (item.begins_with("J ") or item=="I  Speak") and nearby==1:
+  talking = 1
+  anya_guiding = false
+  anya_escort_paused = true
+  if options.is_empty():
+   options = ["H  Skitter","J  Ask agent" if bridge else "J  Ask "+Settings.PROVIDERS[Settings.active],"I  Speak","U  Leave"]
   offer(options)
  if item in ["I  Speak","I  Interrupt"]:
   listen()
@@ -285,24 +503,40 @@ func act(item: String):
   "H  Skitter":
    say("Walk slowly. Sudden movement scares it back to the planter.")
   "H  Gallery":
-   if not bridge or not bridge.escort:
+   if not escort_paused and (not bridge or not bridge.escort):
+    pip_route.clear()
+    pip_target_id = "gallery"
     waypoint = 1
+   escort_paused = false
    if bridge:
     bridge.escort = true
     pip.task = ""
    guiding = true
    returning = false
    stop_time = 0
-   say("Follow my blue light. I'll wait if you fall behind.")
+   say("Follow my blue light. I'll wait if you fall behind." if pip_target_id=="gallery" else "Follow my blue light to "+directory.target_name(self,pip_target_id)+". I'll wait if you fall behind.")
    talking = -1
    offer(["U  Dismiss"])
   "J  Ask agent","J  Ask locally","J  Ask OpenRouter","J  Ask OpenAI":
    chat.begin(self)
   "U  Dismiss":
+   escort_paused = false
+   if anya_guiding or anya_escort_paused:
+    anya_escort_paused = false
+    anya_guiding = false
+    anya_route = directory.plan_route(actors[1].position,ANYA_HOME,1,"place")
+    anya_wp = 0
+    anya_returning = true
+    cancel()
+    return
    if bridge:
     cancel()
     return
-   waypoint = maxi(0,waypoint-1)
+   if not pip_route.is_empty():
+    pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
+    waypoint = 0
+   else:
+    waypoint = maxi(0,waypoint-1)
    guiding = false
    returning = true
    cancel()
@@ -314,6 +548,16 @@ func visible_to_player(at: Vector3) -> bool:
  var query := PhysicsRayQueryParameters3D.create(origin,to_global(at),1,[game.pilot.get_rid()])
  return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 
+func can_see(a: int, b: int, radius: float) -> bool:
+ if encounter!=null:
+  return encounter.sees(a,b,radius)
+ var eye_a := actors[a].position+Vector3.UP*(1.55 if a==1 else 0.0)
+ var eye_b := actors[b].position+Vector3.UP*(1.55 if b==1 else 0.0)
+ if eye_a.distance_to(eye_b)>radius:
+  return false
+ var ray := PhysicsRayQueryParameters3D.create(to_global(eye_a),to_global(eye_b),1)
+ return get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
 func face(body: Node3D, to: Vector3):
  to.y = body.position.y
  if body.position.distance_to(to)>.02:
@@ -321,16 +565,21 @@ func face(body: Node3D, to: Vector3):
 
 func robot(dt: float, visitor: Vector3):
  var bot := actors[0]
+ var gmode: int = clampi(game.gravity_index,0,3)
  var distance := bot.position.distance_to(visitor)
  waiting = guiding and distance>5.5
- if talking==0 or waiting or (not guiding and not returning and nearby==0):
+ if talking==0 or waiting or escort_paused or (not guiding and not returning and nearby==0):
   face(bot,visitor)
   return
  stop_time -= dt
  if stop_time>0:
   return
- var target: Vector3 = PATH[waypoint]
- var next := bot.position.move_toward(target,dt*(2.45 if guiding or returning else .85))
+ var using_custom: bool = not pip_route.is_empty()
+ var route: Array = pip_route if using_custom else PATH
+ waypoint = clampi(waypoint,0,maxi(0,route.size()-1))
+ var target: Vector3 = route[waypoint]
+ var spd: float = PIP_GUIDE_SPEED[gmode] if (guiding or returning) else PIP_PATROL_SPEED[gmode]
+ var next := bot.position.move_toward(target,dt*spd)
  face(bot,target)
  if next.distance_to(visitor)<.85 and next.distance_to(visitor)<distance:
   return
@@ -338,19 +587,37 @@ func robot(dt: float, visitor: Vector3):
  if bot.position!=target:
   return
  if guiding:
-  if waypoint==PATH.size()-1:
+  if waypoint==route.size()-1:
+   escort_paused = false
    if bridge:
     bridge.escort = false
-    bridge.remember("pip",{"outcome":"arrived at gallery"})
+    bridge.remember("pip",{"outcome":"arrived at "+pip_target_id})
    guiding = false
-   returning = true
    stop_time = 5
    offer([])
-   say("Here we are. The best view on the station.")
+   say("Here we are. The best view on the station." if pip_target_id=="gallery" else "Here is "+directory.target_name(self,pip_target_id)+".")
+   if using_custom:
+    pip_route = directory.plan_route(bot.position,PATH[0],0,"place")
+    waypoint = 0
+    returning = pip_route.size()>1 or bot.position.distance_to(PATH[0])>0.15
+    if not returning:
+     pip_route.clear()
+     pip_target_id = "gallery"
+   else:
+    returning = true
   else:
    waypoint += 1
  elif returning:
-  if waypoint==0:
+  if using_custom:
+   if waypoint>=route.size()-1:
+    returning = false
+    pip_route.clear()
+    pip_target_id = "gallery"
+    waypoint = 0
+    stop_time = 3
+   else:
+    waypoint += 1
+  elif waypoint==0:
    returning = false
    stop_time = 3
   else:
@@ -361,33 +628,87 @@ func robot(dt: float, visitor: Vector3):
 
 func scientist(dt: float, visitor: Vector3):
  var bio := actors[1]
+ var gmode: int = clampi(game.gravity_index,0,3)
+ if anya_guiding or anya_returning:
+  anya_waiting = anya_guiding and bio.position.distance_to(visitor)>5.5
+  if talking==1 or anya_waiting or anya_escort_paused:
+   face(bio,visitor)
+   walk_cycle(0)
+   return
+  anya_stop_time -= dt
+  if anya_stop_time>0:
+   walk_cycle(0)
+   return
+  if anya_route.is_empty():
+   anya_guiding = false
+   anya_returning = false
+   walk_cycle(0)
+   return
+  anya_wp = clampi(anya_wp,0,anya_route.size()-1)
+  var goal_pt: Vector3 = anya_route[anya_wp]
+  face(bio,goal_pt)
+  bio.position = bio.position.move_toward(goal_pt,dt*ANYA_GUIDE_SPEED[gmode])
+  walk_cycle(dt)
+  if bio.position!=goal_pt:
+   return
+  if anya_wp<anya_route.size()-1:
+   anya_wp += 1
+  elif anya_guiding:
+   anya_guiding = false
+   anya_stop_time = 4.0
+   offer([])
+   say("Here is "+directory.target_name(self,anya_target_id)+".")
+   anya_route = directory.plan_route(bio.position,ANYA_HOME,1,"place")
+   anya_wp = 0
+   anya_returning = anya_route.size()>1 or bio.position.distance_to(ANYA_HOME)>0.15
+   if not anya_returning:
+    anya_route.clear()
+  else:
+   anya_returning = false
+   anya_route.clear()
+   anya_wp = 0
+   anya_stop_time = 1.5
+  return
+ anya_waiting = false
  var walking := nearby!=1
  if nearby==1:
   face(bio,visitor)
  else:
   var goal := Vector3(-7+direction*2,0,5.5)
   face(bio,goal)
-  bio.position = bio.position.move_toward(goal,dt*.8)
+  bio.position = bio.position.move_toward(goal,dt*ANYA_PATROL_SPEED[gmode])
   if bio.position==goal:
    direction *= -1
  walk_cycle(dt if walking else 0)
 
 func walk_cycle(dt: float):
- stride += dt*4
- var swing := sin(stride)*.35 if dt>0 else 0.0
- for i in 4:
-  limbs[i].rotation.x = swing*(1 if i in [0,3] else -1)
- if talking==1:
-  limbs[1].rotation.x = 1.1+.2*sin(clock*4)
+ var bio := actors[1]
+ if dt>0.0:
+  anya_speed = bio.position.distance_to(anya_prev_pos)/dt
+ else:
+  anya_speed = 0.0
+ anya_prev_pos = bio.position
+ var focus_local := Vector3.ZERO
+ if talking==1 or nearby==1:
+  focus_local = bio.to_local(game.head.global_position)
+ elif standalone_studying or (bridge and bridge.studying) or (field and field.phase!=""):
+  focus_local = bio.to_local(actors[2].global_position)
+ var pmode: int = phys[1].mode if phys.size()>1 else 0
+ var ptilt: Quaternion = phys[1].tilt if phys.size()>1 else Quaternion.IDENTITY
+ var precov: float = phys[1].recover_progress() if phys.size()>1 else 0.0
+ var pimp: float = phys[1].impact_speed if phys.size()>1 else 0.0
+ anya_body.animate(dt if dt>0.0 else 0.016,anya_speed,talking==1,standalone_studying or (bridge and bridge.studying),focus_local,clampi(game.gravity_index,0,3),pmode,ptilt,precov,pimp)
 
 func skitter(dt: float, visitor: Vector3, curious := false):
  var pet := actors[2]
+ var gmode: int = clampi(game.gravity_index,0,3)
  fed = maxf(0,fed-dt)
  var goal := Vector3(-5,.35,-1)
- var speed := 1.8
- if animal and encounter.phase=="":
+ var speed: float = SKITTER_RETREAT[gmode]
+ var active_drive: bool = animal!=null and (encounter==null or encounter.phase=="")
+ if active_drive:
   goal = animal.choose(self,dt,visitor)
-  speed = 1.8 if animal.state in ["hide","forage","rest"] else .65
+  speed = SKITTER_RETREAT[gmode] if animal.state in ["hide","forage","rest"] else SKITTER_APPROACH[gmode]
  elif fed>0:
   goal = pet.position
   goal.y = .22
@@ -395,19 +716,19 @@ func skitter(dt: float, visitor: Vector3, curious := false):
   goal = actors[1].position
   goal.y = .35
   goal = goal.move_toward(pet.position,1.1)
-  speed = .65
+  speed = SKITTER_APPROACH[gmode]
  elif visitor.distance_to(pet.position)<5 and game.pilot.velocity.length()<1.2 and visible_to_player(pet.position):
   goal = visitor
   goal.y = .35
   goal = goal.move_toward(pet.position,1.1)
   goal.x = clampf(goal.x,-5.7,-1)
   goal.z = clampf(goal.z,-5,4)
-  speed = .65
+  speed = SKITTER_APPROACH[gmode]
  var before := pet.position
  face(pet,goal)
  pet.position = pet.position.move_toward(goal,speed*dt)
  var travel := Vector2(pet.position.x-before.x,pet.position.z-before.z).length()
- var mode: String = animal.state if animal and encounter.phase=="" else ""
+ var mode: String = animal.state if active_drive else ""
  var focus := Vector3.ZERO
  if curious or mode=="anya":
   focus = actors[1].position+Vector3.UP*1.3-pet.position
@@ -416,7 +737,10 @@ func skitter(dt: float, visitor: Vector3, curious := false):
  elif visitor.distance_to(pet.position)<5 and visible_to_player(pet.position):
   focus = visitor-pet.position
  var alarm: bool = mode=="hide" or (focus!=Vector3.ZERO and mode=="" and not curious and game.pilot.velocity.length()>=1.2)
- skitter_body.animate(dt,travel,fed>0,mode=="rest" or (travel==0 and focus==Vector3.ZERO),alarm,focus)
+ skitter_body.phys_mode = 0
+ skitter_body.phys_tilt = Quaternion.IDENTITY
+ skitter_body.phys_recover = 0.0
+ skitter_body.animate(dt,travel,fed>0,mode=="rest" or (travel==0 and focus==Vector3.ZERO),alarm,focus,gmode)
 
 func _physics_process(dt):
  clock += dt
@@ -461,6 +785,60 @@ func _physics_process(dt):
     return
  if talking==0 and not pip.task.is_empty() and (not bridge or (not bridge.pending and not chat.visible and not conversation)):
   check_assignment()
+ if talking==1 and anya_task=="guide_when" and anya_wait_gravity==game.gravity_index and (not bridge or (not bridge.pending and not chat.visible and not conversation)):
+  anya_task = ""
+  anya_wait_gravity = -1
+  start_guide(1,anya_target_id)
+ if not bridge and standalone_studying and talking==1 and not chat.visible and not chat.busy() and not conversation:
+  var smode: int = game.gravity_index
+  if smode==study_prev_mode:
+   study_elapsed = -1.0
+  else:
+   var sat: Vector3 = actors[2].global_position
+   var seye: Vector3 = actors[1].global_position+Vector3.UP*1.6
+   var sray := PhysicsRayQueryParameters3D.create(seye,sat,1)
+   if seye.distance_to(sat)>10 or not get_world_3d().direct_space_state.intersect_ray(sray).is_empty():
+    study_elapsed = -1.0
+   elif study_cond!=smode or study_elapsed<0:
+    study_cond = smode
+    study_origin = sat
+    study_elapsed = 0.0
+   else:
+    study_elapsed += dt
+    if study_elapsed>=1.0:
+     study_samples += 1
+     study_prev_mode = smode
+     standalone_studying = study_samples<2
+     var sdist := study_origin.distance_to(sat)
+     var sample := {"seconds":snappedf(study_elapsed,0.01),"displacement_m":snappedf(sdist,0.001),"sample_number":study_samples}
+     chat.jev.remember_durable("anya","Sample %d (%s gravity): skitter moved %.3f m in %.2f s." % [study_samples,pip.MODES[smode],sdist,study_elapsed])
+     chat.submit_sample(sample)
+     study_elapsed = -1.0
+ if not bridge and Settings.active==0 and Settings.jev_enabled and talking<0 and not guiding and not anya_guiding:
+  ambient_cooldown = maxf(0.0,ambient_cooldown-dt)
+  if game.gravity_index!=last_gravity:
+   last_gravity = game.gravity_index
+   if ambient_cooldown<=0.0 and not chat.busy() and not chat.visible:
+    ambient_cooldown = 25.0
+    chat.probe_ambient(0,"Station gravity just changed to %s (%.2f m/s^2)." % [game.WORLDS[last_gravity],game.G[last_gravity]])
+  if fed>0 and not fed_noticed and actors[1].position.distance_to(actors[2].position)<10.0:
+   fed_noticed = true
+  if ambient_cooldown<=0.0 and not chat.busy() and not chat.visible:
+   if fed_noticed and fed<=0.0:
+    fed_noticed = false
+    ambient_cooldown = 28.0
+    chat.probe_ambient(1,"The visitor just fed the juvenile skitter near the planter while I was watching.")
+   elif not garden_noticed:
+    var wg = game.get_node("WindowGarden")
+    var gdesc: String = wg.keepers.describe()
+    var dry := false
+    for k in wg.keepers.keepers:
+     if k.moisture<0.35 or (k.task=="fill" and wg.keepers.reservoir<=0.0):
+      dry = true
+    if not gdesc.is_empty() and dry:
+     garden_noticed = true
+     ambient_cooldown = 35.0
+     chat.probe_ambient(0,"Window Garden status: "+gdesc)
  if conversation and rearm_at>0 and Time.get_ticks_msec()>=rearm_at and not audio.busy():
   if voice_ready:
    listen()
@@ -470,20 +848,82 @@ func _physics_process(dt):
  if field and field.paused:
   walk_cycle(0)
  else:
-  robot(dt,visitor)
-  scientist(dt,visitor)
- skitter(dt,visitor)
+  var visitor_feet := to_local(game.pilot.global_position)
+  var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
+  var pip_air: bool = phys[0].step(self,actors[0],dt,game.gravity_index,game.G,visitor_feet+Vector3.UP*1.35,visitor_vel)
+  if phys[0].just_recovered:
+   if guiding:
+    var t0: Dictionary = directory.find_target(self,"pip",pip_target_id)
+    var g0: Vector3 = t0.get("pos",PATH[-1])
+    pip_route = directory.plan_route(actors[0].position,g0,0,str(t0.get("kind","place")))
+    waypoint = 0
+   elif returning:
+    pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
+    waypoint = 0
+   elif actors[0].position.distance_to(PATH[0])>1.2:
+    pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
+    waypoint = 0
+    returning = true
+  if not pip_air:
+   robot(dt,visitor)
+  var anya_air: bool = phys[1].step(self,actors[1],dt,game.gravity_index,game.G,visitor_feet,visitor_vel)
+  if phys[1].just_recovered:
+   anya_prev_pos = actors[1].position
+   if anya_guiding:
+    var t1: Dictionary = directory.find_target(self,"anya",anya_target_id)
+    var g1: Vector3 = t1.get("pos",ANYA_HOME)
+    anya_route = directory.plan_route(actors[1].position,g1,1,str(t1.get("kind","place")))
+    anya_wp = 0
+   elif anya_returning:
+    anya_route = directory.plan_route(actors[1].position,ANYA_HOME,1,"place")
+    anya_wp = 0
+   elif actors[1].position.distance_to(ANYA_HOME)>2.5 or actors[1].position.y>0.5:
+    anya_route = directory.plan_route(actors[1].position,ANYA_HOME,1,"place")
+    anya_wp = 0
+    anya_returning = true
+  if not anya_air:
+   scientist(dt,visitor)
+  else:
+   var f_local := actors[1].to_local(game.head.global_position) if visitor.distance_to(actors[1].position)<6.0 else Vector3.ZERO
+   anya_body.animate(dt,0.0,talking==1,standalone_studying,f_local,clampi(game.gravity_index,0,3),phys[1].mode,phys[1].tilt,phys[1].recover_progress(),phys[1].impact_speed)
+   anya_prev_pos = actors[1].position
+ var skit_visitor_feet := to_local(game.pilot.global_position)
+ var skit_visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
+ var skit_air: bool = phys[2].step(self,actors[2],dt,game.gravity_index,game.G,skit_visitor_feet+Vector3.UP*0.35,skit_visitor_vel)
+ if skit_air:
+  fed = maxf(0,fed-dt)
+  skitter_body.phys_mode = phys[2].mode
+  skitter_body.phys_tilt = phys[2].tilt
+  skitter_body.phys_recover = phys[2].recover_progress()
+  skitter_body.animate(dt,0.0,false,false,phys[2].mode==Phys.Mode.FALLING,Vector3.ZERO,clampi(game.gravity_index,0,3))
+ else:
+  skitter(dt,visitor)
  if guiding:
-  offer(["J  Ask agent","I  Speak","U  Dismiss"] if bridge and nearby==0 else ["U  Dismiss"])
-  caption.text = "Pip is waiting for you." if waiting else "Follow Pip to the gallery."
- elif returning and stop_time>0:
+  if bridge and nearby==0:
+   offer(["J  Ask agent","I  Speak","U  Dismiss"])
+  elif not bridge and Settings.active>=0 and nearby==0:
+   offer(["J  Ask "+Settings.PROVIDERS[Settings.active],"I  Speak","U  Dismiss"])
+  else:
+   offer(["U  Dismiss"])
+  var gname: String = "the gallery" if pip_target_id=="gallery" else directory.target_name(self,pip_target_id)
+  caption.text = "Pip is waiting for you." if waiting else "Follow Pip to "+gname+"."
+ elif anya_guiding:
+  if bridge and nearby==1:
+   offer(["J  Ask agent","I  Speak","U  Dismiss"])
+  elif not bridge and Settings.active>=0 and nearby==1:
+   offer(["J  Ask "+Settings.PROVIDERS[Settings.active],"I  Speak","U  Dismiss"])
+  else:
+   offer(["U  Dismiss"])
+  caption.text = "Anya is waiting for you." if anya_waiting else "Follow Anya to "+directory.target_name(self,anya_target_id)+"."
+ elif (returning and stop_time>0) or (anya_returning and anya_stop_time>0):
   pass
  elif talking<0:
   if nearby>=0:
    caption.text = NAMES[nearby]
    offer(["Y  Feed" if nearby==2 else "Y  Talk"])
   else:
-   caption.text = game.get_node("WindowGarden").keepers.describe()
+   var keeper_text: String = game.get_node("WindowGarden").keepers.describe()
+   caption.text = keeper_text if not keeper_text.is_empty() else (ambient_caption if clock<ambient_caption_until else "")
    offer([])
 
 func _notification(what):

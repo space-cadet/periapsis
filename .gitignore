@@ -16,3 +16,4 @@ game/.godot/
 
 /agents/node_modules/
 /agents/data/
+**/__pycache__/

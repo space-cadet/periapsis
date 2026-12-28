@@ -47,3 +47,19 @@ The gains have units s⁻² and s⁻¹. Scaling by mass gives similar tracking a
 With boots released at zero gravity, local thrust accelerates at 3.5 m/s². Turning changes the next thrust direction while existing velocity coasts in ship coordinates. The controller caps speed at 12 m/s. Roll rotates view and thrust axes while the capsule stays upright. A grip arrests motion and release sets outward speed to 3 m/s. These are control assists.
 
 `game/tests/lab_test.gd` compares throws across both locker masses, gravity and boots. `game/tests/hold_test.gd` checks wall traversal, push-off and roll. Future rotational tests should compare centre and end hits on the same spar while separated from walls. Articulated restraints, pilot angular recoil and atmospheric drag remain outside the native model.
+
+## Atrium loose props & player zero-G release (`0.7.11`)
+
+- `game/atrium.gd` adds 5 interactive `RigidBody3D` station props (`lab.props`, collision layer 4, mask `1 | 4` so they collide with geometry and each other without blocking mask-1 sightlines) while keeping `cargo.size() == 7` unchanged for hold/checkpoint tests: Arrivals desk specimen canister (2.0 kg), field data slate (1.2 kg), copper sample case (5.5 kg), planter nutrient pod (2.5 kg), and Window Garden supply crate (6.0 kg). `grab()` uses mask `5` and `fire()`/`scan` uses mask `7`.
+- Switching from non-zero gravity to `ZERO G` applies a gentle deterministic release velocity and spin to unheld `cargo` and `props` (plus lighter 0.08 damping in Zero G) so resting objects visibly lift and tumble instead of staying frozen on surfaces.
+- The atrium starts with `boots = false` so tapping `GRAV` into `ZERO G` floats the player immediately (giving an initial 0.42 m/s upward lift if grounded). Cargo Lab and Hold retain `boots = true` for compatibility; pressing `Space`/`JUMP` in Zero G with boots on and empty hands disengages mag-boots and pushes off upward (1.35 m/s).
+
+## Embodied resident & creature gravity physics (`game/resident_physics.gd`)
+
+Residents (Pip, Anya), the juvenile skitter and Window Garden keepers (Dew, Moss) each run a `ResidentPhysics` state machine (`GROUNDED` → `FLOATING` → `FALLING` → `RECOVERING` → `GROUNDED`):
+
+- **Floating (`ZERO G`):** Preserves recent velocity, adds a deterministic gentle lift impulse and non-yaw tumble angular velocity around the body's center of mass (`COM_Y`: Anya 0.92 m, Pip 0.68 m, skitters 0.18 m), bounces softly off mask-1 geometry with tangential spin, clamps inside room bounds, and reacts to player bumps.
+- **Falling (gravity ON):** Integrates `vel.y -= G[gravity_index] * dt` with air drag and horizontal ray checks. Performs one small damped rebound on impacts above 2.6 m/s. Landing on an unwalkable elevated surface (e.g. desk/planter outside the stair/gallery zone) slides the actor off the edge instead of stranding it.
+- **Recovering & resuming:** Slerps orientation back upright over 0.55–1.50 s scaled by tilt angle and impact speed, keeping ground clearance matched to tilt while bodies animate their recovery poses. On completion (`just_recovered`), Pip and Anya re-plan active escort or return routes from their landing spot, the skitter resumes foraging/approaching, and Dew/Moss walk back laterally to their watering lanes.
+
+Verified end-to-end by `game/tests/gravity_physics_test.gd` (Zero-G lift/tumble, Earth vs Moon fall speed, recovery without deck sinking, water conservation, task resumption, and live-state reporting).

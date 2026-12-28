@@ -1,6 +1,7 @@
 extends "res://tests/layout_test.gd"
 
 func run():
+ preload("res://api_settings.gd").loaded = true
  lab = load("res://atrium.tscn").instantiate()
  root.add_child(lab)
  pilot = lab.pilot

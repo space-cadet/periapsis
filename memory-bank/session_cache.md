@@ -2,30 +2,37 @@
 
 # Session Cache
 
-- **Events Applied**: 899
-- **Tasks Tracked**: 133
-- **Edits Recorded**: 209
+- **Events Applied**: 928
+- **Tasks Tracked**: 136
+- **Edits Recorded**: 217
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-28-night.md](sessions/2026-12-28-night.md)
-- **Current Focus Task**: T19d
-- **Latest Activity**: 2026-12-28 08:00:42 GMT+5:30 [T19d] — Preserved Agy operative v2 alongside v1. Verified seven binary copies and adapted the generator to write into the versioned directory.
+- **Current Focus Task**: T26h
+- **Latest Activity**: 2026-12-28 16:28:51 GMT+5:30 [T21d] — Built, verified (24/24 deterministic + 7/7 live grounding + live agents bridge), and deployed Asterion 0.7.11 (code 15) to OnePlus Nord 4 (PID 354, Vulkan 1.3.128 / Adreno 732, clean logcat).
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-28 08:00:42 GMT+5:30
-- **Summary**: Operative v2 is preserved under art/orbital_operative/v2. Android 0.7.8 still uses v1. Mac fieldwork remains paused.
+- **Recorded**: 2026-12-28 16:28:51 GMT+5:30
+- **Summary**: Asterion 0.7.11 (code 15) is deployed and running cleanly on OnePlus Nord 4 with articulated Anya, natural gravity physics + self-righting across residents/creatures/props/player, and grounded Jev+DeepSeek+Gemma hybrid AI. OpenRouter key usage: $0.065643 ($1.934357 remaining of $2.00).
 
 ### Next
 
-- Check rig compatibility and mobile cost before adopting v2.
-- Deepak reviews watering and frame pacing on the Nord 4.
-- When fieldwork resumes, verify the revised live reversal.
+- Gather Nord 4 playtest feedback on Anya articulation, Zero-G float/fall/self-righting feel, and grounded dialogue.
+- Implement T26h: tighten station_directory.gd neighborhood_radius from INF to finite per-actor perception and sightline bounds.
+- Measure sustained Android frame pacing and thermals with 3 articulated skitters, articulated Anya, Pip, and 5 loose Atrium props (T20a).
 
 ### References
 
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/player-controller.md`
+- `memory-bank/implementation-details/model-benchmarks.md`
 - `memory-bank/implementation-details/autonomous-agents.md`
+- `memory-bank/implementation-details/inhabitants.md`
+- `memory-bank/implementation-details/physics.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
+- `memory-bank/implementation-details/interactions.md`
+- `memory-bank/implementation-details/voice-conversations.md`
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/techContext.md`
+- `memory-bank/systemPatterns.md`
 
 ## Active Tasks
 
@@ -44,6 +51,7 @@
 - **T12c** (in_progress): Test gravity transitions, boots and recoil
 - **T12d** (in_progress): Rigid-body interaction and rotational dynamics
 - **T12e** (in_progress): Six-degree-of-freedom flight and magnetic adhesion
+- **T12f** (in_progress): Embodied character and creature gravity physics, impact recovery and self-righting
 - **T13** (in_progress): Enemy intelligence and behaviour
 - **T13b** (pending): Compare sound investigation, search and cover
 - **T13c** (pending): Prototype a distinct organic hunter
@@ -97,7 +105,7 @@
 - **T24a** (in_progress): Offer context-sensitive actions
 - **T24b** (in_progress): Write branching dialogue and offline responses
 - **T24c** (in_progress): Animate gestures, gaze, expressions and body language
-- **T24d** (pending): Persist character identity, knowledge and memory
+- **T24d** (in_progress): Persist character identity, knowledge and memory
 - **T24e** (pending): Track trust, familiarity and relationships
 - **T24f** (in_progress): Support requests, assistance, trade and missions
 - **T24g** (in_progress): Explore creature interaction, feeding and companionship
@@ -119,6 +127,8 @@
 - **T26e** (in_progress): Autonomous reasoning, planning and learning
 - **T26f** (in_progress): Inter-agent communication and social behaviour
 - **T26g** (in_progress): Automated testing and performance evaluation
+- **T26h** (pending): Finite perception boundaries and spatial neighborhood scoping
+- **T26i** (in_progress): System-One decision routing and live world-model grounding
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route
 - **T3b** (in_progress): Movement and aiming

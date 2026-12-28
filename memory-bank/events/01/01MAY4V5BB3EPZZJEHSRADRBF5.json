@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MAY4V5BB3EPZZJEHSRADRBF5","kind":"state.set","occurred_at":"2026-12-28T10:58:50.855Z","actor":"deepak","entity":{"type":"task","id":"T26h"},"expected_version":0,"data":{"field":"summary","value":"Tighten station_directory.gd neighborhood_radius from INF to finite per-actor perception, sightline, and remembered-location bounds."}}
