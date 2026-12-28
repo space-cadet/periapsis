@@ -52,6 +52,6 @@ The parallel Astra 6.3 art session produced Pip, the elongated skitter and the W
 | Operative | Generator and output | GLB SHA-256 prefix |
 |---|---|---|
 | Integrated v1 | `tools/orbital_operative.py` → `art/orbital_operative/` | `06910ad249c2` |
-| Agy v2 | `Builds/models/build_orbital_operative.py` → `Builds/models/` | `0837e46546bb` |
+| Agy v2 | `tools/orbital_operative_v2.py` → `art/orbital_operative/v2/` | `0837e46546bb` |
 
-**Preserve v2 before cleaning Builds.** Its generator, Blender source, GLB and five Cycles renders are in an ignored directory. Keep separate version directories when preserving the two sets and check the generator's output paths before running it. Agy used `RENDER_VIEWS` for selective renders. Compare the [pilot rig](player-controller.md#operative-compatibility) and phone performance before changing the packaged GLB.
+Run the v2 generator from the repository root. It writes the Blender source, GLB and previews under `art/orbital_operative/v2/`, leaving the packaged v1 files untouched. Five Cycles previews are stored in `v2/renders/`. Agy used `RENDER_VIEWS` for selective renders. Compare the [pilot rig](player-controller.md#operative-compatibility) and phone performance before changing the packaged GLB.

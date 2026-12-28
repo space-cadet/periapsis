@@ -2,6 +2,11 @@
 
 # Edit History
 
+- **2026-12-28 08:00:42 GMT+5:30** (morning) [T19d]: Preserved Agy operative v2 alongside v1. Verified seven binary copies and adapted the generator to write into the versioned directory.
+  - Created: `tools/orbital_operative_v2.py`
+  - Created: `art/orbital_operative/v2/orbital_operative.blend`
+  - Created: `art/orbital_operative/v2/orbital_operative.glb`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
 - **2026-12-28 07:57:03 GMT+5:30** (morning) [T19d]: Agy (Helium and Neon) authored the operative and refined armour, face, visor and weapons in v2. Five renders reviewed by Agy. The newer sources remain ignored in Builds/models while Android uses v1.
   - Modified: `memory-bank/implementation-details/asset-pipeline.md`
   - Modified: `memory-bank/implementation-details/player-controller.md`

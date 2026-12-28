@@ -2,39 +2,29 @@
 
 # Session Cache
 
-- **Events Applied**: 897
+- **Events Applied**: 899
 - **Tasks Tracked**: 133
-- **Edits Recorded**: 208
+- **Edits Recorded**: 209
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-28-night.md](sessions/2026-12-28-night.md)
 - **Current Focus Task**: T19d
-- **Latest Activity**: 2026-12-28 07:57:03 GMT+5:30 [T19d] — Agy (Helium and Neon) authored the operative and refined armour, face, visor and weapons in v2. Five renders reviewed by Agy. The newer sources remain ignored in Builds/models while Android uses v1.
+- **Latest Activity**: 2026-12-28 08:00:42 GMT+5:30 [T19d] — Preserved Agy operative v2 alongside v1. Verified seven binary copies and adapted the generator to write into the versioned directory.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-28 07:57:03 GMT+5:30
-- **Summary**: Three sessions reconciled. Android 0.7.8 launched on Nord 4 with Dew and Moss and the v1 operative. Agy v2 remains only in ignored Builds/models. Mac fieldwork paused during live verification.
+- **Recorded**: 2026-12-28 08:00:42 GMT+5:30
+- **Summary**: Operative v2 is preserved under art/orbital_operative/v2. Android 0.7.8 still uses v1. Mac fieldwork remains paused.
 
 ### Next
 
-- Preserve the v2 generator, Blender source, GLB and renders separately before any Builds cleanup. Check rig compatibility and mobile cost before adoption.
-- Deepak reviews watering and frame pacing on the phone.
-- When fieldwork resumes, verify the revised live reversal and compare signed range changes with predictions.
-
-### Open Questions
-
-- How much of the observed response depends on order, initial position or prior feeding?
+- Check rig compatibility and mobile cost before adopting v2.
+- Deepak reviews watering and frame pacing on the Nord 4.
+- When fieldwork resumes, verify the revised live reversal.
 
 ### References
 
-- `memory-bank/projectbrief.md`
-- `memory-bank/systemPatterns.md`
-- `memory-bank/techContext.md`
 - `memory-bank/implementation-details/asset-pipeline.md`
 - `memory-bank/implementation-details/player-controller.md`
-- `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/interactions.md`
-- `memory-bank/implementation-details/station.md`
 - `memory-bank/implementation-details/autonomous-agents.md`
 
 ## Active Tasks
