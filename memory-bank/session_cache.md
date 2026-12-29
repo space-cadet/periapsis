@@ -2,39 +2,34 @@
 
 # Session Cache
 
-- **Events Applied**: 987
+- **Events Applied**: 996
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 244
+- **Edits Recorded**: 248
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2026-12-29-evening.md](sessions/2026-12-29-evening.md)
-- **Current Focus Task**: T21g
-- **Latest Activity**: 2026-12-29 19:58:21 GMT+5:30 [META-1] — Established ongoing META-1 task and permanent audit playbook memory-bank/implementation-details/game-design-audits.md indexing the inaugural 2026-12-29 four-track audit (66 bugs, tracked for remediation in T21g).
+- **Latest Session File**: [sessions/2026-12-30-night.md](sessions/2026-12-30-night.md)
+- **Current Focus Task**: T22f
+- **Latest Activity**: 2026-12-30 04:01:02 GMT+5:30 [T22f] — Shipped Asterion 0.8.7-0.8.8 (builds 28-36): two-way Atrium <-> Shuttle Dock teleport with custom teleport_terminal GLBs at both ends, unified on-foot physics/controls, 5.8 m shadowed painted hangar deck, full 6-DOF flight with cockpit_interior + live MFDs + twin pulse cannons, drag/swap FlightLayoutEditor and CRUISE COUPLED/FULL COUPLED/NEWTONIAN propulsion modes, spaced orbital landmarks and textured Earth/Moon shaders, 6-gate tutorial course (limiter, steering arrow, chevrons, Pip voice/text coach) + 6-target range, cold-resume dock and full settings persistence, rounded zero-friction capsule hull + nose-in/nose-out docking + auto-unstick + RECOVER TO BAY 01. 7/7 headless suites green; signed 40M Asterion-0.8.8-36.apk installed on Nord 4.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-29 19:56:36 GMT+5:30
-- **Summary**: Asterion 0.8.3-0.8.5 (build 25, 18 packaged models, 15/15 headless tests) deployed to Nord 4; 16 new/upgraded 3D assets and humanoid_body.gd audited; Pip A voice (T25k) and 9 reaction WAVs (T25l) signed off by Astra 6.3; four-track audit (66 bugs) and Phase 1-2 refactor plan completed. All changes remain uncommitted.
+- **Recorded**: 2026-12-30 04:01:02 GMT+5:30
+- **Summary**: Asterion 0.8.8 build 36 (40M, 34 total packaged GLBs + 5 planetary maps + 7 audio clips, 7/7 headless suites green) deployed to Nord 4 (192.168.0.6:46139); builds 27-35 preserved. Completed T21g Phase 1 (0.8.5 build 26), 0.8.6 Station Systems (build 27), and 0.8.7-0.8.8 Shuttle Dock/6-DOF flight/orbital assets/cold-resume/anti-wedge docking (builds 28-36). All changes remain uncommitted in the live worktree.
 
 ### Next
 
-- Execute T21g Phase 1 (Pillars 1-4 + 5 Nord 4 playtest fixes + game/tests/integration_design_test.gd) on user go-ahead.
-- Integrate T25k (Pip A voice in tools/voice_worker.py and game/station_audio.gd), optionally swap mpfb_anya/pip_v2, then build updated APK.
-- Begin 0.8.6 Station Systems (per-compartment power & local gravity with breaker_panel.glb and gravity_console.glb) after stabilization.
+- Playtest Asterion 0.8.8 build 36 on Nord 4 (stuck-save rescue, nose-in Bay 01 docking, CRUISE COUPLED strafe/vertical feel, painted shadowed hangar floor, teleport terminals, cold Continue resume).
+- Run full headless regression suite and review/commit the live worktree (T21g Phase 1, 0.8.6 Station Systems, 0.8.7-0.8.8 Shuttle Dock & orbital assets).
+- Continue T21g Phase 2 stabilization, T25k/T25l Pip voice & reaction WAV integration, or optional mpfb_anya/pip_v2 swap.
 
 ### References
 
+- `memory-bank/implementation-details/shuttle-flight.md`
 - `memory-bank/techContext.md`
 - `memory-bank/systemPatterns.md`
 - `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/3d-model-generation.md`
 - `memory-bank/implementation-details/station.md`
-- `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/implementation-details/mobile-controls.md`
-- `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/design-audit-2026-12-29.md`
-- `memory-bank/implementation-details/bug-ledger-2026-12-29.md`
 - `memory-bank/implementation-details/refactor-plan-2026-12-29.md`
-- `memory-bank/implementation-details/voice-conversations.md`
 
 ## Active Tasks
 
@@ -89,14 +84,14 @@
 - **T21c** (pending): Verify offline device launch, controls and both routes
 - **T21d** (in_progress): Native Godot cargo lab
 - **T21f** (pending): Add startup splash screen
-- **T21g** (pending): Asterion 0.8.5 architectural refactor and 66-bug stabilization pass
+- **T21g** (in_progress): Asterion 0.8.5 architectural refactor and 66-bug stabilization pass
 - **T22** (in_progress): Space station and atrium
 - **T22a** (in_progress): Build a spacious walkable atrium
 - **T22b** (in_progress): Add observation windows, a planet and exterior activity
 - **T22c** (in_progress): Connect balconies, stairs, lifts and corridors
 - **T22d** (in_progress): Develop furniture, vegetation, signage and civilian interiors
 - **T22e** (in_progress): Establish distinct station facilities and functional areas
-- **T22f** (pending): Connect the station to spacecraft and mission departures
+- **T22f** (in_progress): Connect the station to spacecraft and mission departures
 - **T23** (in_progress): Inhabitants and autonomous behaviour
 - **T23a** (in_progress): Implement navigation, pathfinding and obstacle avoidance
 - **T23b** (in_progress): Build an autonomous service robot

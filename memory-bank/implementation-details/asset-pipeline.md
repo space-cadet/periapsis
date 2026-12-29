@@ -33,7 +33,7 @@ Changing a model alone will not move its collision shapes. Match origin, dimensi
 
 ## Packaging and checks
 
-Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies nine model entries (`hold`, `oxygen`, `locker`, `spar`, `pip`, `skitter`, `window_garden`, `orbital_operative`, `anya`) and the arm64 library.
+Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. As of Asterion `0.8.8` build `36`, the build verifies **34 model entries** (4 `game/` hold GLBs: `hold`, `oxygen`, `locker`, `spar`; plus 30 `art/` GLBs), **5 equirectangular planetary maps** staged from `art/planets/` as `planet_<stem>.bytes` (`earth_albedo`, `earth_clouds`, `earth_night`, `moon_albedo`, `moon_bump`), and the arm64 library.
 
 The Android station build also stages seven sound assets from `game/audio/` (`air`, `breath`, `step`, `lift`, `clank`, `scuttle` and `score`) as raw `.bytes` and verifies each APK entry. They are 24 kHz PCM16; only the score is stereo. Audio preferences are runtime settings, not exported project configuration.
 
@@ -79,7 +79,7 @@ See [3d-model-generation](3d-model-generation.md) for the full LLM + Blender + M
 
 ## Asterion-adapted assets & integration status (2026-12-29)
 
-13 of the 18 generated assets below are wired into `game/` and `build-android.sh` (**18 models total packaged** in Asterion 0.8.5: `rifle`, `pistol`, `mag_tool`, `supply_cabinet`, `ammo_pack_rifle`, `ammo_pack_pistol`, `medkit_pack`, `drill_drone`, `breach_attacker`, `corridor_bay`, `airlock_door`, `lab_bench`, `containment_pod`, alongside existing packaged models). **5 remain unintegrated** awaiting swap or milestone: `mpfb_anya`, `pip_v2`, `breaker_panel`, `gravity_console`, and `shuttle`.
+13 of the 18 generated assets below were wired into `game/` and `build-android.sh` in Asterion 0.8.5 (`rifle`, `pistol`, `mag_tool`, `supply_cabinet`, `ammo_pack_rifle`, `ammo_pack_pistol`, `medkit_pack`, `drill_drone`, `breach_attacker`, `corridor_bay`, `airlock_door`, `lab_bench`, `containment_pod`, alongside existing packaged models). `breaker_panel` and `gravity_console` were integrated in `0.8.6` (`station_systems.gd`), and `shuttle` was integrated in `0.8.7–0.8.8` (`shuttle_dock.gd`). **Only 2 remain unintegrated** awaiting swap approval: `mpfb_anya` and `pip_v2`.
 
 Lookdev and hero PBR quality were upgraded with `AgX - Punchy` studio lighting in `tools/blender_audit.py` and embedded `256px` brushed-metal, panel-seam, and grip-grain maps under `art/_textures/`. Side-by-side comparison is saved in `art/lookdev_compare.png` and the 20-asset catalog in `art/asset_sheet.png`.
 
@@ -106,3 +106,20 @@ Lookdev and hero PBR quality were upgraded with `AgX - Punchy` studio lighting i
 
 - Shared helper `tools/blender_audit.py` provides metric bounding/poly/bone audits, embedded texture downscaling + JPEG re-encoding, and fast EEVEE multi-view orbit rendering.
 - Reusable Godot 4 controller `game/humanoid_body.gd` wraps any 53-bone MPFB2 `game_engine` GLB with `AnimationPlayer` clip switching (`Idle`, `Walk`, `Talk`, `Float`), procedural `neck_01`/`head` gaze overlay, CoM pivot & tilt physics modes, and `BoneAttachment3D` prop sockets. Verified headless with `/Users/deepak/Applications/Godot.app/Contents/MacOS/Godot --headless --path game -s res://tests/humanoid_body_test.gd` (`HUMANOID_BODY failures 0 bones 53 clips 4`).
+
+## Orbital, Hero Cockpit & Teleport Assets (2026-12-30)
+
+All 9 GLBs and 5 seamless `1024×512` equirectangular planetary maps below were authored via the Blender 4.5.3 LTS `AgX - Punchy` pipeline and are packaged into Asterion `0.8.8` build `36` (**34 model `.bytes` + 5 `planet_*.bytes` total**). Contact sheets: `art/orbital_assets_sheet.png` and `art/hero_orbital_sheet.png`.
+
+| Asset | Generator | Output | Size | Geometry / Resolution | Key Nodes / Notes |
+|---|---|---|---|---|---|
+| `orbital_gate` | `tools/orbital_assets.py` | `art/orbital_gate/orbital_gate.glb` | **325.5 KB** | 1,440 v / 2,304 t | `GateFrame`, `GateLight`; `14.22 × 14.22 × 2.49 m` (scaled `1.35×` in course) |
+| `range_target` | `tools/orbital_assets.py` | `art/range_target/range_target.glb` | **446.7 KB** | 938 v / 1,752 t | `TargetFrame`, `Core`, `HaloRing`; `4.8 × 4.78 × 1.56 m` |
+| `nav_buoy` | `tools/orbital_assets.py` | `art/nav_buoy/nav_buoy.glb` | **501.0 KB** | 1,486 v / 2,792 t | `BuoyBody`, `BeaconOrb`; `2.96 × 3.18 × 2.8 m` |
+| `bay_door` | `tools/orbital_assets.py` | `art/bay_door/bay_door.glb` | **255.9 KB** | 816 v / 1,308 t | `BayDoorLeaf`, `ViewportGlass`; `6.0 × 4.2 × 0.45 m` (scaled `5.8/4.2` vertically) |
+| `asterion_exterior` (v2) | `tools/hero_orbital_assets.py` | `art/asterion_exterior/asterion_exterior.glb` | **594.5 KB** | 3,836 v / 6,496 t | `StationHub`, `StationRing`; `94.2 × 86.82 × 31.6 m`, `84 m` ring OD |
+| `cockpit_interior` | `tools/hero_orbital_assets.py` | `art/cockpit_interior/cockpit_interior.glb` | **438.0 KB** | 2,042 v / 3,604 t | `CockpitDash`, `MFD_Left/Center/Right`, `ControlStick`, `ThrottleLever` |
+| `asteroid_cluster` | `tools/hero_orbital_assets.py` | `art/asteroid_cluster/asteroid_cluster.glb` | **226.8 KB** | 450 v / 880 t | `AsteroidCluster`, `Asteroid_01..05` (`4.3–11.6 m` spans) |
+| `comm_satellite` | `tools/hero_orbital_assets.py` | `art/comm_satellite/comm_satellite.glb` | **274.3 KB** | 1,588 v / 2,808 t | `SatelliteBus`, `Dish`, `StatusBeacon`; `6.0 m` span |
+| `teleport_terminal` | `tools/teleport_terminal.py` | `art/teleport_terminal/teleport_terminal.glb` | **337.0 KB** | 1,504 v / 2,696 t | `TeleportPad`, `PadRing`, `EmitterCore`, `ScreenPanel`; `2.13 × 2.96 × 1.99 m`, open front `+Z` |
+| `planets` (5 maps) | `tools/generate_planet_textures.py` | `art/planets/{earth_albedo,earth_night,moon_albedo,moon_bump}.jpg`, `earth_clouds.png` | **499.1 KB** total | `1024×512` seamless equirectangular | Staged as `planet_<stem>.bytes`; `earth_clouds.png` is RGBA |

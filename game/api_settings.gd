@@ -458,8 +458,19 @@ func toggle_jev():
  persist()
 
 func clear_memories():
- preload("res://jev_agent.gd").new().clear_memory()
- status.text = "Resident memories cleared."
+ var game = get_parent()
+ var residents = game.get("residents") if is_instance_valid(game) else null
+ if is_instance_valid(residents):
+  var chat = residents.get("chat")
+  var live_jev = chat.get("jev") if is_instance_valid(chat) else null
+  if is_instance_valid(live_jev):
+   live_jev.clear_memory()
+   status.text = "Resident memories cleared."
+  else:
+   status.text = "Resident chat is still starting. Try again shortly."
+ else:
+  preload("res://jev_agent.gd").new().clear_memory()
+  status.text = "Resident memories cleared."
 
 func pick_model(index: int):
  if index<0:

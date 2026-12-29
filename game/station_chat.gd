@@ -13,6 +13,7 @@ const FACTS := [
  "You are Pip, the station guide. The observation gallery is up the broad stairs on the right from the dock. The visitor can say “lead the way” to start guidance.",
  "You are Anya, a field biologist. A six-legged skitter lives near the planter. It approaches quiet visitors and retreats from movement."
 ]
+const SHOT_AWARENESS_SECONDS := 12.0
 var resident
 var request: HTTPRequest
 var pending_question := ""
@@ -166,9 +167,49 @@ func current_plan_text() -> String:
   return "escorting to "+resident.anya_target_id+", paused for question"
  elif resident.anya_task=="guide_when":
   return "guide_when "+resident.anya_target_id+" "+resident.pip.MODES[resident.anya_wait_gravity]
- elif resident.standalone_studying:
+ elif resident.standalone_studying or (resident.bridge and resident.bridge.studying):
   return "studying skitter"
  return "idle"
+
+func recent_shot_awareness(actor_id: String) -> String:
+ if resident==null or actor_id not in ["pip","anya"]:
+  return ""
+ var idx := 0 if actor_id=="pip" else 1
+ if idx>=resident.actors.size():
+  return ""
+ var disposition = resident.disposition(resident.actors[idx])
+ if disposition.get("last_threat_kind")!="shot":
+  return ""
+ var age: float = float(resident.clock)-float(disposition.get("last_threat_at"))
+ if age<0.0 or age>SHOT_AWARENESS_SECONDS:
+  return ""
+ return "Recent event: you were struck by a shot %.1f seconds ago."%age
+
+func turn_context_text(actor_id: String) -> String:
+ var context: Array[String] = []
+ var shot_text := recent_shot_awareness(actor_id)
+ if not shot_text.is_empty():
+  context.append(shot_text)
+ var radio_text := radio_context_text()
+ if not radio_text.is_empty():
+  context.append(radio_text)
+ return "\n".join(context)
+
+func radio_context_text() -> String:
+ if resident==null or resident.remote<0:
+  return ""
+ return "This conversation is via radio (remote). You can answer questions, but do not start a physical action from the radio."
+
+func append_turn_context(text: String, actor_id: String) -> String:
+ var context := turn_context_text(actor_id)
+ return text if context.is_empty() else text+"\n\nStation context (not visitor speech):\n- "+context.replace("\n","\n- ")
+
+func refuse_remote_physical_action(tool_name: String) -> bool:
+ if resident==null or resident.remote<0 or tool_name not in ["assign_pip","lead_to","observe"]:
+  return false
+ stop()
+ resident.say("I can answer over the radio, but I can't start that physical action remotely.")
+ return true
 
 func submit(question: String):
  var question_text := question.strip_edges()
@@ -232,7 +273,7 @@ func send_jev():
  request.request_completed.connect(finish_jev.bind(request))
  var headers := PackedStringArray(["Content-Type: application/json","Authorization: Bearer "+Settings.keys[0]])
  var neighbors: Array = resident.directory.neighborhood(resident,actor_name(pending_actor))
- var payload := jev.build_turn_payload(actor_name(pending_actor),resident.pip.MODES[sent_gravity],pending_plan,pending_question,neighbors)
+ var payload := jev.build_turn_payload(actor_name(pending_actor),resident.pip.MODES[sent_gravity],pending_plan,pending_question,neighbors,turn_context_text(actor_name(pending_actor)))
  resident.caption.text = "Thinking…   U to leave"
  if request.request(Jev.DECISIONS_URL,headers,HTTPClient.METHOD_POST,JSON.stringify(payload))!=OK:
   request.queue_free()
@@ -266,6 +307,8 @@ func finish_jev(result, status, _headers, bytes, source):
    jev.remember_recent(who,"visitor",pending_question)
    var tool_name: String = parsed.get("tool","")
    var tool_args: Dictionary = parsed.get("args",{})
+   if refuse_remote_physical_action(tool_name):
+    return
    if tool_name=="assign_pip" and resident.talking==0:
     var call := {"function":{"name":"assign_pip","arguments":JSON.stringify(tool_args)}}
     stop()
@@ -361,9 +404,9 @@ func send_llm():
    user_text = live_state+"\n\nCurrent gravity: %s. New measurement: %s" % [resident.pip.MODES[sent_gravity],JSON.stringify(pending_sample)]
    payload = {"model":chosen_model,"max_tokens":512,"messages":[{"role":"system","content":sys_text},{"role":"user","content":user_text}]}
   else:
-   var use_tools: bool = (provider==0 and not jev_disable_tools)
+   var use_tools: bool = (provider==0 and not jev_disable_tools and resident.remote<0)
    if provider==0 and pending_actor==0:
-    pip_request = true
+    pip_request = use_tools
     sys_text = resident.pip.prompt(sent_gravity,"")+(" Current plan: "+pending_plan+"." if pending_plan!="idle" else "")
    elif provider==0 and pending_actor==1:
     anya_tools_request = use_tools
@@ -384,6 +427,8 @@ func send_llm():
     "messages":[{"role":"system","content":sys_text},{"role":"user","content":user_text}]}
    if use_tools:
     payload.tools = [resident.pip.tool_for(pending_targets)] if pending_actor==0 else anya_tools(pending_targets)
+  sys_text = append_turn_context(sys_text,actor_name(pending_actor))
+  payload.messages[0].content = sys_text
   if provider==0 and not retried_reasoning:
    payload.reasoning = {"effort":"none"}
  resident.caption.text = "Waiting for a reply…   U to leave"
@@ -449,6 +494,8 @@ func finish(result, status, _headers, bytes, source):
     resident.say("Gravity changed while I was thinking. Ask me again?")
     return
    if data.message.get("tool_calls")!=null and data.message.tool_calls!=[]:
+    if refuse_remote_physical_action("assign_pip"):
+     return
     if resident.pip.accept(data.message.tool_calls,sent_gravity,saved_allowed):
      resident.start_assignment()
     else:
@@ -465,6 +512,8 @@ func finish(result, status, _headers, bytes, source):
     var fn: Dictionary = calls[0]["function"]
     var fname: String = str(fn.get("name",""))
     var fargs = JSON.parse_string(str(fn.get("arguments","{}")))
+    if refuse_remote_physical_action(fname):
+     return
     if fname=="observe" and fargs is Dictionary and fargs.is_empty() and not resident.standalone_studying:
      resident.start_standalone_study()
      return

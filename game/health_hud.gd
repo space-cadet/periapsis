@@ -1,6 +1,6 @@
 extends Control
 
-const RANGE_M := 6.0
+const RANGE_M := 12.0
 const BACK := Color("071923ef")
 const INK := Color("eefaff")
 const PLAYER := Rect2(24,18,190,88)

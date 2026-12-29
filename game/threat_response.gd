@@ -53,10 +53,13 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
   if raid.ray(eye,alien.position,7).get("collider")==alien:
    target = alien
    best = distance
- if now-raid.last_shot<.22 and eye.distance_to(raid.sound_origin)<20:
+ var shot_atten := 1.0
+ if raid.game.get("doors"):
+  shot_atten = raid.game.doors.sound_attenuation(raid.to_global(raid.sound_origin),actor.global_position)
+ if now-raid.last_shot<.22 and eye.distance_to(raid.sound_origin)<20.0*shot_atten:
   if heard_at!=raid.last_shot:
    heard_at = raid.last_shot
-   temperament.stress = minf(1,temperament.stress+.035)
+   temperament.stress = minf(1,temperament.stress+.035*shot_atten)
   alarm_until = now+3.5
   if not target:
    source = raid.sound_origin
@@ -157,7 +160,9 @@ func move(raid, actor: Node3D, speed: float, dt: float) -> float:
    raid.residents.face(actor,source)
   return 0
  var step := pos.move_toward(goal,speed*dt)
- var offset := Vector3.UP*(.5 if pos.y<.1 else 0.0)
+ var index: int = raid.residents.actors.find(actor)
+ var role: String = ["pip","anya","skitter"][index] if index>=0 and index<3 else ""
+ var offset := Vector3.UP*(.5 if role=="anya" else 0.0)
  if raid.ray(pos+offset,step+offset+pos.direction_to(goal)*.3):
   next_scan = 0
   return 0

@@ -1,0 +1,50 @@
+{
+  "asset_id": "planets",
+  "budget_kb": 350.0,
+  "resolution": [
+    1024,
+    512
+  ],
+  "maps": [
+    {
+      "file": "earth_albedo.jpg",
+      "res": "1024x512",
+      "kb": 74.5,
+      "budget_ok": true,
+      "seam_rms": 1.031,
+      "jpeg_quality": 90
+    },
+    {
+      "file": "earth_clouds.png",
+      "res": "1024x512",
+      "kb": 242.1,
+      "budget_ok": true,
+      "seam_rms": 2.516
+    },
+    {
+      "file": "earth_night.jpg",
+      "res": "1024x512",
+      "kb": 49.1,
+      "budget_ok": true,
+      "seam_rms": 0.026,
+      "jpeg_quality": 92
+    },
+    {
+      "file": "moon_albedo.jpg",
+      "res": "1024x512",
+      "kb": 69.0,
+      "budget_ok": true,
+      "seam_rms": 1.469,
+      "jpeg_quality": 90
+    },
+    {
+      "file": "moon_bump.jpg",
+      "res": "1024x512",
+      "kb": 64.4,
+      "budget_ok": true,
+      "seam_rms": 1.904,
+      "jpeg_quality": 90
+    }
+  ],
+  "all_ok": true
+}

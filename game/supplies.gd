@@ -585,6 +585,18 @@ func valid(data) -> bool:
 			return false
 		if not (t is float or t is int) or not is_finite(float(t)) or float(t) < 0.0:
 			return false
+	if data.lockers.has("lab_supply"):
+		var lab = data.lockers["lab_supply"]
+		if not lab is Dictionary:
+			return false
+		var m = lab.get("medkits", 2)
+		var r = lab.get("rifle", 24)
+		var p = lab.get("pistol", 16)
+		var t = lab.get("restock_timer", 0.0)
+		if not (m is int) or m < 0 or m > 2 or not (r is int) or r < 0 or r > 24 or not (p is int) or p < 0 or p > 16:
+			return false
+		if not (t is float or t is int) or not is_finite(float(t)) or float(t) < 0.0:
+			return false
 	for row in data.drops:
 		if not row is Array or row.size() != 5:
 			return false

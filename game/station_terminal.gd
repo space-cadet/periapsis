@@ -75,7 +75,8 @@ func _process(_dt):
  if now<refresh_at:
   return
  refresh_at = now+200
- mini.visible = game.map_enabled and page=="" and not get_tree().paused and not game.api_settings.visible and not (game.residents and game.residents.chat.visible)
+ var in_cockpit: bool = game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded
+ mini.visible = not in_cockpit and game.map_enabled and page=="" and not get_tree().paused and not game.api_settings.visible and not (game.residents and game.residents.chat.visible)
  marker.visible = mini.visible
  marker.text = "Terminal" if game.touch_mode else "Terminal   /   Tab"
  if mini.visible and not state.tracked.is_empty():
@@ -174,7 +175,14 @@ func close():
  panel.hide()
  buttons.clear()
  get_tree().paused = false
- Input.mouse_mode = previous_mouse
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded:
+  Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+  health_hud.hide()
+  mini.hide()
+  marker.hide()
+  visible = false
+ else:
+  Input.mouse_mode = previous_mouse
  refresh_at = 0
 
 func respawn():
@@ -236,17 +244,15 @@ func profile():
   label(game.WORLDS[i],570,194+i*53,185)
   label("%.1f s"%s.time[i],828,194+i*53,200,21,ICE)
  label("Health   %d / 100"%ceili(game.vitality.health(game.pilot)),570,406,240)
- button("First aid (%d)"%game.medkits,828,393,200,first_aid).disabled = game.medkits==0 or game.vitality.health(game.pilot)>=100
+ button("First aid (%d)"%game.medkits,828,393,200,first_aid).disabled = game.vitality.down(game.pilot) or game.medkits==0 or game.vitality.health(game.pilot)>=game.vitality.MAX_HEALTH
  label("Gear    /    Rifle   %d/%d       Pistol   %d/%d       Medkits   %d/%d       Mag-boots   %s"%[game.ammo[0],game.reserve[0],game.ammo[1],game.reserve[1],game.medkits,game.MEDKIT_MAX,"on" if game.boots else "off"],46,478,990,21,AMBER)
  button("Save game",46,549,244,save_slot).disabled = game.breach!=null
  button("Load manual save",302,549,244,load_slot.bind(false)).disabled = game.breach!=null or not FileAccess.file_exists(game.checkpoint.filename(game))
  label("Autosave every 15 s outside combat",580,565,465,18,ICE)
 
 func first_aid():
- game.medkits -= 1
- game.vitality.heal(game.pilot,50.0)
- state.note("Used first aid")
- open("Profile")
+ if game.use_medkit():
+  open("Profile")
 
 func assist(actor: Node3D):
  game.vitality.recover(actor)

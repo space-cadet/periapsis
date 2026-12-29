@@ -71,6 +71,7 @@ func _add_door(id: String, title: String, atrium_pos: Vector3, yaw: float, room_
 		"target_open": start_open,
 		"stay_open": start_open,
 		"manual_seal": false,
+		"manual_override": false,
 		"close_delay": 0.0,
 		"leaf_l_base_x": leaf_l.position.x if leaf_l else 0.0,
 		"leaf_r_base_x": leaf_r.position.x if leaf_r else 0.0,
@@ -92,29 +93,54 @@ func _apply_door_visuals(id: String):
 		d.leaf_r.position.x = float(d.leaf_r_base_x) + amt * 0.94
 	d.col_l.position = Vector3(-0.48 - amt * 0.94, 1.29, 0.0)
 	d.col_r.position = Vector3(0.48 + amt * 0.94, 1.29, 0.0)
-	var tint := AMBER if d.manual_seal else (MINT if amt > 0.6 else CYAN)
+	var tint := AMBER if (d.manual_seal or d.manual_override) else (MINT if amt > 0.6 else CYAN)
 	for led in [d.led, d.led_back]:
 		var mat := led.material_override as StandardMaterial3D
 		if mat:
 			mat.albedo_color = tint
 			mat.emission = tint
 
+func _powered(id: String) -> bool:
+	return not game.station_systems or game.station_systems.door_powered(id)
+
 func is_passable(id: String) -> bool:
-	return not doors.has(id) or not bool(doors[id].manual_seal)
+	if not doors.has(id):
+		return true
+	var d: Dictionary = doors[id]
+	return not bool(d.manual_seal) and (_powered(id) or (bool(d.get("manual_override", false)) and float(d.open_amount) > 0.35))
 
 func is_open(id: String) -> bool:
 	return doors.has(id) and float(doors[id].open_amount) > 0.6
 
 func sound_attenuation(world_a: Vector3, world_b: Vector3) -> float:
-	var ra := Rooms.room_at(world_a, game.DOCK)
-	var rb := Rooms.room_at(world_b, game.DOCK)
-	if ra == rb:
+	var start_room := Rooms.room_at(world_a, game.DOCK)
+	var goal_room := Rooms.room_at(world_b, game.DOCK)
+	if start_room == goal_room:
 		return 1.0
-	for id in doors:
-		var d: Dictionary = doors[id]
-		if (d.room_a == ra and d.room_b == rb) or (d.room_a == rb and d.room_b == ra):
-			return 1.0 if float(d.open_amount) > 0.35 else 0.35
-	return 0.35
+	var best := {start_room: 1.0}
+	var settled := {}
+	for _step in Rooms.ADJACENCY.size():
+		var current := ""
+		var current_gain := -1.0
+		for room in best:
+			if not settled.has(room) and float(best[room]) > current_gain:
+				current = str(room)
+				current_gain = float(best[room])
+		if current.is_empty():
+			break
+		if current == goal_room:
+			return current_gain
+		settled[current] = true
+		for neighbor in Rooms.ADJACENCY[current]:
+			var door_id = Rooms.ADJACENCY[current][neighbor]
+			var edge_gain := 1.0
+			if door_id != null:
+				var door: Dictionary = doors.get(str(door_id), {})
+				edge_gain = 1.0 if float(door.get("open_amount", 0.0)) > 0.35 else 0.35
+			var candidate := current_gain * edge_gain
+			if candidate > float(best.get(neighbor, 0.0)):
+				best[neighbor] = candidate
+	return float(best.get(goal_room, 0.35))
 
 func toggle_open(id: String) -> bool:
 	if not doors.has(id):
@@ -123,7 +149,16 @@ func toggle_open(id: String) -> bool:
 	if d.manual_seal:
 		game.info("Door sealed — unseal first")
 		return false
-	var next_open: bool = not (d.target_open or d.stay_open)
+	var powered := _powered(id)
+	var next_open: bool
+	if not powered:
+		next_open = not bool(d.get("manual_override", false))
+		d.manual_override = next_open
+		game.info(d.title + (" emergency release opening" if next_open else " emergency release closing"))
+	else:
+		next_open = not (d.target_open or d.stay_open)
+		d.manual_override = false
+		game.info(d.title + (" opening" if next_open else " closing"))
 	d.stay_open = next_open
 	d.target_open = next_open
 	d.close_delay = 0.0
@@ -131,7 +166,7 @@ func toggle_open(id: String) -> bool:
 		game.soundscape.cue("Objects", "clank", d.root.global_position + Vector3.UP * 1.4, -7.0, 0.82)
 	if game.get("breach"):
 		game.breach.emit_sound(d.root.global_position, 10.0, "door")
-	game.info(d.title + (" opening" if next_open else " closing"))
+	_apply_door_visuals(id)
 	return true
 
 func toggle_seal(id: String) -> bool:
@@ -140,6 +175,7 @@ func toggle_seal(id: String) -> bool:
 	var d: Dictionary = doors[id]
 	d.manual_seal = not bool(d.manual_seal)
 	if d.manual_seal:
+		d.manual_override = false
 		d.stay_open = false
 		d.target_open = false
 		d.close_delay = 0.0
@@ -151,6 +187,16 @@ func toggle_seal(id: String) -> bool:
 	game.info(d.title + (" sealed" if d.manual_seal else " unsealed"))
 	_apply_door_visuals(id)
 	return true
+
+func clear_emergency_overrides():
+	for id in doors:
+		var d: Dictionary = doors[id]
+		if bool(d.get("manual_override", false)):
+			d.manual_override = false
+			d.target_open = false
+			d.stay_open = false
+			d.close_delay = 0.0
+			_apply_door_visuals(id)
 
 func _someone_near(center: Vector3) -> bool:
 	if game.pilot.global_position.distance_to(center) <= AUTO_REACH and absf(game.pilot.global_position.y - center.y) < 2.0:
@@ -169,7 +215,12 @@ func _physics_process(dt: float):
 	for id in doors:
 		var d: Dictionary = doors[id]
 		var center: Vector3 = d.root.global_position
-		if not d.manual_seal and not d.stay_open:
+		var powered := _powered(id)
+		if not powered and not bool(d.get("manual_override", false)):
+			d.target_open = false
+			d.stay_open = false
+			d.close_delay = 0.0
+		elif powered and not d.manual_seal and not d.stay_open:
 			if _someone_near(center):
 				if not d.target_open and game.get("breach"):
 					game.breach.emit_sound(center, 10.0, "door")
@@ -179,7 +230,7 @@ func _physics_process(dt: float):
 				d.close_delay -= dt
 				if d.close_delay <= 0.0:
 					d.target_open = false
-		var want := 1.0 if (not d.manual_seal and (d.target_open or d.stay_open)) else 0.0
+		var want := 1.0 if (not d.manual_seal and ((powered and (d.target_open or d.stay_open)) or bool(d.get("manual_override", false)))) else 0.0
 		var next := move_toward(float(d.open_amount), want, dt * 1.55)
 		if next != float(d.open_amount):
 			d.open_amount = next
@@ -200,10 +251,12 @@ func best_prompt() -> Dictionary:
 		if not get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 			continue
 		best_dist = dist
-		var state_txt := "Sealed" if d.manual_seal else ("Open" if d.open_amount > 0.6 else "Closed")
+		var powered := _powered(id)
+		var state_txt := "Sealed" if d.manual_seal else ("No power" if not powered and not bool(d.get("manual_override", false)) else ("Open" if d.open_amount > 0.6 else "Closed"))
 		var items := []
 		if not d.manual_seal:
-			items.append({"key": KEY_Y, "label": "Y  Close door" if (d.target_open or d.stay_open) else "Y  Open door", "action": toggle_open.bind(id)})
+			var open_label := "Y  Emergency close" if bool(d.get("manual_override", false)) else "Y  Emergency release" if not powered else ("Y  Close door" if (d.target_open or d.stay_open) else "Y  Open door")
+			items.append({"key": KEY_Y, "label": open_label, "action": toggle_open.bind(id)})
 		items.append({"key": KEY_H, "label": "H  Unseal door" if d.manual_seal else "H  Seal door", "action": toggle_seal.bind(id)})
 		best = {"title": "%s · %s" % [d.title, state_txt], "actions": items, "distance": dist}
 	return best
@@ -216,6 +269,7 @@ func snapshot() -> Dictionary:
 			"open": bool(d.target_open or d.stay_open),
 			"stay_open": bool(d.stay_open),
 			"manual_seal": bool(d.manual_seal),
+			"manual_override": bool(d.get("manual_override", false)),
 		}
 	return out
 
@@ -226,7 +280,7 @@ func valid(data) -> bool:
 		if not doors.has(id) or not data[id] is Dictionary:
 			return false
 		var row: Dictionary = data[id]
-		if not row.get("open", false) is bool or not row.get("manual_seal", false) is bool:
+		if not row.get("open", false) is bool or not row.get("manual_seal", false) is bool or not row.get("manual_override", false) is bool:
 			return false
 	return true
 
@@ -236,11 +290,13 @@ func restore(data: Dictionary):
 		if data.has(id):
 			var row: Dictionary = data[id]
 			d.manual_seal = bool(row.get("manual_seal", false))
+			d.manual_override = bool(row.get("manual_override", false)) and not _powered(id) and not d.manual_seal
 			d.stay_open = bool(row.get("stay_open", row.get("open", false))) and not d.manual_seal
 			d.target_open = bool(row.get("open", false)) and not d.manual_seal
 		else:
 			var default_open: bool = (id == "dock_door")
 			d.manual_seal = false
+			d.manual_override = false
 			d.stay_open = default_open
 			d.target_open = default_open
 		d.open_amount = 1.0 if (not d.manual_seal and (d.target_open or d.stay_open)) else 0.0

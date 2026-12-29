@@ -1,0 +1,52 @@
+{
+  "verts": 816,
+  "tris": 1308,
+  "materials": 8,
+  "bones": 0,
+  "size_m": [
+    6.0,
+    0.45,
+    4.2
+  ],
+  "min_m": [
+    -3.0,
+    -0.225,
+    -2.1
+  ],
+  "max_m": [
+    3.0,
+    0.225,
+    2.1
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "asset_id": "bay_door",
+  "godot_size_m": [
+    6.0,
+    4.2,
+    0.45
+  ],
+  "nodes": [
+    "BayDoorLeaf",
+    "ViewportGlass"
+  ],
+  "root_node": "BayDoorLeaf",
+  "viewport_opening_m": [
+    4.5,
+    2.2
+  ],
+  "viewport_center_godot_m": [
+    0.35,
+    0.1,
+    0.0
+  ],
+  "articulated_nodes": [
+    "ViewportGlass"
+  ],
+  "door_match": "BayDoorLeft directly; rotate Y by PI for BayDoorRight",
+  "glb_kb": 255.9,
+  "budget_ok": true
+}

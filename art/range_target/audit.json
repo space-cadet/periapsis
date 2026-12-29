@@ -1,0 +1,45 @@
+{
+  "verts": 938,
+  "tris": 1752,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    4.8,
+    1.56,
+    4.78
+  ],
+  "min_m": [
+    -2.4,
+    -0.78,
+    -2.39
+  ],
+  "max_m": [
+    2.4,
+    0.78,
+    2.39
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "asset_id": "range_target",
+  "godot_size_m": [
+    4.8,
+    4.78,
+    1.56
+  ],
+  "nodes": [
+    "TargetFrame",
+    "Core",
+    "HaloRing"
+  ],
+  "root_node": "TargetFrame",
+  "articulated_nodes": [
+    "Core",
+    "HaloRing"
+  ],
+  "span_m": 4.8,
+  "glb_kb": 446.7,
+  "budget_ok": true
+}

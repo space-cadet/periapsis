@@ -152,18 +152,7 @@ func execute_wheel(index: int):
    game.info("Lamp " + ("on" if game.lamp.visible else "off"))
   4:
    if game.get("medkits")!=null and game.get("vitality")!=null:
-    if game.vitality.health(game.pilot)>=100.0:
-     game.info("Health full")
-    elif game.medkits<=0:
-     game.info("No medkits left")
-    else:
-     game.medkits -= 1
-     game.vitality.heal(game.pilot,50.0)
-     if game.get("station"):
-      game.station.note("Used first aid")
-     if game.get("soundscape"):
-      game.soundscape.cue("Objects","lift",game.pilot.global_position,-5.0,1.15)
-     game.info("First aid   %d / 100 HP"%ceili(game.vitality.health(game.pilot)))
+    game.use_medkit()
    else:
     game.info("No medkits in cargo lab")
   5:
@@ -221,6 +210,8 @@ func _notification(what):
 
 func _input(event):
  if game.api_settings.visible or (game.get("terminal") and game.terminal.page!=""):
+  return
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded:
   return
  if game.has_method("toggle_residents") and game.residents and game.residents.chat.visible:
   return

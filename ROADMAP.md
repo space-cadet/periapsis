@@ -2,6 +2,8 @@
 
 Each step should leave a playable phone build. Adjust the order as playtests reveal what needs work.
 
+Godot remains the main implementation. Run [progressively harder browser experiments](memory-bank/implementation-details/browser-experiments.md) alongside relevant milestones to assess a possible WebGL port on the Nord 4.
+
 - **0.8.2 — Injury and recovery.** Take damage from combat and impacts, help fallen residents, recover at the dock and resume a saved game.
 - **0.8.3 — Supplies.** Carry, expend and replenish ammunition and medical supplies.
 - **0.8.4 — Intruders.** Give aliens perception and independent decisions. Keep resident responses individual.

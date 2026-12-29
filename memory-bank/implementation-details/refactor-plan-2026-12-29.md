@@ -5,7 +5,7 @@ Actionable plans derived from the read-only audit documented in:
 - [design-audit-2026-12-29.md](design-audit-2026-12-29.md) — overarching design & logic themes
 - [bug-ledger-2026-12-29.md](bug-ledger-2026-12-29.md) — individual verified bugs (`BUG-01`–`BUG-66`)
 
-**Status**: Proposed plan only. No code changes have been made.
+**30 December 2026** — Phase 1 implemented in the 0.8.5 build 26 playtest APK. The source snapshot passed 35 headless tests plus three local agent scenarios. The APK passed v2/v3 signature checks. Nord 4 playtesting and the separate Phase 2 backlog remain open.
 
 ---
 
@@ -106,9 +106,11 @@ These four pillars eliminate the highest-risk classes of integration bugs at the
 
 ### Phase 1 Verification Plan
 
-1. **Existing headless suite** via `/Users/deepak/Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 90 --path game -s res://tests/<test>.gd`:
+1. **Existing headless suite** via `/Users/deepak/Applications/Godot.app/Contents/MacOS/Godot --headless --fixed-fps 90 --path game --script res://tests/<test>.gd`:
    - `routes_test.gd`, `vitality_test.gd`, `supplies_test.gd`, `breach_test.gd`, `intruder_test.gd`, `residents_test.gd`, `fieldwork_test.gd`, `encounter_test.gd`, `agents_test.gd`, `pip_agent_test.gd`, `terminal_test.gd`, `traversal_test.gd`.
-2. **New regression test** `game/tests/integration_design_test.gd` covering:
+   Use the full `--script` flag so the startup menu does not pause the simulation. Append `-- --touch` for supplies and terminal tests. For the three bridge scenarios, run `npm test`, `ENCOUNTER=1 npm test` and `FIELDWORK=1 npm test` from `agents/`. These commands launch the local WebSocket fixture and Godot together.
+
+2. **Regression tests** in `game/tests/routing_design_test.gd`, `game/tests/combat_design_test.gd` and `game/tests/integration_design_test.gd` covering:
    - Door-aware `residents.route_to(...)`, empty result when all Lab routes are sealed, and Pip return route not double-applying `+1.35 m`.
    - `sound_attenuation()` returning `1.0` across open `upper_passage <-> lab` and open `atrium -> corridor -> lab`, and `0.35` across a closed door.
    - Zero-G East Wing resident physics not clamping `x` back to `17.5`.

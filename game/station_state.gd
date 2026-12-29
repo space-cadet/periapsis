@@ -13,7 +13,7 @@ var last_room := ""
 
 const BODY := "mode vel ang_vel tilt recover_elapsed recover_duration recover_start_tilt impact_speed bounces last_gravity prev_pos est_vel just_recovered initialized"
 const SOCIAL := "stress danger_weight danger_at last_update"
-const ROUTINE := "clock waypoint guiding returning stop_time fed direction pip_route pip_target_id anya_task anya_wait_gravity anya_target_id anya_guiding anya_returning anya_route anya_wp anya_stop_time last_gravity"
+const ROUTINE := "clock waypoint guiding returning stop_time fed direction pip_route pip_route_door_state pip_target_id anya_task anya_wait_gravity anya_target_id anya_guiding anya_returning anya_route anya_route_door_state anya_wp anya_stop_time last_gravity"
 const KEEPER := "water moisture task trips"
 
 func time_text() -> String:
@@ -32,14 +32,15 @@ func remember(i: int, line: String):
 func tick(dt: float):
  var pos: Vector3 = game.pilot.global_position
  var speed: float = game.pilot.velocity.length()
+ var gravity_idx: int = game.gravity_index_at(pos) if game.has_method("gravity_index_at") else game.gravity_index
  stats.seconds += dt
- stats.time[game.gravity_index] += dt
+ stats.time[gravity_idx] += dt
  stats.peak = maxf(stats.peak,speed)
  if previous.is_finite():
   var step := previous.distance_to(pos)
   if step<=maxf(.5,(speed+2)*dt):
    stats.distance += step
-   if game.gravity_index==3 and not game.boots:
+   if gravity_idx==3 and not game.boots:
     stats.flight += step
  previous = pos
  const Rooms := preload("res://station_rooms.gd")
@@ -111,6 +112,8 @@ func snapshot() -> Dictionary:
   data["supplies"] = game.supplies.snapshot()
  if game.get("doors"):
   data["doors"] = game.doors.snapshot()
+ if game.get("station_systems"):
+  data["systems"] = game.station_systems.snapshot()
  return data
 
 func valid(data, host) -> bool:
@@ -121,6 +124,8 @@ func valid(data, host) -> bool:
  if data.has("supplies") and host.get("supplies") and not host.supplies.valid(data.supplies):
   return false
  if data.has("doors") and host.get("doors") and not host.doors.valid(data.doors):
+  return false
+ if data.has("systems") and host.get("station_systems") and not host.station_systems.valid(data.systems):
   return false
  for id in data.get("vitality",{}):
   var record = data.vitality[id]
@@ -208,6 +213,8 @@ func restore(data: Dictionary):
  game.vitality.restore(data.get("vitality",{}))
  if game.get("supplies"):
   game.supplies.restore(data.get("supplies",{}))
+ if game.get("station_systems"):
+  game.station_systems.restore(data.get("systems", {}))
  if game.get("doors"):
   game.doors.restore(data.get("doors",{}))
  for i in game.props.size():

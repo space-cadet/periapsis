@@ -26,10 +26,10 @@ func resident_busy() -> bool:
  var r = game.get("residents")
  if not r:
   return false
- return r.talking>=0 or r.nearby>=0 or r.guiding or r.anya_guiding or r.remote>=0 or not r.actions.is_empty() or (r.chat and r.chat.visible) or (r.field!=null and r.field.phase!="") or (r.encounter!=null and r.encounter.phase!="")
+ return r.talking>=0 or r.nearby>=0 or r.remote>=0 or not r.actions.is_empty() or (r.chat and r.chat.visible) or (r.field!=null and r.field.phase!="") or (r.encounter!=null and r.encounter.phase!="")
 
 func hidden_by_ui() -> bool:
- return get_tree().paused or game.terminal.page!="" or game.api_settings.visible or (game.get("vitality") and game.vitality.down(game.pilot)) or resident_busy()
+ return get_tree().paused or game.terminal.page!="" or game.api_settings.visible or (game.get("vitality") and game.vitality.down(game.pilot)) or (game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded) or resident_busy()
 
 func set_prompt(title: String, items: Array):
  var labels: Array[String] = []
@@ -103,7 +103,7 @@ func _physics_process(_dt):
   return
  var prompt := {}
  var best_d := INF
- for source in [game.get("supplies"), game.get("doors")]:
+ for source in [game.get("supplies"), game.get("doors"), game.get("station_systems"), game.get("shuttle_dock")]:
   if source and source.has_method("best_prompt"):
    var cand: Dictionary = source.best_prompt()
    if not cand.is_empty() and float(cand.get("distance", 0.0)) < best_d:

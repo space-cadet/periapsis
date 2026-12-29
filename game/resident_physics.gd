@@ -11,7 +11,7 @@ var rest_radius := 0.22
 var lift_impulse := 0.55
 var spin_scale := 0.6
 var bounds_min := Vector3(-15.5, 0.0, -13.0)
-var bounds_max := Vector3(17.5, 12.0, 11.2)
+var bounds_max := Vector3(46.5, 12.0, 11.2)
 var seed_id := 1
 var allow_upper_deck := true
 
@@ -78,7 +78,7 @@ func apply_impulse(local_impulse: Vector3, mass_kg: float, hit_offset := Vector3
 		var torque := hit_offset.cross(local_impulse) / maxf(mass_kg * 0.25, 1.0)
 		ang_vel = (ang_vel + torque).limit_length(4.5)
 	else:
-		vel += Vector3(dv.x * 2.2, maxf(0.35, minf(1.8, dv.length() * 1.4)), dv.z * 2.2)
+		vel += Vector3(dv.x * 2.2, maxf(0.35, minf(1.8, dv.length() * 1.8)), dv.z * 2.2)
 		vel = vel.limit_length(6.0)
 		mode = Mode.FALLING
 		bounces = 0

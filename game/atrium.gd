@@ -69,6 +69,9 @@ func add_prop(at: Vector3, size: Vector3, tint: Color, kg: float, is_cylinder :=
  props.append(body)
  return body
 
+var plaza_sun: DirectionalLight3D
+var plaza_env: WorldEnvironment
+
 func build_plaza():
  var sun := DirectionalLight3D.new()
  sun.rotation_degrees = Vector3(-38,-32,0)
@@ -77,6 +80,7 @@ func build_plaza():
  sun.shadow_enabled = true
  sun.directional_shadow_max_distance = 55
  add_child(sun)
+ plaza_sun = sun
  var sky := WorldEnvironment.new()
  sky.environment = Environment.new()
  sky.environment.background_mode = Environment.BG_COLOR
@@ -85,6 +89,7 @@ func build_plaza():
  sky.environment.ambient_light_color = Color("ccdeff")
  sky.environment.ambient_light_energy = .84
  add_child(sky)
+ plaza_env = sky
  solid(Vector3(0,-.2,0),Vector3(40,.4,30),PEARL)
  solid(Vector3(0,9.4,15),Vector3(40,11.2,.4),BLUE)
  sign_at(Vector3(0,3.25,14.3),"CARGO   /   DRONE DRILL",PI)
@@ -342,6 +347,10 @@ func _ready():
  doors.name = "Doors"
  add_child(doors)
  move_child(doors,0)
+ station_systems = preload("res://station_systems.gd").new()
+ station_systems.name = "StationSystems"
+ add_child(station_systems)
+ move_child(station_systems,0)
  world_prompt.name = "WorldPrompt"
  add_child(world_prompt)
  move_child(world_prompt,0)
@@ -406,12 +415,397 @@ func arrive(plaza: bool):
  pilot.position = DOCK*Vector3(0,.05,13) if plaza else Vector3(0,.05,9)
  pilot.rotation = Vector3(0,PI if plaza else 0.0,0)
  pilot.velocity = Vector3.ZERO
+ reset_posture_and_traversal()
  head.rotation = Vector3.ZERO
  orbit = false
  equip(2 if plaza else 0)
  info("Pip is ahead. Look left for Anya and the skitter by the planter." if plaza and residents else "Walk through the dock to change rooms.")
 
+func use_medkit() -> bool:
+ if vitality.down(pilot):
+  info("Cannot use first aid while incapacitated")
+  return false
+ if medkits<=0:
+  info("No medkits left")
+  return false
+ if vitality.health(pilot)>=vitality.MAX_HEALTH:
+  info("Health full")
+  return false
+ medkits -= 1
+ vitality.heal(pilot,50.0)
+ station.note("Used first aid")
+ soundscape.cue("Objects","lift",pilot.global_position,-5.0,1.15)
+ info("First aid   %d / 100 HP"%ceili(vitality.health(pilot)))
+ return true
+
+const SHUTTLE_DOCK_ORIGIN := Vector3(0.0, 0.0, 500.0)
+var shuttle_dock
+var dock_return_state := {}
+var cockpit_ui_state := {}
+var restoring_shuttle := false
+
+func in_shuttle_dock() -> bool:
+ return shuttle_dock != null and is_instance_valid(shuttle_dock)
+
+func _flight_prefs_path() -> String:
+ return "user://test-flight-controls.cfg" if ("--test-controls" in OS.get_cmdline_user_args() or OS.get_cmdline_args().has("--script")) else "user://flight-controls-v1.cfg"
+
+func _flash_teleport():
+ var layer := CanvasLayer.new()
+ layer.layer = 30
+ var rect := ColorRect.new()
+ rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ rect.color = Color(0.32, 0.90, 1.0, 0.55)
+ layer.add_child(rect)
+ get_tree().root.add_child(layer)
+ var tw := rect.create_tween()
+ tw.tween_property(rect, "color:a", 0.0, 0.42)
+ tw.tween_callback(layer.queue_free)
+
+func _on_shuttle_flight_mode_changed(_mode: int):
+ if not restoring_shuttle and is_inside_tree():
+  station.save()
+
+func enter_shuttle_dock(from_save := false) -> bool:
+ if in_shuttle_dock():
+  return false
+ if not from_save:
+  if not in_atrium() or held or hands_busy() or breach != null or vitality.down(pilot):
+   info("Enter the Atrium with hands free before travelling to Shuttle Dock.")
+   return false
+  if residents and residents.chat and residents.chat.visible:
+   return false
+  if terminal and terminal.page != "":
+   return false
+ dock_return_state = {
+  "pilot_transform": pilot.global_transform,
+  "pilot_velocity": pilot.velocity,
+  "pilot_motion_mode": pilot.motion_mode,
+  "head_rotation": head.rotation,
+  "camera_far": camera.far,
+  "plaza_environment": plaza_env.environment if is_instance_valid(plaza_env) else null,
+  "plaza_sun_visible": plaza_sun.visible if is_instance_valid(plaza_sun) else true,
+  "hidden_world_nodes": [],
+ }
+ var hidden_nodes: Array = dock_return_state["hidden_world_nodes"]
+ for child in get_children():
+  if child is Node3D and child != pilot and child != camera and child != plaza_sun and (child as Node3D).visible:
+   hidden_nodes.append(child)
+   (child as Node3D).visible = false
+ var dock = preload("res://shuttle_dock.gd").new()
+ dock.embedded = true
+ dock.position = SHUTTLE_DOCK_ORIGIN
+ dock.touch_mode = touch_mode
+ if api_settings and api_settings.get("audio"):
+  dock.voice_coach = api_settings.audio
+ dock.bind_operator(pilot, camera)
+ dock.return_requested.connect(return_from_shuttle_dock)
+ dock.board_changed.connect(_on_shuttle_board_changed)
+ dock.save_requested.connect(save_shuttle_flight)
+ shuttle_dock = dock
+ get_tree().root.add_child(dock)
+ if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed"):
+  dock.shuttle.flight_mode_changed.connect(_on_shuttle_flight_mode_changed)
+ if is_instance_valid(plaza_env):
+  plaza_env.environment = dock.build_space_environment()
+ if is_instance_valid(plaza_sun):
+  plaza_sun.visible = false
+ camera.far = 3000.0
+ pilot.global_position = dock.to_global(Vector3(0.0, 0.05, 16.0))
+ pilot.rotation = Vector3.ZERO
+ pilot.velocity = Vector3.ZERO
+ head.rotation = Vector3.ZERO
+ reset_posture_and_traversal()
+ if touch_ui:
+  touch_ui.release_all()
+ station.previous = Vector3.INF
+ if not from_save:
+  if soundscape:
+   soundscape.cue("Objects", "lift", pilot.global_position, -6.0, 1.35)
+  _flash_teleport()
+  station.save()
+ info("Shuttle Dock  /  Walk to the shuttle or return arch")
+ return true
+
+func save_shuttle_flight() -> bool:
+ var ok: bool = checkpoint.save_game(self, false)
+ if ok:
+  checkpoint.save_game(self, true)
+ if in_shuttle_dock():
+  shuttle_dock.input_hint = "Flight saved." if ok else "Could not save flight."
+  shuttle_dock._refresh_ui()
+ return ok
+
+func shuttle_save_snapshot() -> Dictionary:
+ if not in_shuttle_dock() or shuttle_dock.shuttle == null:
+  return {}
+ var snap := {
+  "in_dock": true,
+  "boarded": bool(shuttle_dock.boarded),
+  "dock_pilot_local_pos": shuttle_dock.to_local(pilot.global_position),
+  "dock_pilot_yaw": float(pilot.rotation.y),
+  "dock_head_rot": head.rotation,
+  "flight": shuttle_dock.shuttle.snapshot(),
+  "flight_assist": bool(shuttle_dock.shuttle.flight_assist),
+  "bay_door_open": float(shuttle_dock.bay_door_open),
+ }
+ if is_instance_valid(shuttle_dock.course):
+  snap["course"] = shuttle_dock.course.snapshot()
+ return snap
+
+func _is_finite_vec3(v: Variant) -> bool:
+ return v is Vector3 and is_finite(v.x) and is_finite(v.y) and is_finite(v.z)
+
+func valid_shuttle_save(data: Variant) -> bool:
+ if not data is Dictionary or not data.has_all(["in_dock", "boarded", "flight"]):
+  return false
+ if not (data.in_dock is bool) or not (data.boarded is bool):
+  return false
+ if not bool(data.in_dock):
+  return true
+ if data.has("dock_pilot_local_pos") and not _is_finite_vec3(data.dock_pilot_local_pos):
+  return false
+ if data.has("dock_pilot_yaw") and not ((data.dock_pilot_yaw is float or data.dock_pilot_yaw is int) and is_finite(float(data.dock_pilot_yaw))):
+  return false
+ if data.has("dock_head_rot") and not _is_finite_vec3(data.dock_head_rot):
+  return false
+ if data.has("flight_assist") and not (data.flight_assist is bool):
+  return false
+ if data.has("bay_door_open") and not ((data.bay_door_open is float or data.bay_door_open is int) and is_finite(float(data.bay_door_open))):
+  return false
+ if data.has("course") and not (data.course is Dictionary):
+  return false
+ if in_shuttle_dock() and shuttle_dock.shuttle != null:
+  return bool(shuttle_dock.shuttle.valid(data.flight))
+ var checker = preload("res://shuttle_flight.gd").new()
+ var ok: bool = bool(checker.valid(data.flight))
+ checker.free()
+ return ok
+
+func restore_shuttle_save(data: Dictionary) -> bool:
+ restoring_shuttle = true
+ if not bool(data.get("in_dock", false)):
+  if in_shuttle_dock():
+   return_from_shuttle_dock()
+  restoring_shuttle = false
+  return true
+ if not in_shuttle_dock():
+  if not enter_shuttle_dock(true):
+   restoring_shuttle = false
+   return false
+ if not shuttle_dock.shuttle.restore(data.flight):
+  restoring_shuttle = false
+  return false
+ if shuttle_dock.shuttle.flight_mode == 1:
+  var lp: Vector3 = shuttle_dock.to_local(shuttle_dock.shuttle.global_position)
+  if lp.z > -24.5 and lp.z < 24.5 and (absf(lp.x) > 5.0 or lp.y < 0.2 or lp.y > 4.6 or lp.z > 13.5):
+   shuttle_dock.shuttle.global_position = shuttle_dock.to_global(Vector3(clampf(lp.x, -4.0, 4.0), clampf(lp.y, 1.4, 3.8), clampf(lp.z, -24.0, 12.0)))
+   shuttle_dock.shuttle.linear_velocity = Vector3.ZERO
+   shuttle_dock.shuttle.angular_velocity = Vector3.ZERO
+ if data.has("flight_assist"):
+  shuttle_dock.shuttle.flight_assist = bool(data.flight_assist)
+  shuttle_dock.shuttle.control_prefs["flight_assist"] = bool(data.flight_assist)
+  shuttle_dock.shuttle._refresh_readout()
+ var target_open: float = 1.0 if int(shuttle_dock.shuttle.flight_mode) == 1 else 0.0
+ shuttle_dock.bay_doors_target = target_open
+ shuttle_dock.bay_door_open = clampf(float(data.get("bay_door_open", target_open)), 0.0, 1.0)
+ shuttle_dock._apply_bay_doors()
+ if data.has("course") and data.course is Dictionary and is_instance_valid(shuttle_dock.course):
+  shuttle_dock.course.restore(data.course)
+ if bool(data.get("boarded", false)):
+  shuttle_dock.board_from_save()
+ else:
+  if shuttle_dock.boarded:
+   shuttle_dock.exit_shuttle()
+  if data.has("dock_pilot_local_pos") and _is_finite_vec3(data.dock_pilot_local_pos):
+   pilot.global_position = shuttle_dock.to_global(data.dock_pilot_local_pos)
+  if data.has("dock_pilot_yaw"):
+   pilot.rotation = Vector3(0.0, float(data.dock_pilot_yaw), 0.0)
+  if data.has("dock_head_rot") and _is_finite_vec3(data.dock_head_rot):
+   head.rotation = data.dock_head_rot
+  pilot.velocity = Vector3.ZERO
+  reset_posture_and_traversal()
+ restoring_shuttle = false
+ return true
+
+func settings_snapshot() -> Dictionary:
+ var snap := {"display": {"map_enabled": map_enabled}}
+ if in_shuttle_dock() and shuttle_dock.shuttle != null:
+  snap["flight"] = shuttle_dock.shuttle.snapshot_control_settings()
+ else:
+  var cfg := ConfigFile.new()
+  var fprefs := {}
+  var flayout := {}
+  var fswap := false
+  if cfg.load(_flight_prefs_path()) == OK:
+   for key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll", "flight_assist"]:
+    fprefs[key] = bool(cfg.get_value("flight", key, false))
+   fprefs["thrust_scale"] = clampf(float(cfg.get_value("flight", "thrust_scale", 1.0)), 0.5, 1.5)
+   fprefs["rotation_scale"] = clampf(float(cfg.get_value("flight", "rotation_scale", 1.0)), 0.5, 1.5)
+   fprefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
+   var pm: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
+   fprefs["propulsion_mode"] = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
+   fswap = bool(cfg.get_value("flight", "swap_pads", false))
+   if cfg.has_section("layout"):
+    for key in cfg.get_section_keys("layout"):
+     var val: Variant = cfg.get_value("layout", key)
+     if val is Vector2 and is_finite(val.x) and is_finite(val.y):
+      flayout[String(key)] = val
+  snap["flight"] = {"control_prefs": fprefs, "swap_pads": fswap, "control_layout": flayout}
+ if touch_ui != null:
+  snap["touch"] = {
+   "sensitivity": float(touch_ui.sensitivity),
+   "opacity": float(touch_ui.opacity),
+   "toggle_sprint": bool(touch_ui.toggle_sprint),
+   "layout": touch_ui.layout.duplicate(true),
+  }
+ if soundscape != null:
+  snap["sound"] = soundscape.levels.duplicate(true)
+ return snap
+
+func restore_settings(data: Dictionary, persist_to_cfg := true) -> void:
+ if data.has("display") and data.display is Dictionary:
+  map_enabled = bool(data.display.get("map_enabled", map_enabled))
+  if persist_to_cfg:
+   var dcfg := ConfigFile.new()
+   dcfg.set_value("hud", "map", map_enabled)
+   dcfg.save("user://station-display.cfg")
+ if data.has("touch") and data.touch is Dictionary and touch_ui != null:
+  var td: Dictionary = data.touch
+  touch_ui.sensitivity = clampf(float(td.get("sensitivity", touch_ui.sensitivity)), 0.5, 2.0)
+  touch_ui.opacity = clampf(float(td.get("opacity", touch_ui.opacity)), 0.35, 1.0)
+  touch_ui.toggle_sprint = bool(td.get("toggle_sprint", touch_ui.toggle_sprint))
+  if td.has("layout") and td.layout is Dictionary:
+   touch_ui.layout = td.layout.duplicate(true)
+  touch_ui.queue_redraw()
+  if persist_to_cfg:
+   touch_ui.persist()
+ if data.has("sound") and data.sound is Dictionary and soundscape != null:
+  var sd: Dictionary = data.sound
+  for key in soundscape.levels.keys():
+   if sd.has(key):
+    if persist_to_cfg:
+     soundscape.change(key, int(sd[key]))
+    else:
+     soundscape.levels[key] = clampi(int(sd[key]), 0, 100)
+     if key in soundscape.loops:
+      soundscape.refresh_loop(key)
+ if data.has("flight") and data.flight is Dictionary:
+  var fd: Dictionary = data.flight
+  if in_shuttle_dock() and shuttle_dock.shuttle != null:
+   shuttle_dock.shuttle.apply_control_settings(fd, persist_to_cfg)
+  elif persist_to_cfg:
+   var cfg := ConfigFile.new()
+   var fp: Dictionary = fd.get("control_prefs", {}) if fd.get("control_prefs") is Dictionary else {}
+   for key in fp:
+    cfg.set_value("flight", String(key), fp[key])
+   cfg.set_value("flight", "swap_pads", bool(fd.get("swap_pads", false)))
+   var fl: Dictionary = fd.get("control_layout", {}) if fd.get("control_layout") is Dictionary else {}
+   for key in fl:
+    var val: Variant = fl[key]
+    if val is Vector2 and is_finite(val.x) and is_finite(val.y):
+     cfg.set_value("layout", String(key), val)
+   cfg.save(_flight_prefs_path())
+
+func _on_shuttle_board_changed(is_boarded: bool):
+ if is_boarded:
+  if not cockpit_ui_state.is_empty():
+   return
+  var canvas_states := []
+  for node in find_children("*", "CanvasLayer", true, false):
+   var layer := node as CanvasLayer
+   if layer:
+    canvas_states.append([layer, layer.visible])
+    layer.visible = false
+  cockpit_ui_state = {
+   "hud_visible": hud.visible,
+   "notice_visible": notice.visible,
+   "cross_visible": cross.visible,
+   "action_hint_visible": action_hint.visible,
+   "head_visible": head.visible,
+   "suit_visible": suit.visible,
+   "touch_ui_visible": touch_ui.visible if touch_ui else false,
+   "canvas_states": canvas_states,
+  }
+  if touch_ui:
+   touch_ui.release_all()
+   touch_ui.visible = false
+  hud.visible = false
+  notice.visible = false
+  cross.visible = false
+  action_hint.visible = false
+  head.visible = false
+  suit.visible = false
+ else:
+  if not cockpit_ui_state.is_empty():
+   hud.visible = bool(cockpit_ui_state.get("hud_visible", true))
+   notice.visible = bool(cockpit_ui_state.get("notice_visible", true))
+   cross.visible = bool(cockpit_ui_state.get("cross_visible", true))
+   action_hint.visible = bool(cockpit_ui_state.get("action_hint_visible", true))
+   head.visible = bool(cockpit_ui_state.get("head_visible", true))
+   suit.visible = bool(cockpit_ui_state.get("suit_visible", true))
+   for row in cockpit_ui_state.get("canvas_states", []):
+    if is_instance_valid(row[0]):
+     (row[0] as CanvasLayer).visible = bool(row[1])
+   if touch_ui:
+    touch_ui.release_all()
+    touch_ui.visible = bool(cockpit_ui_state.get("touch_ui_visible", true))
+   cockpit_ui_state.clear()
+  camera.current = true
+  if not touch_mode and not test_mode:
+   Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+ if not restoring_shuttle and in_shuttle_dock():
+  station.save()
+
+func return_from_shuttle_dock() -> bool:
+ if not in_shuttle_dock():
+  return false
+ var dock = shuttle_dock
+ if dock.boarded:
+  dock.exit_shuttle()
+ shuttle_dock = null
+ if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed") and dock.shuttle.flight_mode_changed.is_connected(_on_shuttle_flight_mode_changed):
+  dock.shuttle.flight_mode_changed.disconnect(_on_shuttle_flight_mode_changed)
+ if dock.return_requested.is_connected(return_from_shuttle_dock):
+  dock.return_requested.disconnect(return_from_shuttle_dock)
+ if dock.board_changed.is_connected(_on_shuttle_board_changed):
+  dock.board_changed.disconnect(_on_shuttle_board_changed)
+ if dock.save_requested.is_connected(save_shuttle_flight):
+  dock.save_requested.disconnect(save_shuttle_flight)
+ if dock.get_parent():
+  dock.get_parent().remove_child(dock)
+ dock.queue_free()
+ _on_shuttle_board_changed(false)
+ camera.far = float(dock_return_state.get("camera_far", 4000.0))
+ if is_instance_valid(plaza_env) and dock_return_state.get("plaza_environment") != null:
+  plaza_env.environment = dock_return_state["plaza_environment"]
+ if is_instance_valid(plaza_sun):
+  plaza_sun.visible = bool(dock_return_state.get("plaza_sun_visible", true))
+ for node in dock_return_state.get("hidden_world_nodes", []):
+  if is_instance_valid(node):
+   (node as Node3D).visible = true
+ pilot.global_transform = dock_return_state.get("pilot_transform", pilot.global_transform)
+ pilot.velocity = dock_return_state.get("pilot_velocity", Vector3.ZERO)
+ pilot.motion_mode = int(dock_return_state.get("pilot_motion_mode", CharacterBody3D.MOTION_MODE_GROUNDED))
+ pilot.visible = true
+ pilot.collision_layer = 1
+ pilot.collision_mask = 1
+ head.rotation = dock_return_state.get("head_rotation", Vector3.ZERO)
+ reset_posture_and_traversal()
+ dock_return_state.clear()
+ if touch_ui:
+  touch_ui.release_all()
+ station.previous = Vector3.INF
+ if not restoring_shuttle:
+  station.save()
+ info("Returned to Atrium from Shuttle Dock")
+ return true
+
 func switch_location():
+ if in_shuttle_dock():
+  info("Return to the Atrium before using the shortcut.")
+  return
  if held or hands_busy():
   info("Release your grip before using the shortcut.")
   return
@@ -451,7 +845,7 @@ func toggle_breach():
  if breach:
   end_breach("Attack cancelled")
   return
- if not in_atrium() or not residents or held or hands_busy() or residents.chat.visible:
+ if in_shuttle_dock() or not in_atrium() or not residents or held or hands_busy() or residents.chat.visible:
   info("Enter the populated atrium with hands free")
   return
  station.save()
@@ -501,10 +895,9 @@ func resolve_resident_shot(hit: Dictionary, direction: Vector3) -> Dictionary:
   var a: Node3D = residents.actors[i]
   if not is_instance_valid(a) or vitality.down(a):
    continue
-  var c: Vector3 = a.global_position+(Vector3.UP*0.78 if i==1 else (Vector3.UP*0.18 if i==2 else Vector3.ZERO))
-  var r: float = 0.28 if i==2 else 0.44
   var m: float = 85.0 if i==0 else (65.0 if i==1 else 8.0)
-  candidates.append({"actor":a,"center":c,"radius":r,"mass":m,"phys":residents.phys[i],"parent":residents,"pip":i==0})
+  for volume in resident_hit_volumes(a,i):
+   candidates.append({"actor":a,"center":volume.center,"radius":volume.radius,"mass":m,"phys":residents.phys[i],"parent":residents,"pip":i==0})
  var garden = get_node_or_null("WindowGarden")
  if garden and garden.get("keepers"):
   for k in garden.keepers.keepers:
@@ -535,24 +928,66 @@ func resolve_resident_shot(hit: Dictionary, direction: Vector3) -> Dictionary:
   return {}
  var actor: Node3D = best.actor
  var hit_world: Vector3 = best.point
- var mag := 8.0 if slot==0 else 4.0
- var parent_node: Node3D = best.parent
- var local_imp: Vector3 = parent_node.global_basis.inverse()*(dir*mag)
- var hit_off: Vector3 = parent_node.global_basis.inverse()*(hit_world-best.center)
- best.phys.apply_impulse(local_imp,float(best.mass),hit_off)
- vitality.damage(actor,10.0 if slot==0 else 6.0,"rifle fire" if slot==0 else "secondary fire")
- residents.disposition(actor).scare(residents.clock,residents.to_local(actor.global_position),0.45)
- drill.sparks(hit_world,-dir,12,Color("ff9e38"))
- drill.sound("clang",hit_world,-8)
- if breach and best.pip:
-  breach.jammed_until = breach.elapsed+1.7
+ apply_resident_shot(actor,hit_world,direction)
  return {"actor":actor,"point":hit_world}
+
+func apply_resident_shot(actor: Node3D, hit_world: Vector3, direction: Vector3) -> bool:
+ var index: int = residents.actors.find(actor)
+ var parent_node: Node3D = residents
+ var physics
+ var mass := 8.0
+ if index>=0:
+  physics = residents.phys[index]
+  mass = 85.0 if index==0 else (65.0 if index==1 else 8.0)
+ else:
+  var garden = get_node_or_null("WindowGarden")
+  if garden and garden.get("keepers"):
+   for keeper in garden.keepers.keepers:
+    if keeper.actor==actor:
+     physics = keeper.phys
+     parent_node = garden.keepers
+     break
+ if physics==null:
+  return false
+ var shot_dir := direction.normalized()
+ var mag := 20.0 if slot==0 else 12.0
+ var local_impulse: Vector3 = parent_node.global_basis.inverse()*(shot_dir*mag)
+ var hit_offset: Vector3 = parent_node.global_basis.inverse()*(hit_world-actor.global_position)
+ physics.apply_impulse(local_impulse,mass,hit_offset)
+ vitality.damage(actor,10.0 if slot==0 else 6.0,"rifle fire" if slot==0 else "secondary fire")
+ residents.disposition(actor).scare(residents.clock,residents.to_local(actor.global_position),0.45,"shot")
+ drill.sparks(hit_world,-shot_dir,12,Color("ff9e38"))
+ drill.sound("clang",hit_world,-8)
+ if breach and index==0:
+  breach.jammed_until = breach.elapsed+1.7
+ return true
+
+func resident_hit_volumes(actor: Node3D, index: int) -> Array[Dictionary]:
+ # Several short spheres follow each body from feet to head. The actor origin
+ # sits at a different height for Pip, Anya, and the skitter.
+ var offsets: Array[Vector3]
+ var radii: Array[float]
+ match index:
+  0:
+   offsets = [Vector3.DOWN*1.05,Vector3.DOWN*.59,Vector3.DOWN*.15,Vector3.UP*.22]
+   radii = [.31,.38,.39,.30]
+  1:
+   offsets = [Vector3.UP*.23,Vector3.UP*.78,Vector3.UP*1.35]
+   radii = [.28,.37,.30]
+  _:
+   offsets = [Vector3.DOWN*.12,Vector3.UP*.14,Vector3.UP*.38]
+   radii = [.23,.26,.22]
+ var result: Array[Dictionary] = []
+ for i in offsets.size():
+  result.append({"center":actor.global_position+offsets[i],"radius":radii[i]})
+ return result
 
 func atrium_shot(hit: Dictionary, direction: Vector3):
  drill.shoot(hit,direction,true)
- var struck := resolve_resident_shot(hit,direction)
- if breach and struck.is_empty():
+ if breach:
   breach.player_shot(hit,direction)
+ else:
+  resolve_resident_shot(hit,direction)
 
 func toggle_residents():
  end_breach("Attack cancelled")
@@ -571,6 +1006,8 @@ func tap_world_prompt(point: Vector2) -> bool:
  return world_prompt!=null and world_prompt.tap(point)
 
 func _unhandled_input(event):
+ if in_shuttle_dock() and shuttle_dock.boarded:
+  return
  if terminal.page!="":
   return
  if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB and not (residents and residents.chat.visible):
@@ -606,19 +1043,34 @@ func _unhandled_input(event):
 func _physics_process(dt):
  if vitality.down(pilot):
   return
+ if in_shuttle_dock() and shuttle_dock.boarded:
+  station.stats.seconds += dt
+  station.autosave += dt
+  if station.autosave >= 15.0:
+   station.save()
+  return
  super(dt)
  station.tick(dt)
  if recorder:
   hud.text = "REC    "+hud.text
  var room_id := Rooms.room_at(pilot.global_position,DOCK)
  var plaza := in_atrium()
+ if in_shuttle_dock():
+  drill.set_physics_process(false)
+  drill.counter.visible = false
+  drill.result.visible = false
+  hud.text = hud.text.replace("04   /   CARGO LAB","01   /   SHUTTLE DOCK")
+  if not touch_mode and timer<=0:
+   notice.text = "Walk to the shuttle or return arch     Y   Interact     V   View     G   Gravity     B   Boots     Esc   Release mouse"
+  return
  if breach:
   breach.update(dt)
- if not plaza and not drill.counter.visible and slot==2:
+ drill.set_physics_process(not plaza and breach==null)
+ if not plaza and breach==null and not drill.counter.visible and slot==2:
   info("Cargo bay drill     Choose a weapon in MORE → Actions to start." if touch_mode else "Cargo bay drill     1   Rifle     2   Pistol     Fire to start")
- drill.counter.visible = not plaza
- drill.result.visible = not plaza
- if not plaza:
+ drill.counter.visible = not plaza and breach==null
+ drill.result.visible = not plaza and breach==null
+ if not plaza and breach==null:
   if not touch_mode and timer<=0 and not held and not hands_busy():
    notice.text = "Atrium through rear door     M   Atrium shortcut     T   Restart drill     F2   Settings"
   return

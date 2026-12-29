@@ -30,7 +30,7 @@ func sees(a: int, b: int, radius: float) -> bool:
 func toggle():
  if phase!="":
   stop()
- elif bus.online() and r.talking<0 and not r.guiding and not r.returning and r.fed<=0:
+ elif bus.online() and r.talking<0 and not r.guiding and not r.returning and not r.anya_guiding and not r.anya_returning and not r.incapacitated(r.actors[0]) and not r.incapacitated(r.actors[1]) and not r.incapacitated(r.actors[2]) and r.fed<=0:
   lines.clear()
   phase = "watch"
   start = r.clock
@@ -42,6 +42,7 @@ func toggle():
 
 func stop():
  r.audio.stop()
+ r.pip_route.clear()
  if request:
   bus.send({"kind":"interrupt","actor":request.actor})
   request = {}

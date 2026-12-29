@@ -47,6 +47,8 @@ func leave():
  studying = false
  escort = false
  r.pip.task = ""
+ r.anya_task = ""
+ r.anya_wait_gravity = -1
 
 func ask(text: String, sample = null):
  interrupt()
@@ -55,16 +57,7 @@ func ask(text: String, sample = null):
   r.offer(r.options)
   return
  serial += 1
- var plan := "idle"
- if r.talking==0:
-  if escort and r.pip.task=="":
-   plan = "escorting to gallery, paused for question"
-  elif r.pip.task!="":
-   plan = r.pip.task
-   if plan=="guide_when":
-    plan += " "+r.pip.MODES[r.pip.target]
- elif studying:
-  plan = "studying skitter"
+ var plan: String = r.chat.current_plan_text()
  var actor_id := "pip" if r.talking==0 else "anya"
  pending = {"kind":"turn","actor":actor_id,"id":serial,
   "gravity":r.pip.MODES[r.game.gravity_index],"plan":plan,"text":text.left(500),"tick":r.clock}
@@ -73,6 +66,11 @@ func ask(text: String, sample = null):
  else:
   pending.neighborhood = r.directory.neighborhood(r,actor_id)
   pending.live_state = r.directory.describe_live_state(r,actor_id)
+  var context: String = r.chat.recent_shot_awareness(actor_id)
+  if not context.is_empty():
+   pending.live_state += "\n- "+context
+  if r.remote>=0:
+   pending.live_state += "\n- This conversation is via radio (remote); do not start a physical action."
  deadline = Time.get_ticks_msec()+39000
  send(pending)
  r.caption.text = "Thinking…"
@@ -95,6 +93,12 @@ func receive(reply):
   return
  if turn.has("sample") or reply.size()!=3:
   r.say("Invalid action.")
+  return
+ if r.remote>=0 and str(reply.get("tool","")) in ["assign_pip","lead_to","observe"]:
+  if r.chat:
+   r.chat.refuse_remote_physical_action(str(reply.get("tool","")))
+  else:
+   r.say("I can answer over the radio, but I can't start that physical action remotely.")
   return
  var args = reply.get("args")
  if r.talking==1 and reply.get("tool")=="observe" and args=={} and not studying:

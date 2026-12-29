@@ -13,11 +13,17 @@ func run():
  var r = lab.residents
  await start_at(lab.DOCK*Vector3(1,0,10),PI)
 
- # 1. Neighborhood directory: all 9 neighbors at INF, excludes self, finite radius restricts.
+ # 1. Neighborhood directory: every resident, keeper, and place is reachable at INF.
  var pip_ids: Array[String] = r.directory.neighborhood_ids(r,"pip")
  var anya_ids: Array[String] = r.directory.neighborhood_ids(r,"anya")
- check(pip_ids.size()==9 and "pip" not in pip_ids and "anya" in pip_ids and "dew" in pip_ids and "window_garden" in pip_ids,"Pip sees all 9 neighbors")
- check(anya_ids.size()==9 and "anya" not in anya_ids and "pip" in anya_ids and "gallery" in anya_ids and "moss" in anya_ids,"Anya sees all 9 neighbors")
+ var pip_expected: Array[String] = ["anya","skitter","dew","moss","gallery","arrivals","dock","planter","window_garden","lab"]
+ var anya_expected: Array[String] = ["pip","skitter","dew","moss","gallery","arrivals","dock","planter","window_garden","lab"]
+ pip_ids.sort()
+ anya_ids.sort()
+ pip_expected.sort()
+ anya_expected.sort()
+ check(pip_ids==pip_expected,"Pip sees exactly all other residents, keepers, and six places including Research Lab")
+ check(anya_ids==anya_expected,"Anya sees exactly all other residents, keepers, and six places including Research Lab")
  var near_pip: Array[String] = r.directory.neighborhood_ids(r,"pip",6.0)
  check("dock" in near_pip and "window_garden" not in near_pip,"Finite radius restricts distant targets")
  check(r.directory.find_target(r,"pip","window_garden",6.0).is_empty(),"find_target obeys radius")

@@ -38,3 +38,9 @@ The terminal's Actions page toggles residents, starts or ends an atrium attack, 
 MORE → Settings → AI & voice opens masked key entry, provider selection, searchable model rates and voice previews. Sound settings provide separate sliders and mute toggles for station ambience, footsteps, objects, creatures, falls, breathing, combat and music. On Mac use F2 or Esc then Settings. The provider panel returns to the terminal; touch preferences, audio levels and credentials remain separate from checkpoint saves.
 
 Asterion `0.8.3` adds a 6-wedge radial action wheel (`game/touch.gd`), 3-slot weapon cycling (`rifle`, `pistol`, `mag_tool`), and a contextual `Y`/`H` world prompt (`game/world_prompt.gd`) for supply lockers and dropped packs.
+
+## Flight controls & checkpoint sync (0.8.8)
+
+Inside the Shuttle cockpit (`game/shuttle_flight.gd`), `CONTROLS` (`KEY_O`) opens `ControlsPanel` with 6 axis inversions, `thrust_scale`/`rotation_scale` (`0.5–1.5×`), `VOICE COACH: ON / TEXT ONLY`, **`PropulsionModeButton`** (`CRUISE COUPLED` default — X/Y auto-brake while Z coasts; `FULL COUPLED` — all 3 axes auto-brake; `NEWTONIAN` — pure 6-DOF drift), `SWAP PADS`, `ARRANGE & REASSIGN` (`FlightLayoutEditor` for 15 movable controls with overlap/telemetry safe-area rejection and tap-two-to-swap), and `RECOVER TO BAY 01`. Preferences persist in `user://flight-controls-v1.cfg` (`user://test-flight-controls.cfg` under `--script`/`--test-controls`).
+
+As of Asterion `0.8.8` build `35`, `checkpoint.gd` also stores a synchronized `settings` snapshot (`flight`, `touch`, `sound`, `display`) inside checkpoints alongside the standalone `user://*.cfg` files so `Continue` and `Load manual save` restore control settings with the game state. Isolated `--script` tests keep `persist_to_cfg = false` so live player `.cfg` files remain untouched.

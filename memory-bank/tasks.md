@@ -55,7 +55,7 @@
 | T19b | Generate modular Blender kit and collision proxies | in_progress | MEDIUM | 2026-12-27 11:51:55 GMT+5:30 | [Details](tasks/T19b.md) |
 | T19c | Track import budgets, textures and animation sources | pending | MEDIUM | 2026-12-26 16:39:57 GMT+5:30 | [Details](tasks/T19c.md) |
 | T19d | Character modelling, spacesuit and equipment assets | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T19d.md) |
-| T19e | Blender, LLM and MPFB2 3D model generation pipeline | in_progress | MEDIUM | 2026-12-29 18:07:46 GMT+5:30 | [Details](tasks/T19e.md) |
+| T19e | Blender, LLM and MPFB2 3D model generation pipeline | in_progress | MEDIUM | 2026-12-30 04:01:02 GMT+5:30 | [Details](tasks/T19e.md) |
 | T2 | Android development environment | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T2.md) |
 | T20 | Android performance and optimization | pending | HIGH | 2026-12-26 16:39:57 GMT+5:30 | [Details](tasks/T20.md) |
 | T20a | Record cold launch, touch latency and frame times | in_progress | HIGH | 2026-12-27 13:01:31 GMT+5:30 | [Details](tasks/T20a.md) |
@@ -68,14 +68,14 @@
 | T21d | Native Godot cargo lab | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T21d.md) |
 | T21e | Drone elimination challenge | completed | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T21e.md) |
 | T21f | Add startup splash screen | pending | HIGH | 2026-12-27 22:48:52 GMT+5:30 | [Details](tasks/T21f.md) |
-| T21g | Asterion 0.8.5 architectural refactor and 66-bug stabilization pass | pending | HIGH | 2026-12-29 19:56:36 GMT+5:30 | [Details](tasks/T21g.md) |
+| T21g | Asterion 0.8.5 architectural refactor and 66-bug stabilization pass | in_progress | HIGH | 2026-12-30 04:01:01 GMT+5:30 | [Details](tasks/T21g.md) |
 | T22 | Space station and atrium | in_progress | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T22.md) |
 | T22a | Build a spacious walkable atrium | in_progress | HIGH | 2026-12-27 15:25:51 GMT+5:30 | [Details](tasks/T22a.md) |
 | T22b | Add observation windows, a planet and exterior activity | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T22b.md) |
 | T22c | Connect balconies, stairs, lifts and corridors | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T22c.md) |
 | T22d | Develop furniture, vegetation, signage and civilian interiors | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T22d.md) |
-| T22e | Establish distinct station facilities and functional areas | in_progress | HIGH | 2026-12-29 19:56:35 GMT+5:30 | [Details](tasks/T22e.md) |
-| T22f | Connect the station to spacecraft and mission departures | pending | HIGH | 2026-12-27 15:25:52 GMT+5:30 | [Details](tasks/T22f.md) |
+| T22e | Establish distinct station facilities and functional areas | in_progress | HIGH | 2026-12-30 04:01:01 GMT+5:30 | [Details](tasks/T22e.md) |
+| T22f | Connect the station to spacecraft and mission departures | in_progress | HIGH | 2026-12-30 04:01:02 GMT+5:30 | [Details](tasks/T22f.md) |
 | T23 | Inhabitants and autonomous behaviour | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23.md) |
 | T23a | Implement navigation, pathfinding and obstacle avoidance | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23a.md) |
 | T23b | Build an autonomous service robot | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23b.md) |

@@ -137,6 +137,10 @@ func _release_incapacitation(actor: Node3D):
  var physics = _physics_for(actor)
  if physics:
   physics.reset_grounded(actor.position,clampi(game.gravity_index,0,3))
+  if physics and game.gravity_index==3:
+   # reset_grounded records the current gravity, so step() would otherwise miss
+   # the transition that puts a recovered actor back into free flight.
+   physics.on_gravity_changed(actor,0,3)
  if actor==game.pilot:
   airborne = false
   peak_fall_speed = 0.0
@@ -147,11 +151,9 @@ func _respawn_pilot():
  pilot.position = game.DOCK*Vector3(0,0.05,13)
  pilot.rotation = Vector3(0,PI,0)
  pilot.velocity = Vector3.ZERO
- pilot.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+ game.reset_posture_and_traversal()
  game.boots = true
  game.head.rotation = Vector3.ZERO
- game.floor_grace = 0.0
- game.jump_buffer = 0.0
  airborne = false
  peak_fall_speed = 0.0
 

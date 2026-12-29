@@ -88,7 +88,7 @@ func hear(local_pos: Vector3, radius: float, kind: String, now: float, my_pos: V
 	if target == null:
 		next_scan = 0.0
 
-func on_damaged(incoming_dir: Vector3, now: float, my_pos: Vector3):
+func on_damaged(incoming_dir: Vector3, now: float, my_pos: Vector3, g_idx := 0):
 	var dir := incoming_dir
 	if dir.length_squared() < 0.0001:
 		dir = Vector3.FORWARD
@@ -96,12 +96,12 @@ func on_damaged(incoming_dir: Vector3, now: float, my_pos: Vector3):
 	evade_until = now + 1.35
 	next_scan = 0.0
 	if target == null:
-		last_heard_pos = _clamp_room(my_pos + hurt_dir * 6.0, 0)
+		last_heard_pos = _clamp_room(my_pos + hurt_dir * 6.0, g_idx)
 		heard_at = now
 
 func _clamp_room(p: Vector3, g_idx: int) -> Vector3:
 	var min_y := 1.2 if g_idx == 3 else 1.5
-	var max_y := 5.5 if g_idx == 3 else 3.6
+	var max_y := 5.5 if g_idx == 3 else (6.8 if p.y>=3.2 else 3.6)
 	return Vector3(
 		clampf(p.x, BOUNDS_MIN.x, BOUNDS_MAX.x),
 		clampf(p.y, min_y, max_y),

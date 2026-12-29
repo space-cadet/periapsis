@@ -1,0 +1,52 @@
+{
+  "verts": 1504,
+  "tris": 2696,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    2.13,
+    1.989,
+    2.955
+  ],
+  "min_m": [
+    -1.065,
+    -0.999,
+    -0.005
+  ],
+  "max_m": [
+    1.065,
+    0.99,
+    2.95
+  ],
+  "center_m": [
+    0.0,
+    -0.004,
+    1.473
+  ],
+  "asset_id": "teleport_terminal",
+  "godot_size_m": [
+    2.13,
+    2.955,
+    1.989
+  ],
+  "nodes": [
+    "TeleportPad",
+    "PadRing",
+    "EmitterCore",
+    "ScreenPanel"
+  ],
+  "root_node": "TeleportPad",
+  "articulated_nodes": [
+    "PadRing",
+    "EmitterCore",
+    "ScreenPanel"
+  ],
+  "budget_kb": 350.0,
+  "tris_budget": [
+    2000,
+    3500
+  ],
+  "open_front_godot": "+Z (Blender -Y)",
+  "glb_kb": 337.0,
+  "budget_ok": true
+}

@@ -2,6 +2,91 @@
 
 # Edit History
 
+- **2026-12-30 04:01:02 GMT+5:30** (night) [T22f]: Shipped Asterion 0.8.7-0.8.8 (builds 28-36): two-way Atrium <-> Shuttle Dock teleport with custom teleport_terminal GLBs at both ends, unified on-foot physics/controls, 5.8 m shadowed painted hangar deck, full 6-DOF flight with cockpit_interior + live MFDs + twin pulse cannons, drag/swap FlightLayoutEditor and CRUISE COUPLED/FULL COUPLED/NEWTONIAN propulsion modes, spaced orbital landmarks and textured Earth/Moon shaders, 6-gate tutorial course (limiter, steering arrow, chevrons, Pip voice/text coach) + 6-target range, cold-resume dock and full settings persistence, rounded zero-friction capsule hull + nose-in/nose-out docking + auto-unstick + RECOVER TO BAY 01. 7/7 headless suites green; signed 40M Asterion-0.8.8-36.apk installed on Nord 4.
+  - Created: `game/shuttle_dock.gd`
+  - Created: `game/shuttle_flight.gd`
+  - Created: `game/shuttle_course.gd`
+  - Created: `game/tests/shuttle_dock_test.gd`
+  - Created: `game/tests/shuttle_flight_test.gd`
+  - Created: `game/tests/shuttle_dock_integration_test.gd`
+  - Created: `memory-bank/implementation-details/shuttle-flight.md`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/checkpoint.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `game/station_systems.gd`
+  - Modified: `game/world_prompt.gd`
+  - Modified: `game/touch.gd`
+  - Modified: `build-android.sh`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `memory-bank/techContext.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+- **2026-12-30 04:01:02 GMT+5:30** (night) [T19e]: Authored 9 orbital/hero/teleport GLBs (orbital_gate, range_target, nav_buoy, bay_door, asterion_exterior v2, cockpit_interior, asteroid_cluster, comm_satellite, teleport_terminal) and 5 seamless 1024x512 equirectangular Earth/Moon maps (art/planets/) via Blender 4.5.3 LTS pipeline; packaged all into build 36.
+  - Created: `tools/orbital_assets.py`
+  - Created: `tools/hero_orbital_assets.py`
+  - Created: `tools/generate_planet_textures.py`
+  - Created: `tools/teleport_terminal.py`
+  - Created: `tools/make_orbital_sheet.py`
+  - Created: `tools/make_hero_orbital_sheet.py`
+  - Created: `art/orbital_gate/orbital_gate.glb`
+  - Created: `art/range_target/range_target.glb`
+  - Created: `art/nav_buoy/nav_buoy.glb`
+  - Created: `art/bay_door/bay_door.glb`
+  - Created: `art/asterion_exterior/asterion_exterior.glb`
+  - Created: `art/cockpit_interior/cockpit_interior.glb`
+  - Created: `art/asteroid_cluster/asteroid_cluster.glb`
+  - Created: `art/comm_satellite/comm_satellite.glb`
+  - Created: `art/teleport_terminal/teleport_terminal.glb`
+  - Created: `art/planets/earth_albedo.jpg`
+  - Created: `art/planets/earth_clouds.png`
+  - Created: `art/planets/earth_night.jpg`
+  - Created: `art/planets/moon_albedo.jpg`
+  - Created: `art/planets/moon_bump.jpg`
+  - Created: `art/orbital_assets_sheet.png`
+  - Created: `art/hero_orbital_sheet.png`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+- **2026-12-30 04:01:01 GMT+5:30** (night) [T22e]: Shipped Asterion 0.8.6 Station Systems (build 27): East Wing breaker panel and gravity console (game/station_systems.gd, breaker_panel.glb, gravity_console.glb, station_systems_test.gd), verified on Nord 4.
+  - Created: `game/station_systems.gd`
+  - Created: `game/tests/station_systems_test.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/station_doors.gd`
+  - Modified: `game/world_prompt.gd`
+  - Modified: `build-android.sh`
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `memory-bank/techContext.md`
+- **2026-12-30 04:01:01 GMT+5:30** (night) [T21g]: Implemented Asterion 0.8.5 Phase 1 architectural refactor (build 26): Pillars 1-4 + 5 Nord 4 playtest fixes + routing/combat/integration design tests (35 headless tests + 3 local agent scenarios passing, v2/v3 signed APK). Phase 2 backlog remains open.
+  - Modified: `README.md`
+  - Modified: `ROADMAP.md`
+  - Modified: `game/agent_bridge.gd`
+  - Modified: `game/api_settings.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/breach.gd`
+  - Modified: `game/disposition.gd`
+  - Modified: `game/fieldwork.gd`
+  - Modified: `game/health_hud.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/intruder_mind.gd`
+  - Modified: `game/jev_agent.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/resident_encounter.gd`
+  - Modified: `game/resident_physics.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/station_chat.gd`
+  - Modified: `game/station_directory.gd`
+  - Modified: `game/station_doors.gd`
+  - Modified: `game/station_rooms.gd`
+  - Modified: `game/station_state.gd`
+  - Modified: `game/supplies.gd`
+  - Modified: `game/threat_response.gd`
+  - Modified: `game/vitality.gd`
+  - Modified: `game/tests/neighborhood_gravity_test.gd`
+  - Modified: `game/tests/terminal_test.gd`
+  - Modified: `memory-bank/implementation-details/refactor-plan-2026-12-29.md`
+  - Created: `game/tests/combat_design_test.gd`
+  - Created: `game/tests/integration_design_test.gd`
+  - Created: `game/tests/routing_design_test.gd`
 - **2026-12-29 19:58:21 GMT+5:30** (evening) [META-1]: Established ongoing META-1 task and permanent audit playbook memory-bank/implementation-details/game-design-audits.md indexing the inaugural 2026-12-29 four-track audit (66 bugs, tracked for remediation in T21g).
   - Created: `memory-bank/implementation-details/game-design-audits.md`
   - Created: `memory-bank/implementation-details/design-audit-2026-12-29.md`

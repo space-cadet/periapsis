@@ -1,0 +1,46 @@
+{
+  "verts": 1588,
+  "tris": 2808,
+  "materials": 9,
+  "bones": 0,
+  "size_m": [
+    6.0,
+    1.75,
+    3.351
+  ],
+  "min_m": [
+    -3.0,
+    -0.655,
+    -1.12
+  ],
+  "max_m": [
+    3.0,
+    1.095,
+    2.231
+  ],
+  "center_m": [
+    0.0,
+    0.22,
+    0.556
+  ],
+  "asset_id": "comm_satellite",
+  "godot_size_m": [
+    6.0,
+    3.351,
+    1.75
+  ],
+  "nodes": [
+    "SatelliteBus",
+    "Dish",
+    "StatusBeacon"
+  ],
+  "root_node": "SatelliteBus",
+  "budget_kb": 350.0,
+  "span_m": 6.0,
+  "articulated_nodes": [
+    "Dish",
+    "StatusBeacon"
+  ],
+  "glb_kb": 274.3,
+  "budget_ok": true
+}

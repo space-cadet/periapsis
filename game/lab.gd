@@ -36,6 +36,7 @@ var props: Array[RigidBody3D] = []
 var held: RigidBody3D
 var space_used_for_throw := false
 var gravity_index := 0
+var station_systems
 var boots := true
 var third := false
 var orbit := false
@@ -291,6 +292,11 @@ func set_gravity(index: int):
  else:
   info(WORLDS[gravity_index]+"    %.2f m/s²"%G[gravity_index])
 
+func gravity_index_at(world_position: Vector3) -> int:
+ if station_systems and is_instance_valid(station_systems):
+  return station_systems.gravity_index_at(world_position)
+ return gravity_index
+
 func ray(offset: Vector3, mask := 1) -> Dictionary:
  var q := PhysicsRayQueryParameters3D.create(head.global_position,head.global_position+head.global_basis*offset,mask,[pilot.get_rid()])
  return get_world_3d().direct_space_state.intersect_ray(q)
@@ -345,9 +351,11 @@ func fire():
  if get("station"):
   var stats = get("station").stats
   stats.shots += 1
-  if drill.bots.has(hit.get("collider")):
+  if drill.counter.visible and get("breach")==null and drill.bots.has(hit.get("collider")):
    stats.hits += 1
- if drill and drill.counter.visible:
+ if get("breach")!=null and has_method("atrium_shot"):
+  call("atrium_shot",hit,direction)
+ elif drill and drill.counter.visible:
   drill.shoot(hit,direction)
  elif has_method("atrium_shot"):
   call("atrium_shot",hit,direction)
@@ -385,7 +393,7 @@ func _unhandled_input(event):
    KEY_SPACE:
     # Reserve the whole keypress even after fire() clears held.
     space_used_for_throw = held != null
-    if not held and gravity_index==3 and boots:
+    if not held and gravity_index_at(pilot.global_position)==3 and boots:
      boots = false
      pilot.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
      pilot.velocity.y = maxf(pilot.velocity.y,1.35)
@@ -481,7 +489,8 @@ func can_jump() -> bool:
 
 func move_pilot(dt: float):
  var move := Vector3(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),0,int(Input.is_key_pressed(KEY_S))-int(Input.is_key_pressed(KEY_W)))
- var gravity: float = G[gravity_index]
+ var local_gravity_index: int = gravity_index_at(pilot.global_position)
+ var gravity: float = G[local_gravity_index]
  var drifting := gravity==0 and not boots
  pilot.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING if drifting else CharacterBody3D.MOTION_MODE_GROUNDED
  var lift := Input.is_key_pressed(KEY_SPACE) and not space_used_for_throw and can_jump()
@@ -512,7 +521,8 @@ func _physics_process(dt):
  cooldown -= dt
  if timer<=0 and not touch_mode:
   notice.text = "WASD   Move     Space / Ctrl   Up / down     B   Boots     V   View     G   Gravity     E   Grab     T   Reset"
- var gravity: float = G[gravity_index]
+ var local_gravity_index: int = gravity_index_at(pilot.global_position)
+ var gravity: float = G[local_gravity_index]
  move_pilot(dt)
  jump_buffer = maxf(0,jump_buffer-dt)
  floor_grace = maxf(0,floor_grace-dt)
@@ -525,13 +535,13 @@ func _physics_process(dt):
  gun_offset = suit.sway(dt)
  update_view()
  equipment.visible = not reaching and not held
- suit.animate(dt,pilot,head,equipment,gravity==0 and not boots,held!=null,slide_pose,reaching,hand_contact)
+ suit.animate(dt,pilot,head,equipment,local_gravity_index==3 and not boots,held!=null,slide_pose,reaching,hand_contact)
  suit.first_person(head,equipment,slot,reaching,held!=null,hand_contact)
  action_hint.visible = not touch_mode
  action_hint.text = "F   Fire     L   Light     V   View     O   Orbit     K   Save     P   Restore"
  if orbit:
   action_hint.text = "Move mouse to orbit     O   Return to shoulder view"
- hud.text = "04   /   CARGO LAB      %s     %.2f m/s²      %s     %.2f m/s\n1   RIFLE  %d/%d     2   PISTOL  %d/%d     3   SCANNER       [ %s ]"%[WORLDS[gravity_index],gravity,"BOOTS" if boots else "FREE",pilot.velocity.length(),ammo[0],reserve[0],ammo[1],reserve[1],ITEMS[slot]]
+ hud.text = "04   /   CARGO LAB      %s     %.2f m/s²      %s     %.2f m/s\n1   RIFLE  %d/%d     2   PISTOL  %d/%d     3   SCANNER       [ %s ]"%[WORLDS[local_gravity_index],gravity,"BOOTS" if boots else "FREE",pilot.velocity.length(),ammo[0],reserve[0],ammo[1],reserve[1],ITEMS[slot]]
 
 func verify():
  for i in 45:

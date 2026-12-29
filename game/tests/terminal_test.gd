@@ -181,7 +181,10 @@ func run():
  cover.queue_free()
  pilot.global_position = anya.global_position+Vector3.BACK*8
  await ticks(3)
- check(not t.health_hud.tags.any(func(row): return row.name=="Anya"),"Distant health hidden")
+ check(t.health_hud.tags.any(func(row): return row.name=="Anya"),"Health remains visible beyond the old 6 m cutoff")
+ pilot.global_position = anya.global_position+Vector3.BACK*14
+ await ticks(3)
+ check(not t.health_hud.tags.any(func(row): return row.name=="Anya"),"Health hidden beyond 12 m")
  lab.vitality.damage(anya,100,"test")
  pilot.global_position = anya.global_position+Vector3.RIGHT
  t.open("Residents")

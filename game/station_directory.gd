@@ -33,12 +33,13 @@ const HUBS := [
  Vector3(42.0,4.0,-6.2),   # 16 lab_stair_top
  Vector3(33.5,4.0,-9.0),   # 17 lab_upper_door
  Vector3(26.0,4.0,-9.0),   # 18 upper_passage_mid
- Vector3(18.5,4.0,-9.0)    # 19 gallery_upper_door
+ Vector3(18.5,4.0,-9.0),   # 19 gallery_upper_door
+ Vector3(34.5,0.0,0.0)     # 20 west of the lab benches
 ]
 
 const EDGES := [
  [0,1],[0,2],[0,5],[1,2],[1,3],[1,5],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[9,10],
- [0,11],[5,11],[11,12],[12,13],[13,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,10]
+ [0,11],[5,11],[11,12],[12,13],[13,20],[20,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,10]
 ]
 
 const EDGE_DOORS := {
@@ -49,8 +50,10 @@ const EDGE_DOORS := {
 
 const GRAV_LABELS := ["Earth","Mars","Moon","Zero G"]
 
-func _gravity_label(r) -> String:
+func _gravity_label(r, actor_idx: int = -1) -> String:
  var gi: int = clampi(r.game.gravity_index,0,3)
+ if actor_idx>=0 and actor_idx<r.actors.size() and r.game.has_method("gravity_index_at"):
+  gi = clampi(r.game.gravity_index_at(r.actors[actor_idx].global_position),0,3)
  return GRAV_LABELS[gi]
 
 func _phys_state_text(r, idx: int) -> String:
@@ -59,9 +62,11 @@ func _phys_state_text(r, idx: int) -> String:
  var p = r.phys[idx]
  if p.mode==0:
   return ""
- return p.mode_label(r.actors[idx].position,_gravity_label(r))
+ return p.mode_label(r.actors[idx].position,_gravity_label(r,idx))
 
 func _pip_status(r) -> String:
+ if r.incapacitated(r.actors[0]):
+  return "incapacitated"
  var ps := _phys_state_text(r,0)
  if not ps.is_empty():
   return ps
@@ -74,6 +79,8 @@ func _pip_status(r) -> String:
  return "patrolling near dock"
 
 func _anya_status(r) -> String:
+ if r.incapacitated(r.actors[1]):
+  return "incapacitated"
  var ps := _phys_state_text(r,1)
  if not ps.is_empty():
   return ps
@@ -86,6 +93,8 @@ func _anya_status(r) -> String:
  return "patrolling arrivals"
 
 func _skitter_status(r) -> String:
+ if r.incapacitated(r.actors[2]):
+  return "incapacitated"
  var ps := _phys_state_text(r,2)
  if not ps.is_empty():
   return ps
@@ -107,6 +116,8 @@ func entries(r) -> Array[Dictionary]:
   var keepers = r.game.get_node("WindowGarden").keepers.keepers
   var gname := _gravity_label(r)
   for k in keepers:
+   if r.game.has_method("gravity_index_at"):
+    gname = GRAV_LABELS[clampi(r.game.gravity_index_at(k.actor.global_position),0,3)]
    var kpos: Vector3 = r.to_local(k.actor.global_position)
    kpos.y = 0.0
    var kid: String = str(k.label).to_lower()
@@ -185,16 +196,21 @@ func target_name(r, target_id: String) -> String:
 
 func describe_live_state(r, actor_id: String) -> String:
  var gi: int = clampi(r.game.gravity_index,0,3)
+ var actor_idx: int = 0 if actor_id=="pip" else 1
+ if r.game.has_method("gravity_index_at"):
+  gi = clampi(r.game.gravity_index_at(r.actors[actor_idx].global_position),0,3)
  var g_name: String = GRAV_LABELS[gi]
  var g_val: float = float(r.game.G[gi])
  var idx := 0 if actor_id=="pip" else 1
- var state_txt := "grounded on deck"
+ var actor_node: Node3D = r.actors[idx]
+ var down: bool = r.incapacitated(actor_node)
+ var state_txt := "incapacitated" if down else "grounded on deck"
  var spd := 0.0
- if r.phys.size()>idx and r.phys[idx]!=null:
+ if not down and r.phys.size()>idx and r.phys[idx]!=null:
   var p = r.phys[idx]
-  state_txt = p.mode_label(r.actors[idx].position,g_name)
+  state_txt = p.mode_label(actor_node.position,g_name)
   spd = p.est_vel.length() if p.mode==0 else p.vel.length()
- var task_txt := "patrolling"
+ var task_txt := "incapacitated" if down else "patrolling"
  if idx==0:
   if r.guiding:
    task_txt = "guiding visitor to "+target_name(r,r.pip_target_id)
@@ -216,12 +232,14 @@ func describe_live_state(r, actor_id: String) -> String:
  var vstate := "floating in zero gravity" if (gi==3 and not r.game.boots) else "standing on deck"
  if r.game.held!=null:
   vstate += ", carrying an object"
+ if down:
+  task_txt = "incapacitated"
  var caps := ""
  if idx==0:
   caps = "Capabilities: You can ONLY escort to a listed neighborhood target (assign_pip), announce the next gravity change, or cancel an escort. You CANNOT spin, move in circles, dance, jump, flip, or change gravity. Never claim or roleplay doing an action you cannot perform."
  else:
   caps = "Capabilities: You can ONLY start a skitter gravity study (observe), walk the visitor to a listed neighborhood target (lead_to), or cancel an escort (cancel_guide). You CANNOT spin, move in circles, dance, flip, or change gravity. Never claim or roleplay doing an action you cannot perform."
- return "\n".join([
+ var live_lines := [
   "CURRENT LIVE STATE (overrides all older memories and prior turns):",
   "- Gravity: %s (%.2f m/s²)" % [g_name,g_val],
   "- Your physical state: %s, speed %.2f m/s" % [state_txt,spd],
@@ -229,7 +247,10 @@ func describe_live_state(r, actor_id: String) -> String:
   "- Visitor: %.1f m away, %s" % [vdist,vstate],
   caps,
   "Speak naturally in 1-2 short spoken sentences only — never copy, echo, or append raw status lines or bullet labels."
- ])
+ ]
+ if r.remote>=0:
+  live_lines.insert(1,"- Conversation: via radio (remote)")
+ return "\n".join(live_lines)
 
 func describe_neighborhood(r, actor_id: String, radius_m: float = -1.0) -> String:
  var items := neighborhood(r,actor_id,radius_m)
@@ -242,7 +263,7 @@ func describe_neighborhood(r, actor_id: String, radius_m: float = -1.0) -> Strin
  return "\n".join(lines)
 
 func _nearest_hub(pos: Vector3) -> int:
- var indices: Array = ([16,17,18,19] if pos.x>18.0 else [8,9,10]) if pos.y>2.0 else ([12,13,14,15] if pos.x>21.0 else [0,1,2,3,4,5,6,7,11])
+ var indices: Array = ([16,17,18,19] if pos.x>18.0 else [8,9,10]) if pos.y>2.0 else ([12,13,20,14,15] if pos.x>21.0 else [0,1,2,3,4,5,6,7,11])
  var best: int = int(indices[0])
  var best_d := INF
  for idx in indices:
@@ -286,6 +307,8 @@ func _dijkstra(from_idx: int, to_idx: int, doors = null) -> Array[int]:
    if dist[u]+w<dist[v]:
     dist[v] = dist[u]+w
     prev[v] = u
+ if dist[to_idx] == INF:
+  return []
  var path: Array[int] = []
  var cur := to_idx
  while cur>=0:
@@ -295,12 +318,17 @@ func _dijkstra(from_idx: int, to_idx: int, doors = null) -> Array[int]:
   cur = prev[cur]
  return path
 
+# `goal` is always floor-level. Pip's 1.35 m hover offset is added to route points here.
 func plan_route(start: Vector3, goal: Vector3, actor_idx: int, target_kind: String, doors = null) -> Array[Vector3]:
+ if HUBS.is_empty():
+  return []
  var floor_start := Vector3(start.x,start.y-(1.35 if actor_idx==0 else 0.0),start.z)
  floor_start.y = 4.0 if floor_start.y>2.0 else 0.0
  var s_hub := _nearest_hub(floor_start)
  var g_hub := _nearest_hub(goal)
  var hub_ids := _dijkstra(s_hub,g_hub,doors)
+ if hub_ids.is_empty():
+  return []
  var raw: Array[Vector3] = []
  for i in hub_ids.size():
   var id := hub_ids[i]
@@ -324,7 +352,7 @@ func plan_route(start: Vector3, goal: Vector3, actor_idx: int, target_kind: Stri
   else:
    final_pt = last_hub
   final_pt.y = goal.y
-  final_pt.x = clampf(final_pt.x,-15.5,17.5)
+  final_pt.x = clampf(final_pt.x,-15.5,45.5)
   final_pt.z = clampf(final_pt.z,-13.0,11.5)
  if actor_idx==0:
   final_pt += Vector3.UP*1.35

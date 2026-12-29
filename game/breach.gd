@@ -1,7 +1,6 @@
 extends Node3D
 
 # All positions in this node use the residents' atrium coordinates.
-const RIFTS := [Vector3(0,1.65,1),Vector3(-4,2.3,-4),Vector3(4,2,-2)]
 const ARCHETYPE_ORDER := ["flanker","marksman","prowler"]
 const PLASMA := Color("ff3768")
 const SHELL := Color("452661")
@@ -22,6 +21,7 @@ var prop_positions := {}
 var prop_hit_at := {}
 var attacker_meshes: Array = []
 var last_gravity := 0
+var rift_positions: Array[Vector3] = []
 
 func vitality():
  return game.get("vitality") if game!=null else null
@@ -69,8 +69,9 @@ func _ready():
  residents = get_parent()
  game = residents.game
  last_gravity = game.gravity_index
+ rift_positions = choose_rift_positions()
  _load_attacker_meshes()
- for i in RIFTS.size():
+ for i in rift_positions.size():
   var ring := MeshInstance3D.new()
   var torus := TorusMesh.new()
   torus.inner_radius = .89
@@ -81,7 +82,7 @@ func _ready():
   mat.albedo_color = PLASMA
   ring.material_override = mat
   add_child(ring)
-  ring.position = RIFTS[i]
+  ring.position = rift_positions[i]
   ring.rotation.x = PI/2
   ring.scale = Vector3.ONE*.01
   var tween := ring.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
@@ -91,13 +92,58 @@ func _ready():
   tween.tween_property(ring,"scale",Vector3.ONE*.01,.45)
   tween.tween_callback(ring.queue_free)
 
+func choose_rift_positions() -> Array[Vector3]:
+ var result: Array[Vector3] = []
+ if not is_instance_valid(game) or not is_instance_valid(game.pilot):
+  return result
+ var pilot_at: Vector3 = to_local(game.pilot.global_position)
+ var deck_y := 4.0 if pilot_at.y>3.0 else 0.0
+ var y := deck_y+1.65
+ # Pick clear points around the visitor so a breach opened in the East Wing
+ # starts there instead of sending every attacker to the central plaza.
+ for radius in [5.5,7.5,9.5]:
+  for step in 12:
+   if result.size()>=3:
+    return result
+   var angle := TAU*float(step)/12.0+float(result.size())*0.72
+   var candidate := pilot_at+Vector3(cos(angle)*radius,y-pilot_at.y,sin(angle)*radius)
+   if candidate.x< -17.5 or candidate.x>47.5 or candidate.z< -12.5 or candidate.z>12.5:
+    continue
+   if not ray(pilot_at+Vector3.UP*1.0,candidate,1).is_empty():
+    continue
+   var clear := true
+   for previous in result:
+    if previous.distance_to(candidate)<3.5:
+     clear = false
+     break
+   if clear:
+    result.append(candidate)
+ if result.size()<3:
+  for step in 24:
+   if result.size()>=3:
+    break
+   var angle := TAU*float(step)/24.0
+   var fallback := pilot_at+Vector3(cos(angle)*3.4,y-pilot_at.y,sin(angle)*3.4)
+   fallback.x = clampf(fallback.x,-17.5,47.5)
+   fallback.z = clampf(fallback.z,-12.5,12.5)
+   var clear := true
+   for previous in result:
+    if previous.distance_to(fallback)<3.5:
+     clear = false
+     break
+   if clear:
+    result.append(fallback)
+ return result
+
 func spawn(i: int):
+ if not is_inside_tree() or game.get("breach")!=self or i<0 or i>=rift_positions.size():
+  return
  spawned += 1
  var alien := StaticBody3D.new()
  alien.collision_layer = 2
  alien.collision_mask = 0
  add_child(alien)
- alien.position = RIFTS[i]
+ alien.position = rift_positions[i]
  alien.rotation.y = PI
  var col := CollisionShape3D.new()
  col.shape = SphereShape3D.new()
@@ -155,7 +201,7 @@ func damage(alien, amount: float, cause := "Pip pulse"):
   alien.queue_free()
   if game.get("supplies"):
    game.supplies.on_alien_defeated(death_pos)
-  if attackers.is_empty() and spawned==RIFTS.size():
+  if attackers.is_empty() and spawned==rift_positions.size():
    game.end_breach("Atrium clear")
 
 func ray(a: Vector3,b: Vector3,mask := 5) -> Dictionary:
@@ -164,21 +210,15 @@ func ray(a: Vector3,b: Vector3,mask := 5) -> Dictionary:
 
 func actor_targets(include_pilot := true) -> Array[Dictionary]:
  var out: Array[Dictionary] = []
- if include_pilot and is_instance_valid(game.pilot):
+ if include_pilot and is_instance_valid(game.pilot) and not actor_down(game.pilot):
   out.append({"actor":game.pilot,"kind":"actor","label":"Pilot","center":to_local(game.pilot.global_position+Vector3.UP*.92),"radius":.43})
  for i in residents.actors.size():
   var actor: Node3D = residents.actors[i]
   if not is_instance_valid(actor) or actor_down(actor):
    continue
   var label: String = ["Pip","Anya","Juvenile"][i]
-  var center: Vector3 = actor.global_position
-  var radius: float = .44
-  if i==1:
-   center += Vector3.UP*.78
-  elif i==2:
-   center += Vector3.UP*.18
-   radius = .28
-  out.append({"actor":actor,"kind":"actor","label":label,"center":to_local(center),"radius":radius})
+  for volume in game.resident_hit_volumes(actor,i):
+   out.append({"actor":actor,"kind":"actor","label":label,"center":to_local(volume.center),"radius":volume.radius})
  var garden = game.get_node_or_null("WindowGarden")
  var keeper_group = garden.get("keepers") if garden!=null else null
  if keeper_group!=null:
@@ -236,9 +276,10 @@ func hurt_actor(actor: Node3D,amount: float,cause: String):
  if service==null or actor_down(actor):
   return
  service.damage(actor,amount,cause)
+ if actor!=game.pilot:
+  residents.disposition(actor).scare(residents.clock,residents.to_local(actor.global_position),.4,"shot" if cause in ["rifle fire","secondary fire"] else "danger")
  if actor==residents.actors[0]:
   jammed_until = elapsed+1.7
-  residents.disposition(actor).scare(residents.clock,actor.position,.4)
 
 func resolve_bolt_segment(start: Vector3,end: Vector3,hit: Dictionary) -> Dictionary:
  var target := closest_segment_target(start,end,hit,true,false)
@@ -268,16 +309,13 @@ func player_shot(hit: Dictionary,direction: Vector3):
  var cause := "rifle fire" if game.slot==0 else "secondary fire"
  if target.kind=="alien":
   if attackers.has(target.actor):
-   attackers[target.actor].mind.on_damaged(direction,elapsed,target.actor.position)
+   attackers[target.actor].mind.on_damaged((global_basis.inverse()*direction).normalized(),elapsed,target.actor.position,game.gravity_index)
   damage(target.actor,2.0 if game.slot==0 else 1.0,cause)
   var station = game.get("station")
   if station!=null:
    station.stats.hits += 1
  else:
-  var ri: int = residents.actors.find(target.actor)
-  if ri>=0:
-   residents.phys[ri].apply_impulse(global_basis.inverse()*(direction*(8.0 if game.slot==0 else 4.0)),85.0 if ri==0 else (65.0 if ri==1 else 8.0),Vector3.ZERO)
-  hurt_actor(target.actor,amount,cause)
+  game.apply_resident_shot(target.actor,to_global(target.point),direction)
 
 func check_prop_impacts():
  for prop in game.props:
@@ -302,10 +340,12 @@ func check_prop_impacts():
   if nearest==null or elapsed-float(prop_hit_at.get(prop,-10.0))<.6:
    continue
   prop_hit_at[prop] = elapsed
-  var incoming: Vector3 = prop.linear_velocity.normalized()
+  var incoming: Vector3 = (global_basis.inverse()*prop.linear_velocity.normalized()).normalized()
   if attackers.has(nearest):
-   attackers[nearest].mind.on_damaged(incoming,elapsed,nearest.position)
-   nearest.position = attackers[nearest].mind._clamp_room(nearest.position+incoming*.65,game.gravity_index)
+   attackers[nearest].mind.on_damaged(incoming,elapsed,nearest.position,game.gravity_index)
+   var knock_target: Vector3 = attackers[nearest].mind._clamp_room(nearest.position+incoming*.65,game.gravity_index)
+   if ray(nearest.position,knock_target,1).is_empty():
+    nearest.position = knock_target
   emit_sound(prop.global_position,14.0,"impact")
   var impact: float = clampf(prop.mass*speed*.018,1.0,4.0)
   damage(nearest,impact,"fast prop impact")
@@ -382,7 +422,7 @@ func update(dt: float):
   var struck := resolve_bolt_segment(start,end,hit)
   if struck.get("kind")=="end":
    return
-  if hit.is_empty() and struck.is_empty() and end.length()<40:
+  if hit.is_empty() and struck.is_empty() and end.x> -22.0 and end.x<50.0 and absf(end.z)<20.0 and end.y> -2.0 and end.y<18.0:
    bolt.position = end
    continue
   if struck.is_empty():

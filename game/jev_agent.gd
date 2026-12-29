@@ -116,7 +116,7 @@ func memory_summary(actor: String) -> String:
     lines.append("- %s: %s" % [str(entry.get("who", "")), str(entry.get("text", ""))])
  return "\n".join(lines)
 
-func build_turn_payload(actor: String, gravity: String, plan: String, text: String, neighborhood: Array = []) -> Dictionary:
+func build_turn_payload(actor: String, gravity: String, plan: String, text: String, neighborhood: Array = [], context: String = "") -> Dictionary:
  var bucket: Dictionary = for_actor(actor)
  var target_criteria := {"none": "No specific destination named"}
  if neighborhood.is_empty():
@@ -226,17 +226,20 @@ func build_turn_payload(actor: String, gravity: String, plan: String, text: Stri
     }
    }
   }
+ var state := {
+  "actor": actor,
+  "gravity": gravity,
+  "plan": plan,
+  "neighborhood": neighborhood,
+  "durable": bucket.get("durable", []),
+  "recent": bucket.get("recent", []),
+  "visitor": text
+ }
+ if not context.strip_edges().is_empty():
+  state["context"] = context
  return {
   "model": JEV_MODEL,
-  "state": {
-   "actor": actor,
-   "gravity": gravity,
-   "plan": plan,
-   "neighborhood": neighborhood,
-   "durable": bucket.get("durable", []),
-   "recent": bucket.get("recent", []),
-   "visitor": text
-  },
+  "state": state,
   "questions": questions
  }
 

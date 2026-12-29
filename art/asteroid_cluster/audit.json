@@ -1,0 +1,59 @@
+{
+  "verts": 450,
+  "tris": 880,
+  "materials": 3,
+  "bones": 0,
+  "size_m": [
+    33.479,
+    24.317,
+    15.108
+  ],
+  "min_m": [
+    -15.429,
+    -12.542,
+    -6.9
+  ],
+  "max_m": [
+    18.049,
+    11.776,
+    8.208
+  ],
+  "center_m": [
+    1.31,
+    -0.383,
+    0.654
+  ],
+  "asset_id": "asteroid_cluster",
+  "godot_size_m": [
+    33.479,
+    15.108,
+    24.317
+  ],
+  "nodes": [
+    "AsteroidCluster",
+    "Asteroid_01",
+    "Asteroid_02",
+    "Asteroid_03",
+    "Asteroid_04",
+    "Asteroid_05"
+  ],
+  "root_node": "AsteroidCluster",
+  "budget_kb": 400.0,
+  "asteroid_count": 5,
+  "asteroid_spans_m": {
+    "Asteroid_01": 11.6,
+    "Asteroid_02": 8.8,
+    "Asteroid_03": 6.8,
+    "Asteroid_04": 5.4,
+    "Asteroid_05": 4.3
+  },
+  "articulated_nodes": [
+    "Asteroid_01",
+    "Asteroid_02",
+    "Asteroid_03",
+    "Asteroid_04",
+    "Asteroid_05"
+  ],
+  "glb_kb": 226.8,
+  "budget_ok": true
+}

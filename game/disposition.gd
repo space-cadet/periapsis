@@ -9,6 +9,8 @@ var resolve := 0.0
 var stress := 0.0
 var danger_weight := 0.0
 var danger_at := Vector3.ZERO
+var last_threat_kind := ""
+var last_threat_at := -1.0
 var last_update := 0.0
 
 func _init(identity := ""):
@@ -38,10 +40,12 @@ func settle(clock: float):
  danger_weight *= decay
  last_update = clock
 
-func scare(clock: float, location: Vector3, intensity: float):
+func scare(clock: float, location: Vector3, intensity: float, kind := "danger"):
  settle(clock)
  danger_weight = intensity
  danger_at = location
+ last_threat_kind = kind
+ last_threat_at = clock
  stress = minf(1.0,stress+intensity)
 
 func flight_distance() -> float:

@@ -157,7 +157,7 @@ func fire():
 
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and not event.echo:
-  if event.keycode==KEY_Q and not (gravity_index==3 and not boots):
+  if event.keycode==KEY_Q and not (gravity_index_at(pilot.global_position)==3 and not boots):
    grip_requested = true
   if event.keycode==KEY_SPACE and not held:
    reach_requested = true
@@ -171,14 +171,14 @@ func look(delta: Vector2):
  elif held and Input.is_key_pressed(KEY_SHIFT):
   var axis := head.global_basis * Vector3(delta.y,delta.x,0)
   held.angular_velocity = (held.angular_velocity + axis*.035).limit_length(3)
- elif gravity_index==3 and not boots:
+ elif gravity_index_at(pilot.global_position)==3 and not boots:
   head.rotate_object_local(Vector3.UP,-delta.x*.0025)
   head.rotate_object_local(Vector3.RIGHT,-delta.y*.0025)
  else:
   super.look(delta)
 
 func _physics_process(dt):
- var free := gravity_index==3 and not boots
+ var free := gravity_index_at(pilot.global_position)==3 and not boots
  if free:
   var roll := int(Input.is_key_pressed(KEY_Z))-int(Input.is_key_pressed(KEY_C))
   head.rotate_object_local(Vector3.BACK,roll*dt*1.6)
@@ -244,6 +244,24 @@ var vault := false
 var grip_requested := false
 var reach_requested := false
 var consume_jump := false
+
+func reset_posture_and_traversal():
+ climb_face = null
+ path.clear()
+ low = false
+ sliding = false
+ vault = false
+ consume_jump = false
+ floor_grace = 0.0
+ jump_buffer = 0.0
+ gripping = false
+ if is_instance_valid(pilot):
+  pilot.motion_mode = CharacterBody3D.MOTION_MODE_GROUNDED
+ if is_instance_valid(posture) and posture.shape is CapsuleShape3D:
+  posture.shape.height = 1.84
+  posture.position.y = 0.92
+ if is_instance_valid(head):
+  head.position.y = 1.58
 
 func can_jump() -> bool:
  return not low and not consume_jump
@@ -330,7 +348,7 @@ func climb(dt: float):
   climb_face = null
 
 func move_pilot(dt: float):
- var free := gravity_index==3 and not boots
+ var free := gravity_index_at(pilot.global_position)==3 and not boots
  if not Input.is_key_pressed(KEY_SPACE):
   consume_jump = false
  if free:

@@ -1,0 +1,57 @@
+{
+  "verts": 2042,
+  "tris": 3604,
+  "materials": 11,
+  "bones": 0,
+  "size_m": [
+    1.01,
+    1.503,
+    1.601
+  ],
+  "min_m": [
+    -0.505,
+    -0.083,
+    -0.03
+  ],
+  "max_m": [
+    0.505,
+    1.42,
+    1.571
+  ],
+  "center_m": [
+    0.0,
+    0.669,
+    0.77
+  ],
+  "asset_id": "cockpit_interior",
+  "godot_size_m": [
+    1.01,
+    1.601,
+    1.503
+  ],
+  "nodes": [
+    "CockpitDash",
+    "MFD_Left",
+    "MFD_Center",
+    "MFD_Right",
+    "ControlStick",
+    "ThrottleLever"
+  ],
+  "root_node": "CockpitDash",
+  "budget_kb": 450.0,
+  "articulated_nodes": [
+    "MFD_Left",
+    "MFD_Center",
+    "MFD_Right",
+    "ControlStick",
+    "ThrottleLever"
+  ],
+  "cockpit_view_godot_m": [
+    0.0,
+    1.38,
+    -0.52
+  ],
+  "facing_godot": "-Z (Blender +Y)",
+  "glb_kb": 438.0,
+  "budget_ok": true
+}

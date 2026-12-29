@@ -18,9 +18,19 @@ The game saves automatically every 15 seconds outside combat, on loss of focus a
 
 ### Injury and recovery
 
-Your health bar stays at the upper left during play. Approach within six metres to see health above visible residents and aliens. Each new game starts with two first-aid kits. **Profile → First aid** restores up to 50 HP. If you go down, **Recover at dock** ends the attack and returns you with full health. To help someone else, approach within three metres and choose **Residents → Assist** on their row.
+Your health bar stays at the upper left during play. Approach within twelve metres to see health above visible residents and aliens. Each new game starts with two first-aid kits. Use **Profile → First aid** or the **First aid** wheel action to restore up to 50 HP. Both preserve your kit if you are already at full health or down. If you go down, **Recover at dock** ends the attack and returns you with full health. To help someone else, approach within three metres and choose **Residents → Assist** on their row.
 
-The [playtest roadmap](ROADMAP.md) covers upcoming station work, the shuttle dock and free flight.
+### Finding your way to the lab
+
+Ask Pip or Anya in person to lead you to the Research Lab. Sealing the east corridor sends the guide through the upper passage. If both routes are sealed, reopen one before requesting an escort. You can use doors and collect supplies while following a guide. Radio conversations let you ask for directions, but escorts and field studies start in person.
+
+### East Wing power and gravity
+
+Look for the breaker on the Atrium side of the east corridor entrance. Use **Y** or tap the prompt to cut power. The corridor, lab and upper passage share one circuit. Lights dim, gravity drops to zero and the automatic doors stop. At an unsealed door, choose **Emergency release** to get through. Return to the breaker to restore power.
+
+The gravity console near the foot of the Atrium stairs cycles the East Wing through Earth, Mars, Moon and zero gravity. Choose **Follow station gravity** to clear the override. The breaker and gravity settings persist in your save.
+
+The [playtest roadmap](ROADMAP.md) describes the shuttle dock and free flight stages.
 
 ### Record a play session
 

@@ -8,6 +8,17 @@ const LABELS := {
 	"upper_passage": "Upper passage",
 }
 
+const ADJACENCY := {
+	"cargo": {"atrium": "dock_door"},
+	"atrium": {"cargo": "dock_door", "corridor": "corridor_door", "upper_passage": "gallery_door"},
+	"corridor": {"atrium": "corridor_door", "lab": "lab_door"},
+	"lab": {"corridor": "lab_door", "upper_passage": null},
+	"upper_passage": {"atrium": "gallery_door", "lab": null},
+}
+
+const STATION_BOUNDS_MIN := Vector3(-18.5, 0.0, -13.5)
+const STATION_BOUNDS_MAX := Vector3(46.5, 12.0, 11.2)
+
 const HEADERS := {
 	"cargo": "04   /   CARGO LAB",
 	"atrium": "01   /   ATRIUM",

@@ -17,14 +17,29 @@ func save_game(game, automatic := false):
  var bodies := []
  for body in game.cargo:
   bodies.append([body.transform,body.linear_velocity,body.angular_velocity])
+ var pilot_xform: Transform3D = game.pilot.transform
+ var pilot_vel: Vector3 = game.pilot.velocity
+ var head_xform: Transform3D = game.head.transform
+ var in_dock: bool = game.has_method("in_shuttle_dock") and game.in_shuttle_dock()
+ if in_dock and game.get("dock_return_state"):
+  var ret: Dictionary = game.dock_return_state
+  pilot_xform = ret.get("pilot_transform", pilot_xform)
+  pilot_vel = Vector3.ZERO
+  head_xform = Transform3D(Basis.from_euler(ret.get("head_rotation", Vector3.ZERO)), Vector3(0, 1.58, 0))
  var data := {
   "version":1,"scene":game.scene_file_path,"bodies":bodies,
-  "pilot":game.pilot.transform,"velocity":game.pilot.velocity,"head":game.head.transform,
+  "pilot":pilot_xform,"velocity":pilot_vel,"head":head_xform,
   "gravity":game.gravity_index,"boots":game.boots,"lamp":game.lamp.visible,
   "ammo":game.ammo.duplicate(),"reserve":game.reserve.duplicate(),"slot":game.slot,"weapon":game.weapon,"cooldown":game.cooldown,
   "held":game.cargo.find(game.held),"third":game.third,"orbit":game.orbit,"angles":game.orbit_angles,
   "movement":game.movement_snapshot()
  }
+ if in_dock and game.has_method("shuttle_save_snapshot"):
+  var shuttle_snap: Dictionary = game.shuttle_save_snapshot()
+  if not shuttle_snap.is_empty():
+   data["shuttle"] = shuttle_snap
+ if game.has_method("settings_snapshot"):
+  data["settings"] = game.settings_snapshot()
  if game.get("station"):
   data["station"] = game.station.snapshot()
  var path := filename(game,automatic)
@@ -47,6 +62,10 @@ func valid(data,game) -> bool:
  if data.get("scene")!=game.scene_file_path and not (game.get("station") and data.get("scene") in ["res://hold.tscn","res://atrium.tscn"]):
   return false
  if data.has("station") and (not game.get("station") or not game.station.valid(data.station,game)):
+  return false
+ if data.has("shuttle") and (not game.has_method("valid_shuttle_save") or not game.valid_shuttle_save(data.shuttle)):
+  return false
+ if data.has("settings") and not (data.settings is Dictionary):
   return false
  if not data.has_all(["bodies","pilot","velocity","head","gravity","boots","lamp","ammo","slot","weapon","cooldown","held","third","orbit","angles","movement"]):
   return false
@@ -83,6 +102,8 @@ func restore_game(game, automatic := false):
  if not valid(data,game):
   game.info("Cannot read this saved game")
   return false
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and not data.has("shuttle"):
+  game.return_from_shuttle_dock()
  game.set_gravity(data.gravity)
  game.pilot.transform = data.pilot
  game.pilot.velocity = data.velocity
@@ -120,5 +141,17 @@ func restore_game(game, automatic := false):
   game.medkits = 2
   if game.get("supplies"):
    game.supplies.restore({})
+ if data.has("settings") and game.has_method("restore_settings"):
+  game.restore_settings(data.settings, directory == "user://")
+ if data.has("shuttle") and game.has_method("restore_shuttle_save"):
+  if not game.restore_shuttle_save(data.shuttle):
+   game.info("Could not restore Shuttle Dock state")
+   return false
+  if data.has("settings") and data.settings is Dictionary and data.settings.has("flight") and game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.shuttle != null:
+   game.shuttle_dock.shuttle.apply_control_settings(data.settings.flight, directory == "user://")
+   if data.shuttle.has("flight_assist"):
+    game.shuttle_dock.shuttle.flight_assist = bool(data.shuttle.flight_assist)
+    game.shuttle_dock.shuttle.control_prefs["flight_assist"] = bool(data.shuttle.flight_assist)
+    game.shuttle_dock.shuttle._refresh_readout()
  game.info("Game restored")
  return true

@@ -23,7 +23,7 @@ var return_after_visit := false
 var interrupted := false
 
 func opportunity() -> bool:
- return enabled and attempts<3 and completed<2 and r.clock>=ready_at and (completed==0 or follow_up=="reverse") and bus.online() and r.talking<0 and not r.guiding and not r.returning and not bus.pending and r.fed<=0
+ return enabled and attempts<3 and completed<2 and r.clock>=ready_at and (completed==0 or follow_up=="reverse") and bus.online() and r.talking<0 and not r.guiding and not r.returning and not r.anya_guiding and not r.anya_returning and not r.incapacitated(r.actors[0]) and not r.incapacitated(r.actors[1]) and not r.incapacitated(r.actors[2]) and not bus.pending and r.fed<=0
 
 func consider():
  if not opportunity() or not sees(1,2,10):
