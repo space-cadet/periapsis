@@ -4,6 +4,12 @@ The closest visible resident within 3.25 m offers Talk or Feed. Y interacts, H s
 
 Pip also accepts [OpenRouter assignments](autonomous-agents.md) through Speak or Ask (`guide_now` with optional neighborhood `target`, `guide_when`, `announce_change`, `cancel`). Stay in reach while waiting for a condition. Leave cancels it. Once guidance starts, follow the guide or use Dismiss. A gravity announcement restores the interaction choices.
 
+## Station terminal interactions (`0.8.2`)
+
+The Residents page lists the three atrium residents and two garden keepers when present, with health and distance. Locate tracks a resident on the station map. For Pip or Anya, Request location writes a local status report to that contact's radio history; Write message opens a text exchange through the configured chat provider, including when the contact is out of reach. Leaving radio ends that exchange. Up to 60 lines per contact persist in the station save. Cloud messages can incur provider charges.
+
+The same page offers Assist for an incapacitated resident within 3 m. The Profile page spends a first-aid kit to restore up to 50 player HP. These actions share the vitality system described in [physics](physics.md).
+
 ## Design goals
 
 Offer one contextual action when an actor is in reach and visible. Show the name and role. Approach a robot to talk, a scientist to ask about a specimen or an enclosure to scan or feed its occupant. Keep walk-away, cancel and repeat available. Restore movement and release any held input on exit.

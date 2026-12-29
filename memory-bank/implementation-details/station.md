@@ -8,6 +8,18 @@ The 40 × 30 m plaza has a 15 m ceiling, planet window, reception, planted seati
 
 Both entry scenes build both rooms. Walk through the doorway or use M or MORE for a shortcut. Residents appear by default. N or the plaza menu toggles them for comparison. The [drill](drone-challenge.md) stays in the cargo bay. The atrium starts with magnetic boots off (`boots = false`) and places 5 interactive layer-4 `RigidBody3D` props (specimen canister and data slate on Arrivals desk, copper sample case, planter nutrient pod, and Window Garden supply crate) that lift, drift, tumble and fall with gravity changes.
 
+## Station terminal and saved state
+
+`game/station_terminal.gd` owns the paused Profile, Map, Residents, Journal, Actions and Settings pages. Tab opens it on Mac; MORE opens it on Android. The startup page offers Continue from the station autosave, a confirmed New game, and a manual save. The map tracks landmarks and residents. The resident directory can request a local location report or open a radio message to Pip or Anya.
+
+`game/station_state.gd` keeps station time, travel and combat statistics, up to 60 journal entries and 60 radio lines per contact. Its snapshot also stores resident routes and physical state, each resident's threat disposition, the Window Garden and keepers, loose props, cargo-bay drone state, health, medkits and the tracked destination. `game/checkpoint.gd` stores that snapshot with the pilot, cargo, equipment, ammunition and gravity. The shared `station-auto.save` crosses between the atrium and cargo bay; manual checkpoints remain one slot per scene. Autosave runs every 15 seconds during play, on focus loss or app pause, and before an attack. An active attack cannot overwrite or restore a checkpoint, so Continue resumes from before contact.
+
+## Sound and session recording
+
+`game/station_sound.gd` plays station ambience, footsteps, objects, creature movement, falls, breathing, combat cues and an optional score. Their levels are independent preferences in `user://station-sound.cfg`; music starts muted. The Android build stages the seven PCM sound clips as `.bytes` assets.
+
+The debug-only `game/breach_recorder.gd` stores each observation in its own `user://session-*` directory. It records station and encounter events, gravity, health and sampled resident activity across room changes and scene restarts. Images are sampled periodically and after gravity changes. It does not record audio.
+
 ## Window Garden
 
 The five-module garden occupies the left wall as seen from arrivals. Its local origin is at (-16.9, 0, 0) in plaza coordinates, turned 90 degrees about Y. The plaza supplies the walkable floor under the decorative deck. Panorama, seating and water recovery use static triangle collision. The window has a separate transparent barrier, with end closures. The canopy is decorative. A distant sphere gives the window an exterior view. The main walkway and stair remain clear.

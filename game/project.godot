@@ -2,7 +2,7 @@ config_version=5
 [application]
 config/icon="res://asterion.svg"
 config/name="Periapsis • Cargo Lab"
-run/main_scene="res://lab.tscn"
+run/main_scene="res://atrium.tscn"
 [audio]
 general/text_to_speech=true
 [display]

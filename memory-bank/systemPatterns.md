@@ -22,7 +22,9 @@ game/lab.gd builds a separate Godot scene. CharacterBody3D drives the pilot. Rig
 
 The touch overlay tracks each finger independently, sends keyboard events to the shared controller and forwards look drags directly. Orbit mode moves the camera independently of the aim transform. Firing leaves orbit. Space prioritizes held cargo, and releasing it ends that throw input.
 
-Each native scene has one local save under user://. Checkpoints store plain Godot values, with object deserialization disabled. The cargo and handhold arrays use stable construction order. Bump the checkpoint version if that order changes. The browser mission has its own simulation.
+Manual native checkpoints remain one local slot per scene under `user://`. Checkpoints store plain Godot values, with object deserialization disabled. The cargo and handhold arrays use stable construction order. Bump the checkpoint version if that order changes. The browser mission has its own simulation.
+
+The connected station also has one shared `station-auto.save`, used by Continue across the atrium and cargo bay. `checkpoint.gd` stores player and cargo state together with a `station_state.gd` snapshot of station statistics, journal, radio threads, resident routines and dispositions, garden state, props, drones, health and medkits. Autosave is limited to safe play outside an encounter; app pause and focus loss also save, and an encounter starts only after a safe checkpoint. Manual save/restore is blocked during combat, and a downed player cannot overwrite the recovery point. Settings and audio preferences stay in separate user files.
 
 ### Touch layout
 
@@ -37,7 +39,7 @@ The touch overlay uses the expanded landscape canvas and positions the right-han
 
 ## Connected station
 
-Both station entry scenes use atrium.gd, which extends hold.gd and lab.gd. The [dock](implementation-details/station.md) connects both spaces inside one physics world. Keep the original lab separate. Crossing the doorway preserves the player, cargo and drone state. Restarting a scene rebuilds them.
+Both station entry scenes use atrium.gd, which extends hold.gd and lab.gd. The [dock](implementation-details/station.md) connects both spaces inside one physics world. Keep the original lab separate. Crossing the doorway preserves the player, cargo and drone state. Restarting a scene rebuilds them. `station_terminal.gd` owns station pages and pause behavior; `station_state.gd` owns saved station data; `vitality.gd` owns damage and recovery; `station_sound.gd` owns categorized audio and its preferences; and the debug `breach_recorder.gd` owns session capture. Residents keep their local attack responses in `threat_response.gd` and persistent dispositions in `disposition.gd`.
 
 [Residents](implementation-details/inhabitants.md) own routines and contextual [actions](implementation-details/interactions.md). `game/station_directory.gd` is the single source of truth for neighborhood awareness, live physical-state snapshots (`CURRENT LIVE STATE`) and 11-node Dijkstra multi-floor routing. `game/resident_physics.gd` drives natural zero-G drift/tumble, gravity-scaled falls, self-righting recovery and task resumption for embodied characters and creatures. Speech capture, text generation and playback are separate components. Both standalone and the optional Mac WebSocket host run a two-stage hybrid: `~typesafe/jev-latest` handles fast System-One routing, salience gating and unsupported-action refusal checks, while `~deepseek/deepseek-flash-latest` and `google/gemma-4-26b-a4b-it` generate grounded natural speech or validated tool proposals. Godot validates every action, monitors conditions and executes movement. Dialogue text has no authority to change the world. [Settings](implementation-details/voice-conversations.md) keep provider choices separate from credentials. Scene saves never need API keys.
 

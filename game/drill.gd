@@ -95,7 +95,7 @@ func _physics_process(dt):
   if b.hp==1 and randf()<dt*4:
    sparks(bot.position+bot.basis.x*.26,Vector3.UP,3,ARC)
 
-func shoot(hit: Dictionary, direction: Vector3):
+func shoot(hit: Dictionary, direction: Vector3, effects_only := false):
  var muzzle: Vector3 = game.equipment.to_global(Vector3(0,0,-.42 if game.slot==0 else -.13))
  var end: Vector3 = hit.get("position",game.head.global_position+direction*50)
  sound("shot",muzzle,-6)
@@ -108,6 +108,8 @@ func shoot(hit: Dictionary, direction: Vector3):
   var trace = game.part(self,muzzle+path*.5,Vector3(.009,.009,path.length()),Color("ffcf71"),true)
   trace.look_at(end,Vector3.RIGHT if absf(path.normalized().y)>.98 else Vector3.UP)
   fade(trace,.055)
+ if effects_only:
+  return
  if not bots.is_empty():
   shots += 1
  var victim = hit.get("collider")
@@ -133,7 +135,10 @@ func shoot(hit: Dictionary, direction: Vector3):
  victim.queue_free()
  explode(victim.position)
  if bots.is_empty():
-  result.text = "BAY CLEAR     /     %.2f s\n%d hits   •   %d shots   •   %.0f%% accuracy\n%s"%[elapsed,hits,shots,100.0*hits/shots,"MORE   →   RESTART DRILL" if game.touch_mode else "T   /   RESTART"]
+  display_result()
+
+func display_result():
+  result.text = "BAY CLEAR     /     %.2f s\n%d hits   •   %d shots   •   %.0f%% accuracy\n%s"%[elapsed,hits,shots,100.0*hits/shots,"MORE → ACTIONS → RESTART" if game.touch_mode else "T   /   RESTART"]
   result.size.x = get_viewport().get_visible_rect().size.x
   result.position.y = 175
 
@@ -243,6 +248,10 @@ func synth(key: String) -> AudioStreamWAV:
 func sound(key: String, at: Vector3, db: float):
  if key=="motor" and not counter.visible:
   return
+ if game.get("soundscape"):
+  if not game.soundscape.levels.Combat:
+   return
+  db += game.soundscape.gain("Combat")
  var voice := AudioStreamPlayer3D.new()
  voice.stream = sounds[key]
  voice.volume_db = db

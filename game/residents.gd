@@ -19,6 +19,33 @@ const PIP_PATROL_SPEED := [0.85,0.80,0.72,0.60]
 const NAMES := ["Pip · Station guide","Anya · Field biologist","Skitter · Juvenile"]
 var game
 var actors: Array[Node3D] = []
+var dispositions := {}
+
+func vitality_node():
+ return game.get_node_or_null("Vitality") if game else null
+
+func incapacitated(actor_node: Node3D) -> bool:
+ var vitality = vitality_node()
+ return vitality!=null and vitality.down(actor_node)
+
+func animate_incapacitated(index: int,dt: float):
+ var p = phys[index]
+ var tilt: Quaternion = p.tilt if p.mode==3 else Quaternion(Vector3.RIGHT,1.35)
+ if index==1:
+  anya_body.animate(dt,0.0,false,false,Vector3.ZERO,clampi(game.gravity_index,0,3),3,tilt,0.0,p.impact_speed)
+ elif index==2:
+  skitter_body.phys_mode = 3
+  skitter_body.phys_tilt = tilt
+  skitter_body.phys_recover = 0.0
+  skitter_body.animate(dt,0.0,false,false,true,Vector3.ZERO,clampi(game.gravity_index,0,3))
+
+func disposition(actor_node: Node3D):
+ if not dispositions.has(actor_node):
+  var i := actors.find(actor_node)
+  var identity: String = ["pip","anya","skitter"][i] if i>=0 else str(actor_node.name)
+  dispositions[actor_node] = preload("res://disposition.gd").new(identity)
+ return dispositions[actor_node]
+
 var skitter_body := preload("res://skitter_body.gd").new()
 var pip_body := preload("res://pip_body.gd").new()
 var anya_body := preload("res://anya_body.gd").new()
@@ -33,6 +60,7 @@ var waiting := false
 var stop_time := 0.0
 var nearby := -1
 var talking := -1
+var remote := -1
 var fed := 0.0
 var stride := 0.0
 var direction := 1
@@ -216,6 +244,7 @@ func silence():
   chat.stop()
 
 func cancel():
+ remote = -1
  if field and field.return_after_visit:
   field.return_after_visit = false
   returning = true
@@ -254,6 +283,11 @@ func cancel():
  offer([])
 
 func say(line: String):
+ if remote>=0:
+  game.station.remember(remote,["Pip","Anya"][remote]+"    "+line)
+  game.station.note("Radio reply from "+["Pip","Anya"][remote])
+  if talking<0:
+   remote = -1
  caption.text = line
  if talking!=2:
   audio.speak(line,maxi(0,talking))
@@ -316,6 +350,8 @@ func start_standalone_study():
 func show_ambient(actor_idx: int, line: String):
  ambient_caption = ["Pip","Anya"][actor_idx]+" · "+line
  ambient_caption_until = clock+5.5
+ game.station.remember(actor_idx,ambient_caption)
+ game.station.note("Incoming message from "+["Pip","Anya"][actor_idx])
  if to_local(game.head.global_position).distance_to(actors[actor_idx].position)<=10.0:
   audio.speak(line,actor_idx)
 
@@ -448,6 +484,9 @@ func act(item: String):
  if field and item=="H  Gallery":
   field.stop()
   field.return_after_visit = false
+ if item=="U  End radio":
+  cancel()
+  return
  if item=="F6  Cancel encounter":
   encounter.stop()
   return
@@ -476,6 +515,7 @@ func act(item: String):
  silence()
  match item:
   "Y  Talk":
+   game.station.note("Spoke with "+["Pip","Anya"][nearby])
    talking = nearby
    options = ["H  Gallery" if talking==0 else "H  Skitter"]
    if not bridge:
@@ -742,6 +782,50 @@ func skitter(dt: float, visitor: Vector3, curious := false):
  skitter_body.phys_recover = 0.0
  skitter_body.animate(dt,travel,fed>0,mode=="rest" or (travel==0 and focus==Vector3.ZERO),alarm,focus,gmode)
 
+func react_to_attack(dt: float):
+ var raid = game.breach
+ var g: int = game.gravity_index
+ var feet := to_local(game.pilot.global_position)
+ var velocity: Vector3 = global_basis.inverse()*game.pilot.velocity
+ for i in 3:
+  var offset: float = [1.35,0.0,.35][i]
+  var airborne: bool = phys[i].step(self,actors[i],dt,g,game.G,feet+Vector3.UP*offset,velocity)
+  if incapacitated(actors[i]):
+   animate_incapacitated(i,dt)
+   continue
+  var choice = raid.mind(actors[i])
+  choice.decide(raid,actors[i],["pip","anya","skitter"][i])
+  if airborne:
+   choice.trail.clear()
+  elif choice.action=="routine" and choice.trail.is_empty():
+   var visitor := to_local(game.head.global_position)
+   match i:
+    0: robot(dt,visitor)
+    1: scientist(dt,visitor)
+    2: skitter(dt,visitor)
+   continue
+  elif choice.action=="routine":
+   var last: Vector3 = choice.trail[-1]
+   face(actors[i],last)
+   actors[i].position = actors[i].position.move_toward(last,dt*1.6*raid.pace(g))
+   if actors[i].position.is_equal_approx(last):
+    choice.trail.pop_back()
+   walk_cycle(dt)
+   continue
+  var speed: float = [2.8,3.4,3.8][i]
+  var travel: float = 0 if airborne else choice.move(raid,actors[i],speed*raid.pace(g),dt)
+  if i==1:
+   if airborne or choice.action not in ["duck","hide"]:
+    walk_cycle(dt)
+   else:
+    anya_body.animate(dt,0,false,false,Vector3.ZERO,g,anya_body.MODE_RECOVERING,Quaternion.IDENTITY,0,6)
+   anya_prev_pos = actors[i].position
+  elif i==2:
+   skitter_body.phys_mode = phys[i].mode
+   skitter_body.phys_tilt = phys[i].tilt
+   skitter_body.phys_recover = phys[i].recover_progress()
+   skitter_body.animate(dt,travel,false,false,true,Vector3.ZERO,g)
+
 func _physics_process(dt):
  clock += dt
  var visitor := to_local(game.head.global_position)
@@ -755,13 +839,21 @@ func _physics_process(dt):
  nearby = -1
  var best := 3.25
  for i in 3:
+  if incapacitated(actors[i]):
+   continue
   var point := actors[i].position+Vector3.UP*(1.4 if i==1 else 0.0)
   var distance := visitor.distance_to(point)
   if distance<best and visible_to_player(point) and (i!=0 or not returning):
    best = distance
    nearby = i
- if talking>=0 and nearby!=talking:
+ if remote>=0 and talking<0:
+  remote = -1
+ if talking>=0 and nearby!=talking and remote<0:
   cancel()
+ if game.breach:
+  nearby = -1
+  react_to_attack(dt)
+  return
  if bridge:
   bridge.update(dt)
  if encounter and encounter.phase!="":
@@ -864,7 +956,7 @@ func _physics_process(dt):
     pip_route = directory.plan_route(actors[0].position,PATH[0],0,"place")
     waypoint = 0
     returning = true
-  if not pip_air:
+  if not pip_air and not incapacitated(actors[0]):
    robot(dt,visitor)
   var anya_air: bool = phys[1].step(self,actors[1],dt,game.gravity_index,game.G,visitor_feet,visitor_vel)
   if phys[1].just_recovered:
@@ -881,7 +973,10 @@ func _physics_process(dt):
     anya_route = directory.plan_route(actors[1].position,ANYA_HOME,1,"place")
     anya_wp = 0
     anya_returning = true
-  if not anya_air:
+  if incapacitated(actors[1]):
+   animate_incapacitated(1,dt)
+   anya_prev_pos = actors[1].position
+  elif not anya_air:
    scientist(dt,visitor)
   else:
    var f_local := actors[1].to_local(game.head.global_position) if visitor.distance_to(actors[1].position)<6.0 else Vector3.ZERO
@@ -890,7 +985,10 @@ func _physics_process(dt):
  var skit_visitor_feet := to_local(game.pilot.global_position)
  var skit_visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
  var skit_air: bool = phys[2].step(self,actors[2],dt,game.gravity_index,game.G,skit_visitor_feet+Vector3.UP*0.35,skit_visitor_vel)
- if skit_air:
+ if incapacitated(actors[2]):
+  fed = maxf(0,fed-dt)
+  animate_incapacitated(2,dt)
+ elif skit_air:
   fed = maxf(0,fed-dt)
   skitter_body.phys_mode = phys[2].mode
   skitter_body.phys_tilt = phys[2].tilt

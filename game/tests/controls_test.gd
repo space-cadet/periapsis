@@ -59,6 +59,10 @@ func run():
   finger(0,Vector2(158,466),false)
   await ticks(5)
   check(lab.ammo[1]==7 and pilot.position.z<8.95,"Move and fire with two fingers")
+ # The touch test fires just before teardown. Stop the drill from generating
+ # new motor sounds and allow active WAV playback to finish in real time.
+ lab.drill.set_physics_process(false)
+ await create_timer(1.7,true,false,true).timeout
  DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(slot))
  print("CONTROLS PASS" if failures==0 else "CONTROLS FAILED")

@@ -36,7 +36,8 @@ SETTINGS
 stage=$(mktemp -d "$base/project.XXXXXX")
 trap 'rm -rf "$stage"' EXIT
 cp game/*.gd game/*.tscn game/asterion.svg "$stage/"
-sed 's@res://lab.tscn@res://atrium.tscn@' game/project.godot > "$stage/project.godot"
+cp -R game/audio "$stage/audio"
+cp game/project.godot "$stage/project.godot"
 # Add the small Keystore bridge to a temporary copy before Godot signs it.
 mkdir "$stage/vault"
 platform="$sdk/platforms/android-36/android.jar"
@@ -59,6 +60,7 @@ analyzer="$sdk/cmdline-tools/latest/bin/apkanalyzer"
 test "$("$analyzer" manifest application-id "$stage/Asterion.apk")" = org.periapsis.asterion
 unzip -Z1 "$stage/Asterion.apk" > "$stage/entries"
 grep -Fx 'classes14.dex' "$stage/entries"
+for clip in score air breath step lift clank scuttle; do grep -Fx "assets/audio/$clip.bytes" "$stage/entries"; done
 grep -Fx 'lib/arm64-v8a/libgodot_android.so' "$stage/entries"
 for asset in hold oxygen locker spar "${models[@]}"; do
  grep -Fx "assets/$asset.bytes" "$stage/entries"

@@ -2,37 +2,35 @@
 
 # Session Cache
 
-- **Events Applied**: 928
+- **Events Applied**: 938
 - **Tasks Tracked**: 136
-- **Edits Recorded**: 217
+- **Edits Recorded**: 225
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2026-12-28-night.md](sessions/2026-12-28-night.md)
-- **Current Focus Task**: T26h
-- **Latest Activity**: 2026-12-28 16:28:51 GMT+5:30 [T21d] — Built, verified (24/24 deterministic + 7/7 live grounding + live agents bridge), and deployed Asterion 0.7.11 (code 15) to OnePlus Nord 4 (PID 354, Vulkan 1.3.128 / Adreno 732, clean logcat).
+- **Latest Session File**: [sessions/2026-12-29-evening.md](sessions/2026-12-29-evening.md)
+- **Current Focus Task**: T17b
+- **Latest Activity**: 2026-12-29 17:51:51 GMT+5:30 [T21] — Integrated Asterion 0.8.2, Android build 22, with the station terminal, persistent station state, sound and recording, alien encounters with individual resident responses, and health and recovery. The session summary reports 13 headless suites for health, seven focused suites after HUD and Settings revisions, signature verification, and user visual approval on the Nord 4. Some accelerated Godot runs emitted shutdown allocation warnings.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-28 16:28:51 GMT+5:30
-- **Summary**: Asterion 0.7.11 (code 15) is deployed and running cleanly on OnePlus Nord 4 with articulated Anya, natural gravity physics + self-righting across residents/creatures/props/player, and grounded Jev+DeepSeek+Gemma hybrid AI. OpenRouter key usage: $0.065643 ($1.934357 remaining of $2.00).
+- **Recorded**: 2026-12-29 17:51:51 GMT+5:30
+- **Summary**: Asterion 0.8.2 (Android build 22) is complete and user-approved. Health and recovery, the station terminal and persistent state, categorized sound and recording, and individual resident responses are documented. The working tree remains uncommitted. Next: 0.8.3 supplies.
 
 ### Next
 
-- Gather Nord 4 playtest feedback on Anya articulation, Zero-G float/fall/self-righting feel, and grounded dialogue.
-- Implement T26h: tighten station_directory.gd neighborhood_radius from INF to finite per-actor perception and sightline bounds.
-- Measure sustained Android frame pacing and thermals with 3 articulated skitters, articulated Anya, Pip, and 5 loose Atrium props (T20a).
+- Start the 0.8.3 supply milestone under T11 and T17b: add finite ammunition reserves and ways to replenish ammunition and medical supplies.
+- Keep ammunition, medical kits and station saves compatible; add focused headless checks for consumption, replenishment and save restoration.
 
 ### References
 
-- `memory-bank/implementation-details/model-benchmarks.md`
-- `memory-bank/implementation-details/autonomous-agents.md`
-- `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/interactions.md`
-- `memory-bank/implementation-details/voice-conversations.md`
+- `ROADMAP.md`
 - `memory-bank/implementation-details/station.md`
-- `memory-bank/techContext.md`
+- `memory-bank/implementation-details/physics.md`
+- `memory-bank/implementation-details/inhabitants.md`
+- `memory-bank/implementation-details/interactions.md`
+- `memory-bank/implementation-details/mobile-controls.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
 - `memory-bank/systemPatterns.md`
+- `memory-bank/techContext.md`
 
 ## Active Tasks
 
@@ -69,7 +67,6 @@
 - **T17b** (pending): Add suit oxygen, inventory and wrist instruments
 - **T17c** (pending): Interact with cameras, power and inspection drone
 - **T17d** (in_progress): Cycling belt and secondary pistol
-- **T17e** (in_progress): Settings and configurable interface
 - **T18** (in_progress): Narrative and environmental storytelling
 - **T18b** (pending): Place personal evidence and lab records along both routes
 - **T18c** (pending): Prototype containment, rescue and contact outcomes

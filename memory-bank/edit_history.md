@@ -2,6 +2,80 @@
 
 # Edit History
 
+- **2026-12-29 17:51:51 GMT+5:30** (evening) [T21]: Integrated Asterion 0.8.2, Android build 22, with the station terminal, persistent station state, sound and recording, alien encounters with individual resident responses, and health and recovery. The session summary reports 13 headless suites for health, seven focused suites after HUD and Settings revisions, signature verification, and user visual approval on the Nord 4. Some accelerated Godot runs emitted shutdown allocation warnings.
+  - Modified: `README.md`
+  - Created: `ROADMAP.md`
+  - Modified: `build-android.sh`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `game/project.godot`
+  - Modified: `game/tests/api_settings_test.gd`
+  - Modified: `game/tests/controls_test.gd`
+  - Modified: `game/tests/drill_test.gd`
+  - Modified: `game/tests/layout_test.gd`
+  - Modified: `game/tests/model_catalog_test.gd`
+  - Modified: `game/tests/residents_touch_test.gd`
+  - Created: `game/tests/breach_test.gd`
+  - Created: `game/tests/terminal_test.gd`
+  - Created: `game/tests/vitality_test.gd`
+- **2026-12-29 17:51:47 GMT+5:30** (evening) [T24]: Added terminal resident messages, local location requests and remote text radio with saved per-contact history, plus nearby Assist for incapacitated residents.
+  - Modified: `game/station_chat.gd`
+  - Modified: `game/agent_bridge.gd`
+  - Modified: `game/residents.gd`
+  - Created: `game/station_terminal.gd`
+  - Modified: `game/tests/residents_touch_test.gd`
+  - Created: `game/tests/terminal_test.gd`
+- **2026-12-29 17:51:44 GMT+5:30** (evening) [T23]: Added separate local threat-response state and persistent dispositions for each resident and garden keeper. Residents react to visible attackers, gunfire and incoming bolts; attackers still use scripted firing and targeting pending the later autonomous-alien milestone.
+  - Modified: `game/atrium.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/garden_keepers.gd`
+  - Created: `game/breach.gd`
+  - Created: `game/threat_response.gd`
+  - Created: `game/disposition.gd`
+  - Created: `game/tests/breach_test.gd`
+- **2026-12-29 17:51:41 GMT+5:30** (evening) [T22]: Connected station experience now includes startup, global autosave, profile statistics, map and destination tracking, resident directory, journal, remote radio history, health and supplies. Manual saves remain scene-specific and attack-safe.
+  - Modified: `game/atrium.gd`
+  - Modified: `game/checkpoint.gd`
+  - Created: `game/station_state.gd`
+  - Created: `game/station_terminal.gd`
+  - Created: `game/station_map.gd`
+  - Modified: `README.md`
+  - Created: `ROADMAP.md`
+- **2026-12-29 17:51:38 GMT+5:30** (evening) [T17e]: Completed the unified paused settings flow with display, sound and Android touch controls, provider settings access, persistent audio levels and controls kept separate from checkpoints. Seven focused suites were reported passing after the UI revisions.
+  - Modified: `game/api_settings.gd`
+  - Modified: `game/touch.gd`
+  - Modified: `game/tests/api_settings_test.gd`
+  - Modified: `game/tests/layout_test.gd`
+  - Modified: `game/tests/model_catalog_test.gd`
+  - Modified: `game/tests/residents_touch_test.gd`
+- **2026-12-29 17:51:34 GMT+5:30** (evening) [T17]: Added the station startup and unified Profile, Map, Residents, Journal, Actions and Settings terminal, health display, tracked destinations, room actions and persistent station save integration.
+  - Modified: `game/atrium.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/checkpoint.gd`
+  - Created: `game/station_state.gd`
+  - Created: `game/station_terminal.gd`
+  - Created: `game/station_map.gd`
+  - Created: `game/health_hud.gd`
+  - Created: `game/tests/terminal_test.gd`
+- **2026-12-29 17:51:31 GMT+5:30** (evening) [T16]: Added station ambience, footsteps, object and creature sounds, falls, breathing, combat cues, optional music, persistent per-category levels and Android audio asset staging.
+  - Created: `game/station_sound.gd`
+  - Created: `game/audio/air.bytes`
+  - Created: `game/audio/breath.bytes`
+  - Created: `game/audio/clank.bytes`
+  - Created: `game/audio/lift.bytes`
+  - Created: `game/audio/score.bytes`
+  - Created: `game/audio/scuttle.bytes`
+  - Created: `game/audio/step.bytes`
+  - Modified: `game/drill.gd`
+  - Modified: `build-android.sh`
+- **2026-12-29 17:51:28 GMT+5:30** (evening) [T12f]: Added shared vitality for the pilot, residents and garden keepers, with fall, impact and combat damage, incapacitation, resident assistance, dock recovery, and health and kit persistence. The prior session reported the health regression suites passing; this update did not rerun them.
+  - Modified: `game/atrium.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/garden_keepers.gd`
+  - Modified: `game/checkpoint.gd`
+  - Created: `game/vitality.gd`
+  - Created: `game/health_hud.gd`
+  - Created: `game/tests/vitality_test.gd`
 - **2026-12-28 16:28:51 GMT+5:30** (afternoon) [T21d]: Built, verified (24/24 deterministic + 7/7 live grounding + live agents bridge), and deployed Asterion 0.7.11 (code 15) to OnePlus Nord 4 (PID 354, Vulkan 1.3.128 / Adreno 732, clean logcat).
   - Modified: `game/export_presets.cfg`
   - Modified: `build-android.sh`

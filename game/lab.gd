@@ -182,11 +182,11 @@ func _ready():
  add_child(api_settings)
  if touch_mode:
   add_child(preload("res://touch.gd").new())
-  notice.position = Vector2(26,84)
+  notice.position = Vector2(26,111)
   notice.add_theme_font_size_override("font_size",14)
  elif not test_mode:
   Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
- info("Left pad to move     Drag to aim     MORE for gear and saves" if touch_mode else "G   Gravity     E   Grab / drop     Space   Jump or throw     Esc   Release mouse")
+ info("Left pad to move     Drag to aim     MORE → Actions for gear and saves" if touch_mode else "G   Gravity     E   Grab / drop     Space   Jump or throw     Esc   Release mouse")
  if test_mode:
   verify()
 
@@ -292,8 +292,15 @@ func fire():
   info("Tap RELOAD" if touch_mode else "R   Reload")
   return
  ammo[slot]-=1
+ if get("station"):
+  var stats = get("station").stats
+  stats.shots += 1
+  if drill.bots.has(hit.get("collider")):
+   stats.hits += 1
  if drill and drill.counter.visible:
   drill.shoot(hit,direction)
+ elif has_method("atrium_shot"):
+  call("atrium_shot",hit,direction)
  suit.recoil_rate += 2.1 if slot==0 else 1.45
  cooldown = 0.17 if slot==0 else 0.32
  var shot := direction*(8.0 if slot==0 else 4.0)

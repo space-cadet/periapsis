@@ -1,0 +1,307 @@
+extends Node3D
+
+# All positions in this node use the residents' atrium coordinates.
+const RIFTS := [Vector3(0,1.65,1),Vector3(-4,2.3,-4),Vector3(4,2,-2)]
+const PLASMA := Color("ff3768")
+const SHELL := Color("452661")
+const PULSE := Color("36faff")
+var residents
+var game
+var spawned := 0
+var attackers := {}
+var bolts := {}
+var elapsed := 0.0
+var shield := 6
+var next_pulse := 2.8
+var jammed_until := 0.0
+var last_shot := -10.0
+var sound_origin := Vector3.ZERO
+var minds := {}
+var prop_positions := {}
+var prop_hit_at := {}
+
+func vitality():
+ return game.get("vitality") if game!=null else null
+
+func actor_down(actor: Node3D) -> bool:
+ var service = vitality()
+ return service!=null and service.down(actor)
+
+func mind(actor: Node3D):
+ if not minds.has(actor):
+  minds[actor] = preload("res://threat_response.gd").new(residents.disposition(actor))
+ return minds[actor]
+
+func describe_choices() -> String:
+ var lines := PackedStringArray()
+ for actor in minds:
+  var i: int = residents.actors.find(actor)
+  var label: String = ["Pip","Anya","Juvenile"][i] if i>=0 else str(actor.name)
+  var choice = minds[actor]
+  lines.append("%s    %s    stress %d%%"%[label,choice.action,roundi(choice.temperament.stress*100)])
+ return "\n"+"\n".join(lines)
+
+func _ready():
+ residents = get_parent()
+ game = residents.game
+ for i in RIFTS.size():
+  var ring := MeshInstance3D.new()
+  var torus := TorusMesh.new()
+  torus.inner_radius = .89
+  torus.outer_radius = 1.0
+  ring.mesh = torus
+  var mat := StandardMaterial3D.new()
+  mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+  mat.albedo_color = PLASMA
+  ring.material_override = mat
+  add_child(ring)
+  ring.position = RIFTS[i]
+  ring.rotation.x = PI/2
+  ring.scale = Vector3.ONE*.01
+  var tween := ring.create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+  tween.tween_interval(i*.25)
+  tween.tween_property(ring,"scale",Vector3.ONE,.45)
+  tween.tween_callback(spawn.bind(i))
+  tween.tween_property(ring,"scale",Vector3.ONE*.01,.45)
+  tween.tween_callback(ring.queue_free)
+
+func spawn(i: int):
+ spawned += 1
+ var alien := StaticBody3D.new()
+ alien.collision_layer = 2
+ alien.collision_mask = 0
+ add_child(alien)
+ alien.position = RIFTS[i]
+ var col := CollisionShape3D.new()
+ col.shape = SphereShape3D.new()
+ col.shape.radius = .63
+ alien.add_child(col)
+ var fx = game.drill
+ fx.orb(alien,Vector3.ZERO,Vector3(1.05,1.32,.88),SHELL,false)
+ var eye = fx.orb(alien,Vector3(0,.11,-.41),Vector3(.57,.39,.18),PLASMA)
+ fx.orb(alien,Vector3(0,.11,-.51),Vector3(.1,.32,.05),Color.WHITE)
+ for side in [-1,1]:
+  for j in 3:
+   var fin = fx.orb(alien,Vector3(side*(.46+j*.075),.37-j*.37,.12),Vector3(.19,.83,.31),Color("9866bd"),false)
+   fin.rotation.z = side*(-.55+j*.55)
+  game.part(alien,Vector3(.29*side,-.55,0),Vector3(.07,.67,.09),PLASMA,true).rotation.z = side*.35
+ attackers[alien] = {"hp":4,"index":i,"fire":2.2+i*.76,"eye":eye,"round":0}
+ fx.sound("blast",alien.global_position,-13)
+ fx.sparks(alien.global_position,Vector3.UP,10,PLASMA)
+
+func damage(alien, amount: float, cause := "Pip pulse"):
+ if not attackers.has(alien):
+  return
+ var state: Dictionary = attackers[alien]
+ state.hp -= amount
+ game.drill.sparks(alien.global_position,Vector3.UP,7,PULSE)
+ if state.hp<=0:
+  game.drill.sound("blast",alien.global_position,-8)
+  attackers.erase(alien)
+  alien.collision_layer = 0
+  alien.queue_free()
+  if attackers.is_empty() and spawned==RIFTS.size():
+   game.end_breach("Atrium clear")
+
+func ray(a: Vector3,b: Vector3,mask := 5) -> Dictionary:
+ var query := PhysicsRayQueryParameters3D.create(to_global(a),to_global(b),mask)
+ return get_world_3d().direct_space_state.intersect_ray(query)
+
+func actor_targets(include_pilot := true) -> Array[Dictionary]:
+ var out: Array[Dictionary] = []
+ if include_pilot and is_instance_valid(game.pilot):
+  out.append({"actor":game.pilot,"kind":"actor","label":"Pilot","center":to_local(game.pilot.global_position+Vector3.UP*.92),"radius":.43})
+ for i in residents.actors.size():
+  var actor: Node3D = residents.actors[i]
+  if not is_instance_valid(actor) or actor_down(actor):
+   continue
+  var label: String = ["Pip","Anya","Juvenile"][i]
+  var center: Vector3 = actor.global_position
+  var radius: float = .44
+  if i==1:
+   center += Vector3.UP*.78
+  elif i==2:
+   center += Vector3.UP*.18
+   radius = .28
+  out.append({"actor":actor,"kind":"actor","label":label,"center":to_local(center),"radius":radius})
+ var garden = game.get_node_or_null("WindowGarden")
+ var keeper_group = garden.get("keepers") if garden!=null else null
+ if keeper_group!=null:
+  for keeper in keeper_group.keepers:
+   var actor: Node3D = keeper.actor
+   if not is_instance_valid(actor) or actor_down(actor):
+    continue
+   out.append({"actor":actor,"kind":"actor","label":keeper.label,"center":to_local(actor.global_position+Vector3.UP*.18),"radius":.25})
+ return out
+
+func closest_segment_target(start: Vector3,end: Vector3,hit: Dictionary,include_actors := true,include_aliens := false,include_pilot := true) -> Dictionary:
+ var delta := end-start
+ var length := delta.length()
+ if length<.001:
+  return {}
+ var direction := delta/length
+ var best := {}
+ var best_along := INF
+ if include_actors:
+  for target in actor_targets(include_pilot):
+   var offset: Vector3 = start-target.center
+   var along := offset.dot(direction)
+   var radius: float = target.radius
+   var c := offset.length_squared()-radius*radius
+   var entry := 0.0
+   if c>0.0:
+    var discriminant := along*along-c
+    if discriminant<0.0:
+     continue
+    entry = -along-sqrt(discriminant)
+    if entry<0.0 or entry>length:
+     continue
+   if entry>length:
+    continue
+   if entry<best_along:
+    best_along = entry
+    best = target.duplicate()
+    best["point"] = start+direction*entry
+    best["entry"] = entry
+ if include_pilot and hit and hit.get("collider")==game.pilot and not actor_down(game.pilot):
+  var pilot_entry := minf(length,to_local(hit.position).distance_to(start))
+  if pilot_entry<best_along:
+   best = {"actor":game.pilot,"kind":"actor","label":"Pilot","point":end,"entry":pilot_entry}
+   best_along = pilot_entry
+ if include_aliens:
+  var collider = hit.get("collider")
+  if attackers.has(collider):
+   var alien_entry := minf(length,to_local(hit.position).distance_to(start))
+   if alien_entry<best_along:
+    best = {"actor":collider,"kind":"alien","label":"Alien","point":end,"entry":alien_entry}
+ return best
+
+func hurt_actor(actor: Node3D,amount: float,cause: String):
+ var service = vitality()
+ if service==null or actor_down(actor):
+  return
+ service.damage(actor,amount,cause)
+ if actor==residents.actors[0]:
+  jammed_until = elapsed+1.7
+  residents.disposition(actor).scare(residents.clock,actor.position,.4)
+
+func resolve_bolt_segment(start: Vector3,end: Vector3,hit: Dictionary) -> Dictionary:
+ var target := closest_segment_target(start,end,hit,true,false)
+ if target.is_empty():
+  return {}
+ var actor: Node3D = target.actor
+ var position: Vector3 = target.get("point",end)
+ if actor==game.pilot:
+  shield -= 1
+  hurt_actor(actor,8.0,"alien bolt")
+  game.info("Plasma hit   /   Shield %d"%shield)
+  if shield<=0:
+   game.end_breach("Shield down · breach lost")
+   return {"kind":"end"}
+ else:
+  hurt_actor(actor,8.0,"alien bolt")
+ game.drill.sparks(to_global(position),Vector3.UP,4,PLASMA)
+ return target
+
+func player_shot(hit: Dictionary,direction: Vector3):
+ var start := to_local(game.head.global_position)
+ var end := to_local(hit.position) if hit else to_local(game.head.global_position+direction.normalized()*50.0)
+ var target := closest_segment_target(start,end,hit,true,true,false)
+ if target.is_empty():
+  return
+ var amount := 10.0 if game.slot==0 else 6.0
+ var cause := "rifle fire" if game.slot==0 else "secondary fire"
+ if target.kind=="alien":
+  damage(target.actor,2.0 if game.slot==0 else 1.0,cause)
+  var station = game.get("station")
+  if station!=null:
+   station.stats.hits += 1
+ else:
+  hurt_actor(target.actor,amount,cause)
+
+func check_prop_impacts():
+ for prop in game.props:
+  if not is_instance_valid(prop) or not prop is RigidBody3D:
+   continue
+  var here := to_local(prop.global_position)
+  var before: Vector3 = prop_positions.get(prop,here)
+  prop_positions[prop] = here
+  var speed: float = prop.linear_velocity.length()
+  if speed<7.5 or before.distance_squared_to(here)<.0001:
+   continue
+  var nearest = null
+  var nearest_along := INF
+  for alien in attackers:
+   var point: Vector3 = alien.position
+   var near := Geometry3D.get_closest_point_to_segment(point,before,here)
+   if near.distance_to(point)<.88:
+    var along := before.distance_to(near)
+    if along<nearest_along:
+     nearest = alien
+     nearest_along = along
+  if nearest==null or elapsed-float(prop_hit_at.get(prop,-10.0))<.6:
+   continue
+  prop_hit_at[prop] = elapsed
+  var impact: float = clampf(prop.mass*speed*.018,1.0,4.0)
+  damage(nearest,impact,"fast prop impact")
+
+func pace(g: int) -> float:
+ return [1.0,.9,.75,0.0][g]
+
+func respond():
+ var pip: Node3D = residents.actors[0]
+ var choice = mind(pip)
+ if actor_down(pip) or choice.action!="defend" or residents.phys[0].mode!=0 or elapsed<maxf(next_pulse,jammed_until):
+  return
+ var alien = choice.target
+ if not is_instance_valid(alien) or not attackers.has(alien) or ray(pip.position,alien.position,7).get("collider")!=alien:
+  return
+ next_pulse = elapsed+2.6
+ var delta: Vector3 = alien.position-pip.position
+ var beam = game.part(self,pip.position+delta*.5,Vector3(.045,.045,delta.length()),PULSE,true)
+ beam.look_at(alien.global_position)
+ game.drill.fade(beam,.18)
+ game.drill.sound("shot",pip.global_position,-14)
+ damage(alien,1)
+
+func update(dt: float):
+ elapsed += dt
+ check_prop_impacts()
+ if game.get("breach")!=self:
+  return
+ var pip: Node3D = residents.actors[0]
+ var visitor := to_local(game.head.global_position)
+ for alien in attackers:
+  var state: Dictionary = attackers[alien]
+  var t: float = elapsed+state.index*2
+  alien.position = RIFTS[state.index]+Vector3(.69*sin(t),.24*sin(t*1.7),0)
+  var target := pip.position if (state.round+state.index)%3==1 else visitor-Vector3.UP*.2
+  var aim: Vector3 = alien.position.direction_to(target)
+  if absf(aim.y)<.99:
+   alien.look_at(to_global(target))
+  state.eye.scale.y = .65 if state.fire-elapsed<.45 else .39
+  if elapsed>=state.fire:
+   state.fire = elapsed+2.9
+   state.round += 1
+   last_shot = elapsed
+   sound_origin = alien.position
+   var bolt = game.drill.orb(self,alien.position,Vector3(.22,.22,.22),PLASMA)
+   bolts[bolt] = aim*10
+   game.drill.sound("shot",alien.global_position,-12)
+ for bolt in bolts.keys():
+  var start: Vector3 = bolt.position
+  var end: Vector3 = start+bolts[bolt]*dt
+  var hit := ray(start,end)
+  if hit:
+   end = to_local(hit.position)
+  var struck := resolve_bolt_segment(start,end,hit)
+  if struck.get("kind")=="end":
+   return
+  if hit.is_empty() and struck.is_empty() and end.length()<40:
+   bolt.position = end
+   continue
+  if struck.is_empty():
+   game.drill.sparks(to_global(end),Vector3.UP,4,PLASMA)
+  bolts.erase(bolt)
+  bolt.queue_free()
+ respond()

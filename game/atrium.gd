@@ -167,7 +167,44 @@ func build_plaza():
  add_prop(Vector3(-7.6,0.68,-1.15),Vector3(0.26,0.40,0.26),BLUE,2.5,true,true)
  add_prop(Vector3(-12.2,0.25,5.2),Vector3(0.62,0.50,0.52),BLUE,6.0,false,true)
 
+var soundscape := preload("res://station_sound.gd").new()
+var station := preload("res://station_state.gd").new()
+var terminal := preload("res://station_terminal.gd").new()
+var touch_ui
+var map_enabled := true
+static var restarting := false
+static var carried_profile
+
+var vitality = preload("res://vitality.gd").new()
+var medkits := 2
+
+func on_hurt(actor: Node3D, amount: float, cause: String):
+ if recorder:
+  recorder.record({"event":"injury","actor":vitality.actor_key(actor),"amount":amount,"cause":cause,"hp":vitality.health(actor)})
+ if actor==pilot:
+  station.note("Lost %.1f HP    %s"%[amount,cause])
+  if vitality.down(pilot):
+   show_recovery.call_deferred()
+
+func show_recovery():
+ if not is_inside_tree() or not vitality.down(pilot):
+  return
+ end_breach("Pilot incapacitated")
+ held = null
+ gripping = false
+ orbit = false
+ if residents:
+  residents.cancel()
+ terminal.open("Recovery")
+
 func _ready():
+ station.game = self
+ if carried_profile:
+  station.stats = carried_profile.stats
+  station.threads = carried_profile.threads
+  station.journal = carried_profile.journal
+  station.tracked = carried_profile.tracked
+  carried_profile = null
  if scene_file_path=="res://atrium.tscn":
   boots = false
  super()
@@ -175,6 +212,67 @@ func _ready():
   arrive(true)
  else:
   info("Turn around and walk through the dock to reach the atrium.")
+
+ if touch_mode:
+  touch_ui = get_child(-1)
+  hud.add_theme_font_size_override("font_size",16)
+ hud.position.x = 230
+ var prefs := ConfigFile.new()
+ if prefs.load("user://station-display.cfg")==OK:
+  map_enabled = prefs.get_value("hud","map",true)
+ vitality.name = "Vitality"
+ vitality.hurt.connect(on_hurt)
+ add_child(vitality)
+ move_child(vitality,0)
+ add_child(soundscape)
+ move_child(soundscape,0)
+ add_child(terminal)
+ move_child(terminal,0)
+ if not test_mode and not OS.get_cmdline_args().has("--script") and not restarting:
+  terminal.startup = true
+  terminal.open("Start")
+ else:
+  station.live = restarting and not OS.get_cmdline_args().has("--script")
+ restarting = false
+ if carried_recorder:
+  recorder = carried_recorder
+  carried_recorder = null
+  recorder.game = self
+  recorder.transferring = false
+  add_child(recorder)
+  recorder.record({"event":"scene_restart"})
+ elif Recorder.armed() and DirAccess.remove_absolute(ProjectSettings.globalize_path(Recorder.TOKEN))==OK:
+  toggle_recording()
+
+const Recorder = preload("res://breach_recorder.gd")
+var recorder
+static var carried_recorder
+
+func toggle_recording():
+ if recorder:
+  recorder.finish("manual stop")
+  recorder.queue_free()
+  recorder = null
+  info("Recording saved")
+ elif OS.is_debug_build():
+  var capture := Recorder.new()
+  if not capture.begin(self):
+   capture.free()
+   info("Cannot open recording")
+   return
+  recorder = capture
+  add_child(recorder)
+  info("Recording gameplay")
+  if breach:
+   recorder.encounter("attack_in_progress")
+
+func set_gravity(index: int):
+ var old := gravity_index
+ super(index)
+ if gravity_index!=old:
+  station.note("Gravity changed to "+WORLDS[gravity_index])
+ if recorder and gravity_index!=old:
+  recorder.gravity_changed(old)
 
 func in_atrium() -> bool:
  return pilot.position.z>=14
@@ -194,7 +292,21 @@ func switch_location():
   return
  arrive(not in_atrium())
 
+func _notification(what):
+ if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
+  station.save()
+
 func restart_scene():
+ station.save()
+ restarting = true
+ carried_profile = station
+ if recorder:
+  if breach:
+   recorder.encounter("attack_end","restart")
+  recorder.transfer()
+  carried_recorder = recorder
+  remove_child(recorder)
+  recorder = null
  if not in_atrium():
   get_tree().change_scene_to_file("res://hold.tscn")
  else:
@@ -207,7 +319,55 @@ func verify():
 
 var residents
 
+var breach
+var show_decisions := false
+
+func toggle_breach():
+ if breach:
+  end_breach("Attack cancelled")
+  return
+ if not in_atrium() or not residents or held or hands_busy() or residents.chat.visible:
+  info("Enter the populated atrium with hands free")
+  return
+ station.save()
+ station.stats.attacks += 1
+ station.note("Alien attack in the atrium")
+ residents.cancel()
+ breach = preload("res://breach.gd").new()
+ residents.add_child(breach)
+ if recorder:
+  recorder.encounter("attack_start")
+ if slot==2:
+  equip(0)
+ info("Breach!   Unknown contacts   /   Take cover or fire")
+
+func end_breach(message: String):
+ if not breach:
+  return
+ var trail: Array[Vector3] = breach.mind(residents.actors[1]).trail
+ if not trail.is_empty():
+  trail.reverse()
+  residents.anya_route = trail + residents.anya_route.slice(residents.anya_wp)
+  residents.anya_wp = 0
+  residents.anya_returning = not residents.anya_guiding
+ residents.caption.text = ""
+ if recorder:
+  recorder.encounter("attack_end",message)
+ breach.queue_free()
+ breach = null
+ if message=="Atrium clear":
+  station.stats.wins += 1
+ station.note(message)
+ station.autosave = 15
+ info(message)
+
+func atrium_shot(hit: Dictionary, direction: Vector3):
+ if breach:
+  drill.shoot(hit,direction,true)
+  breach.player_shot(hit,direction)
+
 func toggle_residents():
+ end_breach("Attack cancelled")
  if residents:
   residents.cancel()
   residents.queue_free()
@@ -220,24 +380,51 @@ func toggle_residents():
   info("Meet Pip by the dock, Anya at arrivals and the skitter near the planter.")
 
 func _unhandled_input(event):
+ if terminal.page!="":
+  return
+ if event is InputEventKey and event.pressed and not event.echo and event.keycode==KEY_TAB and not (residents and residents.chat.visible):
+  terminal.open()
+  return
  if residents and residents.chat and residents.chat.visible:
   return
  if event is InputEventKey and event.pressed and not event.echo:
+  if event.keycode==KEY_F2:
+   terminal.open("Settings")
+   return
+  if event.keycode==KEY_F3:
+   toggle_recording()
+   return
+  if event.keycode==KEY_F4 and breach:
+   show_decisions = not show_decisions
+   return
+  if event.keycode==KEY_F8:
+   toggle_breach()
+   return
   if event.keycode==KEY_T:
    call_deferred("restart_scene")
    return
   if event.keycode==KEY_N:
    toggle_residents()
    return
-  if residents and residents.handle_key(event.keycode):
+  if residents and not breach and residents.handle_key(event.keycode):
    return
  super(event)
 
 func _physics_process(dt):
+ if vitality.down(pilot):
+  return
  super(dt)
+ station.tick(dt)
+ if recorder:
+  hud.text = "REC    "+hud.text
  var plaza := in_atrium()
+ if breach:
+  if plaza:
+   breach.update(dt)
+  else:
+   end_breach("Retreated to cargo bay")
  if not plaza and not drill.counter.visible and slot==2:
-  info("Cargo bay drill     Choose a weapon in MORE to start." if touch_mode else "Cargo bay drill     1   Rifle     2   Pistol     Fire to start")
+  info("Cargo bay drill     Choose a weapon in MORE → Actions to start." if touch_mode else "Cargo bay drill     1   Rifle     2   Pistol     Fire to start")
  drill.counter.visible = not plaza
  drill.result.visible = not plaza
  if not plaza:
@@ -245,8 +432,15 @@ func _physics_process(dt):
    notice.text = "Atrium through rear door     M   Atrium shortcut     T   Restart drill     F2   Settings"
   return
  hud.text = hud.text.replace("04   /   CARGO LAB","01   /   ATRIUM")
+ if breach:
+  hud.text += "\nBREACH    Shield %d/6    Hostiles %d    Pip %s"%[breach.shield,breach.attackers.size(),"offline" if breach.elapsed<breach.jammed_until else breach.mind(residents.actors[0]).action]
+  if show_decisions:
+   hud.text += breach.describe_choices()
+  if timer<=0:
+   notice.text = "MORE → Actions → End attack" if touch_mode else "F4   Decisions     F8   End attack"
+  return
  if not touch_mode and timer<=0:
-  notice.text = "F2   Settings     N   Toggle residents     M   Cargo bay drill     V   View     Esc   Release mouse"
+  notice.text = "F8   Attack     F2   Settings     N   Toggle residents     M   Cargo bay drill     V   View     Esc   Release mouse"
   if residents and residents.field:
    var state := "Pause" if residents.field.enabled else "Enable"
-   notice.text = "F7   "+state+" fieldwork     F6   Encounter     F2   Settings     M   Cargo bay     Esc   Release mouse"
+   notice.text = "F8   Attack     F7   "+state+" fieldwork     F6   Encounter     F2   Settings     M   Cargo bay     Esc   Release mouse"

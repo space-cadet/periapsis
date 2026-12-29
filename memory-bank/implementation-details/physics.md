@@ -63,3 +63,11 @@ Residents (Pip, Anya), the juvenile skitter and Window Garden keepers (Dew, Moss
 - **Recovering & resuming:** Slerps orientation back upright over 0.55–1.50 s scaled by tilt angle and impact speed, keeping ground clearance matched to tilt while bodies animate their recovery poses. On completion (`just_recovered`), Pip and Anya re-plan active escort or return routes from their landing spot, the skitter resumes foraging/approaching, and Dew/Moss walk back laterally to their watering lanes.
 
 Verified end-to-end by `game/tests/gravity_physics_test.gd` (Zero-G lift/tumble, Earth vs Moon fall speed, recovery without deck sinking, water conservation, task resumption, and live-state reporting).
+
+## Health, injury and recovery (`0.8.2`)
+
+`game/vitality.gd` keeps health from 0 to 100 for the pilot, three atrium residents and two Window Garden keepers. It applies player and resident fall damage when landing speed reaches 5.4 m/s. Cargo or loose-prop contact can injure the pilot when relative impact speed reaches 4.5 m/s. Combat hits, including player shots that strike residents, use the same damage service. Zero gravity does not count as a hard landing.
+
+The terminal's Profile page spends one of the two starting first-aid kits to restore up to 50 HP. Incapacitated residents and keepers remain down until helped or until their seven-second recovery timer expires; the automatic recovery returns them at 35 HP. Residents → Assist is available within 3 m and restores full health. A downed pilot is taken to the Recovery page; Recover at dock restores full health and resets movement at the dock.
+
+Health uses stable actor keys in the station snapshot and resumes with the rest of station state. Save and restore are blocked during an attack, and a downed pilot cannot overwrite the autosave. Old manual saves without station data continue to load with full health and two kits.

@@ -27,6 +27,7 @@ var fingers := {}
 var pad := Vector2.ZERO
 var pressed := {}
 var game
+var return_terminal := false
 var mode := PLAY
 var layout := {}
 var previous := {}
@@ -133,6 +134,12 @@ func stick(p: Vector2):
  queue_redraw()
 
 func change_mode(next: int):
+ if next in [PLAY,SETTINGS] and mode==EDIT and return_terminal:
+  return_terminal = false
+  mode = PLAY
+  game.terminal.open("Settings")
+  queue_redraw()
+  return
  release_all()
  mode = next
  drag_id = -1
@@ -159,7 +166,7 @@ func _notification(what):
    invalid = false
 
 func _input(event):
- if game.api_settings.visible:
+ if game.api_settings.visible or (game.get("terminal") and game.terminal.page!=""):
   return
  if game.has_method("toggle_residents") and game.residents and game.residents.chat.visible:
   return
@@ -190,7 +197,10 @@ func _input(event):
     if active(b) and p.distance_to(center(b))<=b[4]+4:
      var code: int = b[0]
      if code==KEY_NONE:
-      change_mode(MENU)
+      if game.get("terminal"):
+       game.terminal.open("Settings")
+      else:
+       change_mode(MENU)
      elif code==PAD:
       if PAD not in fingers.values():
        fingers[id] = PAD
@@ -268,8 +278,19 @@ func menu_touch(point: Vector2):
  var p := point-Vector2(size.x/2-346,90)
  if Rect2(552,12,126,60).has_point(p):
   change_mode(PLAY)
+  if return_terminal:
+   return_terminal = false
+   game.terminal.open("Settings")
   return
  if mode==MENU:
+  if game.drill and Rect2(16,12,290,68).has_point(p):
+   change_mode(PLAY)
+   game.terminal.open()
+   return
+  if game.drill and OS.is_debug_build() and Rect2(326,16,210,56).has_point(p):
+   change_mode(PLAY)
+   game.toggle_recording()
+   return
   for i in EXTRA.size():
    if menu_rect(i).has_point(p):
     change_mode(PLAY)
@@ -288,13 +309,21 @@ func menu_touch(point: Vector2):
    change_mode(PLAY)
    game.call_deferred("restart_scene")
    return
+  if game.drill and game.in_atrium() and Rect2(356,380,300,86).has_point(p):
+   change_mode(PLAY)
+   game.toggle_breach()
+   return
   if Rect2(36,380,620,86).has_point(p):
-   change_mode(SETTINGS)
+   if game.get("terminal"):
+    change_mode(PLAY)
+    game.terminal.open("Settings")
+   else:
+    change_mode(SETTINGS)
   return
  if Rect2(36,266,620,66).has_point(p):
   toggle_sprint = not toggle_sprint
   persist()
- elif Rect2(36,358,620,83).has_point(p):
+ elif Rect2(36,352,620,80).has_point(p):
   previous = layout.duplicate()
   change_mode(EDIT)
  elif Rect2(414,458,242,60).has_point(p):
@@ -329,12 +358,21 @@ func draw_menu():
  panel.set_border_width_all(2)
  panel.border_color = Color("427384")
  draw_style_box(panel,Rect2(0,0,692,540))
- text_at(Vector2(155,46),"ASTERION   /   04" if mode==MENU else "TOUCH SETTINGS",24,ICE)
- tile(Rect2(552,16,115,56),"RESUME")
+ if mode==MENU and game.drill:
+  tile(Rect2(24,16,282,56),"STATION TERMINAL")
+ else:
+  text_at(Vector2(155,46),"ASTERION" if mode==MENU else "TOUCH SETTINGS",24,ICE)
+ tile(Rect2(552,16,115,56),"BACK" if return_terminal else "RESUME")
  if mode==MENU:
+  if game.drill and OS.is_debug_build():
+   tile(Rect2(326,16,210,56),"STOP REC" if game.recorder else "RECORD")
   for i in EXTRA.size():
    tile(menu_rect(i),EXTRA[i][1])
-  tile(Rect2(36,380,620,86),"SETTINGS",true)
+  if game.drill and game.in_atrium():
+   tile(Rect2(36,380,300,86),"SETTINGS",true)
+   tile(Rect2(356,380,300,86),"END ATTACK" if game.breach else "ALIEN ATTACK")
+  else:
+   tile(Rect2(36,380,620,86),"SETTINGS",true)
   if game.drill and not game.in_atrium():
    tile(Rect2(36,470,300,64),"ATRIUM")
    tile(Rect2(356,470,300,64),"RESTART DRILL")
@@ -352,8 +390,8 @@ func draw_menu():
    draw_line(Vector2(308,y),knob,ICE,8)
    draw_circle(knob,16,AMBER)
   tile(Rect2(36,266,620,66),"Sprint    /    Tap to toggle" if toggle_sprint else "Sprint    /    Hold")
-  tile(Rect2(36,358,620,83),"ARRANGE CONTROLS",true)
-  text_at(Vector2(216,485),"Reset controls",19,ICE)
+  tile(Rect2(36,352,620,80),"ARRANGE CONTROLS",true)
+  tile(Rect2(36,458,360,60),"Reset controls")
   tile(Rect2(414,458,242,60),"AI & VOICE")
  if error_text!="":
   text_at(Vector2(346,522),error_text,16,AMBER)

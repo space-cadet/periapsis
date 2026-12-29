@@ -10,7 +10,7 @@ Buttons emit the same key events as the Mac controls. Look drags call the contro
 
 Keep the left thumb on movement. Sprint sits on the right so it can be used simultaneously. Hold is the default. Toggle mode frees the aiming thumb and releases on pause, focus loss, grabbing cargo or entering drift. Carrying changes Sprint to Turn and Fire to Throw. The flight controls expose roll and relabel Jump and Duck as Up and Down.
 
-Orbit moves around the pilot without steering. Fire returns to aim. More pauses play and offers save, restore, light, gear and settings. The overlay continues processing input during pause.
+Orbit moves around the pilot without steering. Fire returns to aim. MORE pauses play and opens the unified station terminal. Actions contains equipment, room shortcuts, resident toggles, attack controls and debug recording; manual save and restore are there as well. Settings contains display, sound, touch controls on Android and AI & voice. The overlay continues processing input during pause.
 
 ## Preferences and editing
 
@@ -23,7 +23,7 @@ The canvas expands from a 1280 × 720 reference. Default right-side controls fol
 | Cancel | Restore the positions captured on entering edit mode |
 | Reset in editor | Preview the default layout |
 | Done | Persist positions and resume |
-| Reset all defaults | Reset layout, speed, opacity and sprint mode |
+| Reset controls | Reset layout, speed, opacity and sprint mode |
 
 Preferences live in `user://touch-v1.cfg`. They are independent of the scene checkpoints described in [system patterns](../systemPatterns.md). Changing controls must leave the saved game intact.
 
@@ -31,8 +31,8 @@ Use `game/tests/layout_test.gd` with `-- --touch --test-controls` for an isolate
 
 ## Scene actions
 
-In the [cargo drill](drone-challenge.md), FIRE starts scoring with the first shot. SWAP changes weapons and RELOAD refills the current magazine. MORE pauses the round and offers RESTART DRILL. The redesigned controls received positive feedback. Gyro tuning is deferred.
+In the [cargo drill](drone-challenge.md), FIRE starts scoring with the first shot. SWAP changes weapons and RELOAD refills the current magazine. MORE opens the terminal; Actions offers RESTART. The redesigned controls received positive feedback. Gyro tuning is deferred.
 
-The plaza menu toggles residents or jumps to the cargo bay. In the bay it offers the atrium shortcut and drill restart. Nearby residents offer Talk or Feed. Speak starts voice mode, Done ends an utterance, Interrupt returns to listening and Leave cancels the conversation. Release held touch inputs when entering an interaction.
+The terminal's Actions page toggles residents, starts or ends an atrium attack, switches equipment and travels between the atrium and cargo bay. In the bay it also offers drill restart. Nearby residents offer Talk or Feed. Speak starts voice mode, Done ends an utterance, Interrupt returns to listening and Leave cancels the conversation. Release held touch inputs when entering an interaction.
 
-MORE → SETTINGS → AI & VOICE opens masked key entry, provider selection, searchable model rates and voice previews. On Mac use F2 or Esc then Settings. The settings panel preserves the previous pause and mouse state. Controls reset independently of credentials.
+MORE → Settings → AI & voice opens masked key entry, provider selection, searchable model rates and voice previews. Sound settings provide separate sliders and mute toggles for station ambience, footsteps, objects, creatures, falls, breathing, combat and music. On Mac use F2 or Esc then Settings. The provider panel returns to the terminal; touch preferences, audio levels and credentials remain separate from checkpoint saves.

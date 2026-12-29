@@ -69,11 +69,33 @@ func _ready():
   add_child(b)
   b.size = Vector2(116,56)
   b.focus_mode = Control.FOCUS_NONE
-  b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+  b.mouse_filter = Control.MOUSE_FILTER_STOP
+ send_button.pressed.connect(func(): submit(text))
+ cancel_button.pressed.connect(cancel_input)
  send_button.text = "Send"
  cancel_button.text = "Cancel"
  send_button.position = Vector2(570,0)
  cancel_button.position = Vector2(696,0)
+
+func cancel_input():
+ if resident.remote>=0:
+  resident.cancel()
+ else:
+  stop()
+  resident.caption.text = "Question cancelled."
+
+func _input(event):
+ if not visible:
+  return
+ if event is InputEventKey and event.pressed and event.keycode==KEY_ESCAPE:
+  get_viewport().set_input_as_handled()
+  cancel_input()
+ elif event is InputEventScreenTouch and event.pressed:
+  for b in [send_button,cancel_button]:
+   if b.get_global_rect().has_point(event.position):
+    get_viewport().set_input_as_handled()
+    b.pressed.emit()
+    return
 
 func begin(host):
  cancel_ambient()
@@ -85,6 +107,9 @@ func begin(host):
  if host.bridge:
   service = "OpenRouter"
   resident.caption.text = "OpenRouter receives text, observations and saved history. Charges may apply."
+ if provider<0 and OS.get_name()!="macOS" and not host.bridge:
+  service = "offline replies"
+  resident.caption.text = "Offline   /   Ask about the gallery or skitter."
  placeholder_text = "Ask via "+service
  position = Vector2(get_viewport_rect().size.x/2-406,180)
  resident.choices.hide()
@@ -151,6 +176,8 @@ func submit(question: String):
  if question_text.is_empty():
   resident.caption.text = "Question cancelled."
   return
+ if resident.remote>=0:
+  resident.game.station.remember(resident.remote,"You    "+question_text)
  if resident.bridge:
   resident.bridge.ask(question_text)
   return

@@ -44,7 +44,7 @@
 | T17b | Add suit oxygen, inventory and wrist instruments | pending | MEDIUM | 2026-12-26 16:39:51 GMT+5:30 | [Details](tasks/T17b.md) |
 | T17c | Interact with cameras, power and inspection drone | pending | MEDIUM | 2026-12-26 16:39:52 GMT+5:30 | [Details](tasks/T17c.md) |
 | T17d | Cycling belt and secondary pistol | in_progress | HIGH | 2026-12-26 17:02:50 GMT+5:30 | [Details](tasks/T17d.md) |
-| T17e | Settings and configurable interface | in_progress | MEDIUM | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T17e.md) |
+| T17e | Settings and configurable interface | completed | MEDIUM | 2026-12-29 17:51:38 GMT+5:30 | [Details](tasks/T17e.md) |
 | T18 | Narrative and environmental storytelling | in_progress | MEDIUM | 2026-12-26 16:39:52 GMT+5:30 | [Details](tasks/T18.md) |
 | T18a | Present the contradictory boarding log at extraction | completed | MEDIUM | 2026-12-26 16:39:53 GMT+5:30 | [Details](tasks/T18a.md) |
 | T18b | Place personal evidence and lab records along both routes | pending | MEDIUM | 2026-12-26 16:39:55 GMT+5:30 | [Details](tasks/T18b.md) |

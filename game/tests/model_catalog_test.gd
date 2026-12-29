@@ -12,6 +12,7 @@ func run():
  var ui = lab.api_settings
  check(ui.launcher.visible,"Mac Settings button")
  tap(KEY_F2)
+ lab.terminal.provider()
  await ticks(3)
  check(ui.visible and paused,"Settings opens")
  for provider in 2:

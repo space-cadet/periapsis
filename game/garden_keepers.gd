@@ -157,6 +157,29 @@ func step(k: Keeper,dt: float,visitor: Vector3):
  k.body.phys_mode = 0
  k.body.phys_tilt = Quaternion.IDENTITY
  k.body.phys_recover = 0.0
+ var vitality = game.get_node_or_null("Vitality")
+ if vitality and vitality.down(k.actor):
+  k.bead.visible = false
+  k.blocked = false
+  k.body.phys_mode = 3
+  k.body.phys_tilt = k.phys.tilt if k.phys.mode==3 else Quaternion(Vector3.RIGHT,1.35)
+  k.body.phys_recover = 0.0
+  k.body.animate(dt,0.0,false,false,true,Vector3.ZERO,gmode)
+  refresh(k)
+  return
+ if game.breach:
+  var choice = game.breach.mind(k.actor)
+  choice.decide(game.breach,k.actor,"keeper",Vector2(k.outlet+.38,SOURCE))
+  if choice.action!="routine":
+   var before := k.actor.position.z
+   if choice.action in ["dodge","flee"]:
+    var goal := to_local(game.breach.to_global(choice.goal))
+    k.actor.position.z = move_toward(before,goal.z,k.speed*3*GRAV_SPEED[gmode]*dt)
+    k.actor.rotation.y = PI if goal.z>before else 0.0
+   k.bead.visible = false
+   k.body.animate(dt,absf(k.actor.position.z-before),false,false,true,Vector3.ZERO,gmode)
+   refresh(k)
+   return
  var old_x := k.actor.position.x
  var old := k.actor.position.z
  if absf(old_x-k.lane)>0.01:

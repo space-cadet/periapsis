@@ -35,6 +35,8 @@ Changing a model alone will not move its collision shapes. Match origin, dimensi
 
 Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. The build verifies nine model entries (`hold`, `oxygen`, `locker`, `spar`, `pip`, `skitter`, `window_garden`, `orbital_operative`, `anya`) and the arm64 library.
 
+The Android station build also stages seven sound assets from `game/audio/` (`air`, `breath`, `step`, `lift`, `clank`, `scuttle` and `score`) as raw `.bytes` and verifies each APK entry. They are 24 kHz PCM16; only the score is stereo. Audio preferences are runtime settings, not exported project configuration.
+
 When geometry changes, inspect the generated model diff and run the hold and traversal tests. Check that the standing pilot stops beneath the bridge, the crouched pilot passes and the stairs still join the landing. Test roll and rotation against the collision shapes. A valid APK alone cannot establish those interactions.
 
 ## Station connection

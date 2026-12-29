@@ -83,7 +83,7 @@ func receive(reply):
   return
  var turn := pending
  pending = {}
- if r.talking not in [0,1] or r.nearby!=r.talking or turn.actor!=("pip" if r.talking==0 else "anya"):
+ if r.talking not in [0,1] or (r.nearby!=r.talking and r.remote!=r.talking) or turn.actor!=("pip" if r.talking==0 else "anya"):
   return
  r.offer(r.options)
  if turn.gravity!=r.pip.MODES[r.game.gravity_index] or reply.has("error"):

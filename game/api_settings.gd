@@ -24,6 +24,11 @@ func button(title: String,x: int,y: int,width: int,action: Callable) -> Button:
  b.position = Vector2(x,y)
  b.size = Vector2(width,60)
  b.focus_mode = Control.FOCUS_NONE
+ b.add_theme_font_size_override("font_size",18)
+ var style := StyleBoxFlat.new()
+ style.bg_color = Color("235064") if title!="Remove key" else Color("623743")
+ style.set_corner_radius_all(9)
+ b.add_theme_stylebox_override("normal",style)
  b.pressed.connect(action)
  buttons.append(b)
  return b
@@ -110,25 +115,41 @@ func _ready():
  shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  shade.color = Color(0,0,0,.8)
  add_child(panel)
- panel.size = Vector2(736,420)
- label_at(16,"SETTINGS     /     API keys, models and voices").add_theme_font_size_override("font_size",23)
+ panel.size = Vector2(1136,644)
+ var skin := StyleBoxFlat.new()
+ skin.bg_color = Color("0b202c")
+ skin.set_corner_radius_all(16)
+ panel.add_theme_stylebox_override("panel",skin)
+ label_at(24,"AI & VOICE").add_theme_font_size_override("font_size",24)
+ var rule := ColorRect.new()
+ panel.add_child(rule)
+ rule.color = Color("295363")
+ rule.position = Vector2(600,102)
+ rule.size = Vector2(2,492)
+ label_at(105,"01    CONNECTION").modulate = Color("80e4ed")
  for i in 2:
-  tabs.append(button(PROVIDERS[i],24+220*i,62,208,select.bind(i)))
- button("Use offline / local",464,62,248,use_local)
+  tabs.append(button(PROVIDERS[i],24+186*i,149,176,select.bind(i)))
+ button("Offline",396,149,176,use_local)
  panel.add_child(field)
- field.position = Vector2(24,138)
- field.size = Vector2(538,56)
+ field.position = Vector2(24,231)
+ field.size = Vector2(427,58)
  field.secret = true
  field.virtual_keyboard_type = LineEdit.KEYBOARD_TYPE_PASSWORD
  field.max_length = 512
  field.context_menu_enabled = false
  field.text_submitted.connect(func(_value): apply_key())
- button("Paste",574,136,138,paste_key)
- status = label_at(206,"")
- label_at(248,"Cloud receives text and character details, including Pip’s gravity mode.\nCloud charges may apply. Remove key deletes the saved credential.")
- button("Save and use",24,334,220,apply_key)
- button("Remove key",256,334,220,remove_key)
- button("Back",488,334,224,close)
+ button("Paste",463,230,109,paste_key)
+ status = label_at(403,"")
+ status.size = Vector2(548,80)
+ status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ status.modulate = Color("ffbd79")
+ var note := label_at(497,"Cloud providers receive your messages and character details. Charges may apply. Removing a key deletes the saved credential.")
+ note.size = Vector2(548,120)
+ note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ note.modulate = Color("aecad2")
+ button("Save and use",24,313,267,apply_key)
+ button("Remove key",304,313,268,remove_key)
+ button("Back",939,16,170,close)
  setup_options()
 
 func open():
@@ -139,7 +160,7 @@ func open():
  previous_mouse = Input.mouse_mode
  get_tree().paused = true
  Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
- panel.position = Vector2((get_viewport().get_visible_rect().size.x-736)/2,10)
+ panel.position = (get_viewport().get_visible_rect().size-panel.size)*.5
  show()
  select(maxi(0,active))
 
@@ -164,6 +185,7 @@ func refresh():
  field.placeholder_text = "Enter "+PROVIDERS[selected]+" key" if keys[selected]=="" else "Key set · enter a replacement or leave blank"
  status.text = "Using "+PROVIDERS[active]+(" · Jev + Gemma hybrid" if active==0 and jev_enabled else "") if active>=0 else "Cloud replies off"
  if is_instance_valid(jev_button):
+  jev_button.disabled = selected!=0
   jev_button.text = "Jev + Gemma hybrid   /   "+("ON" if jev_enabled else "OFF")
  if storage_error:
   status.text = "Could not read a saved key. Replace it or remove it."
@@ -286,7 +308,7 @@ func _input(event):
    else:
     field.release_focus()
     for b in buttons:
-     if b.get_global_rect().has_point(event.position):
+     if not b.disabled and b.get_global_rect().has_point(event.position):
       b.pressed.emit()
       return
 
@@ -307,24 +329,30 @@ var clear_mem_button: Button
 
 func setup_options():
  add_child(audio)
- panel.size.y = 700
- model_label = label_at(412,"")
- model_label.size.x = 475
+ var models_title := label_at(105,"02    MODEL")
+ models_title.position.x = 630
+ models_title.modulate = Color("80e4ed")
+ model_label = label_at(149,"")
+ model_label.position.x = 630
+ model_label.size.x = 478
  model_label.clip_text = true
- model_price = label_at(445,"")
+ model_price = label_at(183,"")
+ model_price.position.x = 630
+ model_price.size.x = 478
+ model_price.clip_text = true
  model_price.add_theme_font_size_override("font_size",16)
- button("Browse models",510,411,202,browse)
- label_at(490,"Character voices   ·   Click a voice to change it" if audio.enabled else "Character voices   ·   System English")
+ button("Browse models",630,226,233,browse)
+ clear_mem_button = button("Clear memories",875,226,233,clear_memories)
+ jev_button = button("",630,301,478,toggle_jev)
+ var title := label_at(396,"03    VOICES" if audio.enabled else "03    VOICES    /    System English")
+ title.position.x = 630
+ title.modulate = Color("80e4ed")
  for i in 2:
-  var y := 523+i*63
-  voice_buttons.append(button("",24,y,470,change_voice.bind(i)))
+  var y := 440+i*77
+  voice_buttons.append(button("",630,y,318,change_voice.bind(i)))
   voice_buttons[i].disabled = not audio.enabled
-  button("Preview",510,y,202,preview.bind(i))
+  button("Preview",960,y,148,preview.bind(i))
   voice_label(i)
- jev_button = button("Jev + Gemma hybrid   /   "+("ON" if jev_enabled else "OFF"),24,650,470,toggle_jev)
- jev_button.size.y = 42
- clear_mem_button = button("Clear memories",510,650,202,clear_memories)
- clear_mem_button.size.y = 42
  panel.add_child(chooser)
  chooser.size = panel.size
  chooser.hide()
@@ -334,17 +362,17 @@ func setup_options():
  chooser.add_child(heading)
  chooser.add_child(search)
  search.position = Vector2(20,62)
- search.size = Vector2(685,50)
+ search.size = Vector2(1096,50)
  search.placeholder_text = "Search model name or ID"
  search.text_changed.connect(filter_models)
  chooser.add_child(results)
  results.position = Vector2(20,123)
- results.size = Vector2(695,448)
+ results.size = Vector2(1096,428)
  results.item_selected.connect(pick_model)
  var back := Button.new()
  chooser.add_child(back)
- back.position = Vector2(20,583)
- back.size = Vector2(695,54)
+ back.position = Vector2(20,568)
+ back.size = Vector2(1096,54)
  back.text = "Back to settings"
  back.pressed.connect(chooser.hide)
  if get_parent().get("touch_mode")==false:
@@ -353,14 +381,18 @@ func setup_options():
   launcher.set_anchors_preset(Control.PRESET_TOP_RIGHT)
   launcher.position = Vector2(get_viewport().get_visible_rect().size.x-174,16)
   launcher.size = Vector2(150,44)
-  launcher.pressed.connect(open)
+  launcher.pressed.connect(func():
+   if get_parent().get("terminal"):
+    get_parent().terminal.open("Settings")
+   else:
+    open())
   launcher.hide()
  else:
   launcher.free()
 
 func _process(_dt):
  if is_instance_valid(launcher) and launcher.is_inside_tree():
-  launcher.visible = not visible and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE
+  launcher.visible = not visible and not get_tree().paused and Input.mouse_mode==Input.MOUSE_MODE_VISIBLE
   launcher.position.x = get_viewport().get_visible_rect().size.x-174
 
 func voice_label(i: int):

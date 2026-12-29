@@ -1,4 +1,4 @@
-extends "res://tests/layout_test.gd"
+extends "res://tests/terminal_test.gd"
 
 func run():
  preload("res://api_settings.gd").loaded = true
@@ -9,14 +9,28 @@ func run():
  ui.layout.clear()
  await start_at(lab.DOCK*Vector3(1,0,8),PI)
  touch(Vector2(ui.size.x-472,61))
- touch(Vector2(ui.size.x/2+160,591))
+ press(lab.terminal,"Actions")
+ press(lab.terminal,"Residents off")
  await ticks(5)
  check(lab.residents==null,"Clear residents")
  touch(Vector2(ui.size.x-472,61))
- touch(Vector2(ui.size.x/2+160,591))
+ press(lab.terminal,"Actions")
+ press(lab.terminal,"Residents on")
  await ticks(5)
  var r = lab.residents
  check(r.nearby==0 and not paused,"Residents menu")
+ for recording in [true,false]:
+  touch(Vector2(ui.size.x-472,61))
+  press(lab.terminal,"Actions")
+  press(lab.terminal,"Record" if recording else "Stop recording")
+  await ticks(3)
+  check((lab.recorder!=null)==recording and not paused,"Toggle session recording")
+ for active in [true,false]:
+  touch(Vector2(ui.size.x-472,61))
+  press(lab.terminal,"Actions")
+  press(lab.terminal,"Attack" if active else "End attack")
+  await ticks(5)
+  check((lab.breach!=null)==active and not paused,"Toggle alien attack")
  touch(r.choices.get_child(0).get_global_rect().get_center())
  await ticks(6)
  check(r.talking==0 and ui.fingers.is_empty(),"Tap to talk")
@@ -24,7 +38,7 @@ func run():
  await ticks(6)
  check(r.guiding,"Start guidance")
  touch(Vector2(ui.size.x-472,61))
- touch(Vector2(ui.size.x/2+265,130))
+ press(lab.terminal,"Resume")
  await ticks(6)
  check(not paused and r.guiding and r.actions==["U  Dismiss"],"Resume guidance")
  touch(r.choices.get_child(0).get_global_rect().get_center())

@@ -28,18 +28,33 @@ func run():
  var time: float = drill.elapsed
  await ticks(410)
  check(time==drill.elapsed,"Timer stopped")
- var ui = lab.get_child(-1)
+ var ui = lab.touch_ui
  ui.layout.clear()
+ lab.toggle_recording()
+ var session = lab.recorder.session_dir
+ var terminal = lab.terminal
  touch(Vector2(ui.size.x-472,61))
- check(paused,"Menu pauses round")
- touch(Vector2(ui.size.x/2+160,591))
+ check(paused and terminal.page=="Settings","More opens terminal settings")
+ touch(terminal.panel.position+Vector2(800,120))
+ check(terminal.page=="Actions","Open gameplay actions")
+ touch(terminal.panel.position+Vector2(419,375))
  await ticks(8)
  check(not paused and current_scene.drill.shots==0 and current_scene.drill.bots.size()==6,"Retry")
+ check(current_scene.recorder.output!=null and current_scene.recorder.session_dir==session,"Recording survives restart")
+ ui = current_scene.touch_ui
+ terminal = current_scene.terminal
+ touch(Vector2(ui.size.x-472,61))
+ touch(terminal.panel.position+Vector2(800,120))
+ touch(terminal.panel.position+Vector2(930,375))
+ await ticks(2)
  for destination in ["atrium","hold"]:
-  ui = current_scene.get_child(-1)
+  ui = current_scene.touch_ui
   ui.layout.clear()
   touch(Vector2(ui.size.x-472,61))
-  touch(Vector2(ui.size.x/2-160,591))
+  terminal = current_scene.terminal
+  check(terminal.page=="Settings","More opens settings before location switch")
+  touch(terminal.panel.position+Vector2(800,120))
+  touch(terminal.panel.position+Vector2(163,375))
   await ticks(12)
   check(not paused and current_scene.in_atrium()==(destination=="atrium"),"Switch to "+destination)
  await create_timer(1.7,true,false,true).timeout

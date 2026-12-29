@@ -2,9 +2,43 @@
 
 Double-click [Explore Asterion.command](Explore%20Asterion.command) on the Mac. Walk through arrivals to the planet window or take the stairs on the right. Turn around at the dock to walk into the cargo bay. The doorway marked **ATRIUM** behind the drill starting position leads back to the plaza. Walking preserves cargo and drill progress. **M** or the destination in **MORE** is a shortcut. The original physics lab remains available below.
 
+### Station terminal and startup
+
+Choose **Continue** to restore the last automatic save or **Load manual save** to restore your own checkpoint. **New game** starts a fresh station and asks before replacing an existing autosave. Keys and control preferences are stored separately. Older manual saves still restore their original player and cargo data.
+
+Open the terminal with **Tab** on Mac or **MORE** on Android. Select the minimap to open Map directly. The station pauses while you browse.
+
+- **Profile** shows time aboard, travel and free-flight distances, peak speed, shooting, encounters, gear and time in each gravity mode.
+- **Map** shows the atrium, cargo bay, deck connection, landmarks, residents and active hostiles. Track a landmark or use **Residents → Locate** to follow a moving resident. Gold marks your heading and selected destination.
+- **Residents** lists the five atrium inhabitants when present. Use **Message** for Pip or Anya, then **Request location** for a local status reading or **Write message** to use the configured chat service. Cloud charges may apply. The latest 60 messages per contact are stored locally in the game save.
+- **Journal** records recent events in station time. Time advances during play only.
+- **Settings** controls the map and opens AI, voice and Android touch preferences.
+
+The game saves automatically every 15 seconds outside combat, on loss of focus and just before an attack. Leaving during an attack resumes from before the encounter. Station saves include resident motion and routes, loose props, the garden, drone damage, stats, journal and radio history. Active chat requests, voice sessions and experiments do not resume.
+
+### Injury and recovery
+
+Your health bar stays at the upper left during play. Approach within six metres to see health above visible residents and aliens. Each new game starts with two first-aid kits. **Profile → First aid** restores up to 50 HP. If you go down, **Recover at dock** ends the attack and returns you with full health. To help someone else, approach within three metres and choose **Residents → Assist** on their row.
+
+The [playtest roadmap](ROADMAP.md) covers upcoming station work, the shuttle dock and free flight.
+
+### Record a play session
+
+In a debug build, use **MORE → Actions → Record** or **F3** to start. **REC** appears on the HUD. Recording continues through combat, room changes and drill restarts. Use **MORE → Actions → Stop recording** or **F3** to finish. Each recording stays in its own app-private `user://session-*` directory.
+
+The recorder writes gravity transitions immediately, samples player movement and resident activity about four times per second, and logs attack decisions and frame timing in `events.jsonl`. Game images are sampled every three seconds and shortly after gravity changes. Screenshots skip conversation and settings screens. No audio is recorded. Screen capture can affect frame timing.
+
+### Defend the atrium
+
+Press **F8** or choose **MORE → Actions → Attack** in the populated atrium. Three aliens teleport into the plaza. Their eyes widen before firing. Dodge the pink bolts or use the arrivals desk for cover. Residents react to visible contacts, nearby gunfire and approaching bolts. Pip can return fire in cyan, but a hit briefly disables its weapon. Anya and the skitters weigh cover and escape distance as the shooting moves. Switch gravity mid-attack to interrupt a dash.
+
+Press **F4** during an attack on Mac to see each resident’s current choice and stress level. Anya and the juvenile may try to regroup when they can see each other. Near misses make residents wary of the spot where they happened. Stress halves every 20 seconds of quiet and carries over between attacks until the residents are removed or the scene restarts.
+
+The scanner switches to the rifle automatically. Each alien takes two rifle hits or four pistol hits at full strength. Clear all three before your shield takes six hits. Press **F8** again, choose **END ATTACK**, or retreat to the cargo bay to end the encounter.
+
 ### Meet the residents
 
-All three residents appear on arrival. Press **N** or open **MORE → EMPTY ATRIUM** to clear the plaza. Use **N** or **MORE → RESIDENTS** to bring them back. Walk close enough to reveal their names. Tap the displayed choices on Android or use the following keys on Mac.
+All three residents appear on arrival. Press **N** or open **MORE → Actions → Residents off** to clear the plaza. Use **N** or **MORE → Actions → Residents on** to bring them back. Walk close enough to reveal their names. Tap the displayed choices on Android or use the following keys on Mac.
 
 - **Pip** patrols near the entrance. Press **Y** to talk, **H** to follow the guide upstairs and **U** to dismiss it. Pip waits when you fall behind.
 - **Anya** walks behind the arrivals desk. Press **Y** then **H** to ask about the skitter.
@@ -18,9 +52,11 @@ Asterion uses on-device US English recognition on macOS and supported Android de
 
 ### Settings, models and voices
 
-On Mac press **Esc** then click **Settings**, or press **F2**. On Android open **MORE → SETTINGS → AI & VOICE**. Choose OpenRouter or OpenAI, paste your own key and choose **Save and use**. The Mac launcher builds Keychain and speech helpers with Swift. Android encrypts keys with Android Keystore. **Use offline / local** disables cloud replies while retaining saved keys. **Remove key** deletes the selected credential.
+Under **Settings → Sound**, tap a category to mute or restore it, or drag its level. Music starts off. Levels are stored locally.
 
-**Browse models** loads public OpenRouter or models.dev prices. Search by model name or ID, then select to save the model for that provider. Rates are USD per million input and output tokens. Availability and chat endpoint compatibility depend on your account and model. The default is GPT-4o mini.
+On Mac press **Esc** then click **Settings**, or press **F2**, then **AI & voice**. On Android open **MORE → AI & VOICE**. Choose OpenRouter or OpenAI, paste your own key and choose **Save and use**. The Mac launcher builds Keychain and speech helpers with Swift. Android encrypts keys with Android Keystore. **Offline** disables cloud replies while retaining saved keys. **Remove key** deletes the selected credential.
+
+**Browse models** loads public OpenRouter or models.dev prices. Search by model name or ID, then select to save the model for that provider. Rates are USD per million input and output tokens. Availability and chat endpoint compatibility depend on your account and model.
 
 On Mac, click either voice to cycle and preview the choices. English Kokoro runs locally with George for Pip and Heart for Anya by default. On another Mac, install the optional models using `bash tools/setup-voices.sh` with uv installed. Android and Macs without Kokoro use system speech.
 
@@ -34,13 +70,13 @@ The optional developer test `python3 tools/test_station_ai.py` requires `OPENROU
 
 ### Android station and cargo hold
 
-The native arm64 debug APK is [Builds/Asterion.apk](Builds/Asterion.apk), package `org.periapsis.asterion`. It can coexist with the browser prototype. Move with the left pad and drag the open area to look. Tap **FIRE**, **ORBIT** or **VIEW** on the right. **MORE** opens save, restore, lamp and equipment controls. Hold SPRINT on the right while steering with the left pad. When carrying cargo, hold TURN and drag to rotate it. Use GRIP to climb. In free drift, JUMP and DUCK become UP and DOWN.
+The native arm64 debug APK is [Builds/Asterion.apk](Builds/Asterion.apk), package `org.periapsis.asterion`. It can coexist with the browser prototype. Move with the left pad and drag the open area to look. Tap **FIRE**, **ORBIT** or **VIEW** on the right. **MORE** opens Settings. Choose **Actions** in the same terminal for saves, equipment and encounters. Hold SPRINT on the right while steering with the left pad. When carrying cargo, hold TURN and drag to rotate it. Use GRIP to climb. In free drift, JUMP and DUCK become UP and DOWN.
 
-Open **MORE → SETTINGS** to adjust look speed, control opacity or hold/toggle sprint. **ARRANGE CONTROLS** lets you drag the stick and buttons, including the two roll buttons that appear during free drift. A red highlight marks a blocked position. **DONE** saves on this device. **CANCEL** undoes the current edits. **RESET** inside the editor restores the default layout for review. **Reset all defaults** in Settings resets both layout and preferences. Neither action affects game saves.
+Open **MORE → Touch controls** to adjust look speed, control opacity or hold/toggle sprint. **ARRANGE CONTROLS** lets you drag the stick and buttons, including the two roll buttons that appear during free drift. A red highlight marks a blocked position. **DONE** saves on this device. **CANCEL** undoes the current edits. **RESET** inside the editor restores the default layout for review. **Reset controls** in Settings resets both layout and preferences. Neither action affects game saves.
 
 Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/layout_test.gd -- --touch --test-controls` to check two-thumb sprint, layout changes and persistence using separate preferences.
 
-Run `./build-android.sh` from the Mac with the standard Godot 4.8 app, JDK 21, the Android SDK with platform 36, Build Tools 36.1.0, command-line tools latest, platform-tools and an Android debug keystore. The first run downloads and checks the standard export archive. Temporary editor settings stay under Builds/native. The build stages the hold as the main scene and copies raw models as bytes for runtime loading. Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/controls_test.gd -- --touch` for the controller and checkpoint test.
+Run `./build-android.sh` from the Mac with the standard Godot 4.8 app, JDK 21, the Android SDK with platform 36, Build Tools 36.1.0, command-line tools latest, platform-tools and an Android debug keystore. The first run downloads and checks the standard export archive. Temporary editor settings stay under Builds/native. The build stages the atrium as the main scene and copies raw models as bytes for runtime loading. Run `./Play\ Periapsis.command --headless --fixed-fps 90 --script res://tests/controls_test.gd -- --touch` for the controller and checkpoint test.
 
 ### Pilot
 

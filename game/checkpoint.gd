@@ -3,10 +3,17 @@ extends RefCounted
 # A separate local slot per scene. Keep tests away from the player's slot.
 var directory := "user://"
 
-func filename(game) -> String:
+func filename(game, automatic := false) -> String:
+ if automatic:
+  return directory.path_join("station-auto.save")
  return directory.path_join(game.scene_file_path.get_file().get_basename()+"-v1.save")
 
-func save_game(game):
+func save_game(game, automatic := false):
+ if game.get("vitality") and game.vitality.down(game.pilot):
+  return false
+ if game.get("breach"):
+  game.info("Finish the attack before saving")
+  return false
  var bodies := []
  for body in game.cargo:
   bodies.append([body.transform,body.linear_velocity,body.angular_velocity])
@@ -18,7 +25,9 @@ func save_game(game):
   "held":game.cargo.find(game.held),"third":game.third,"orbit":game.orbit,"angles":game.orbit_angles,
   "movement":game.movement_snapshot()
  }
- var path := filename(game)
+ if game.get("station"):
+  data["station"] = game.station.snapshot()
+ var path := filename(game,automatic)
  var file := FileAccess.open(path+".tmp",FileAccess.WRITE)
  if file:
   file.store_var(data)
@@ -26,12 +35,18 @@ func save_game(game):
   var error := file.get_error()
   file.close()
   if error==OK and DirAccess.rename_absolute(ProjectSettings.globalize_path(path+".tmp"),ProjectSettings.globalize_path(path))==OK:
-   game.info("Game saved")
-   return
+   if not automatic:
+    game.info("Game saved")
+   return true
  game.info("Could not save game")
+ return false
 
 func valid(data,game) -> bool:
- if not data is Dictionary or data.get("version")!=1 or data.get("scene")!=game.scene_file_path:
+ if not data is Dictionary or data.get("version")!=1:
+  return false
+ if data.get("scene")!=game.scene_file_path and not (game.get("station") and data.get("scene") in ["res://hold.tscn","res://atrium.tscn"]):
+  return false
+ if data.has("station") and (not game.get("station") or not game.station.valid(data.station,game)):
   return false
  if not data.has_all(["bodies","pilot","velocity","head","gravity","boots","lamp","ammo","slot","weapon","cooldown","held","third","orbit","angles","movement"]):
   return false
@@ -42,16 +57,19 @@ func valid(data,game) -> bool:
    return false
  return data.pilot is Transform3D and data.head is Transform3D and data.velocity is Vector3 and data.angles is Vector2 and data.gravity in range(4) and data.slot in range(3) and data.weapon in range(2) and data.held in range(-1,game.cargo.size()) and data.ammo is Array and data.ammo.size()==2 and data.movement is Dictionary and game.valid_movement(data.movement)
 
-func restore_game(game):
- var file := FileAccess.open(filename(game),FileAccess.READ)
+func restore_game(game, automatic := false):
+ if game.get("breach"):
+  game.info("Finish the attack before loading")
+  return false
+ var file := FileAccess.open(filename(game,automatic),FileAccess.READ)
  if not file:
   game.info("No saved game yet")
-  return
+  return false
  var data = file.get_var(false)
  file.close()
  if not valid(data,game):
   game.info("Cannot read this saved game")
-  return
+  return false
  game.set_gravity(data.gravity)
  game.pilot.transform = data.pilot
  game.pilot.velocity = data.velocity
@@ -78,4 +96,10 @@ func restore_game(game):
   body.sleeping = false
  game.held = game.cargo[data.held] if data.held>=0 else null
  game.restore_movement(data.movement)
+ if data.has("station"):
+  game.station.restore(data.station)
+ elif game.get("vitality"):
+  game.vitality.restore({})
+  game.medkits = 2
  game.info("Game restored")
+ return true
