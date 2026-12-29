@@ -36,3 +36,5 @@ In the [cargo drill](drone-challenge.md), FIRE starts scoring with the first sho
 The terminal's Actions page toggles residents, starts or ends an atrium attack, switches equipment and travels between the atrium and cargo bay. In the bay it also offers drill restart. Nearby residents offer Talk or Feed. Speak starts voice mode, Done ends an utterance, Interrupt returns to listening and Leave cancels the conversation. Release held touch inputs when entering an interaction.
 
 MORE → Settings → AI & voice opens masked key entry, provider selection, searchable model rates and voice previews. Sound settings provide separate sliders and mute toggles for station ambience, footsteps, objects, creatures, falls, breathing, combat and music. On Mac use F2 or Esc then Settings. The provider panel returns to the terminal; touch preferences, audio levels and credentials remain separate from checkpoint saves.
+
+Asterion `0.8.3` adds a 6-wedge radial action wheel (`game/touch.gd`), 3-slot weapon cycling (`rifle`, `pistol`, `mag_tool`), and a contextual `Y`/`H` world prompt (`game/world_prompt.gd`) for supply lockers and dropped packs.

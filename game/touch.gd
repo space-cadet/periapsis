@@ -3,10 +3,13 @@ extends Control
 # Coordinates use a 720-high landscape canvas. Right-hand defaults follow the edge.
 const PAD := -1
 const LOOK := -2
+const WHEEL_BTN := -3
 const PLAY := 0
 const MENU := 1
 const SETTINGS := 2
 const EDIT := 3
+const WHEEL_INNER := 56.0
+const WHEEL_OUTER := 196.0
 const ICE := Color("a6e5ed")
 const AMBER := Color("ffae61")
 const WHITE := Color("eefaff")
@@ -19,7 +22,8 @@ const BUTTONS := [
  [KEY_G,"GRAV",1002,61,38],[KEY_B,"BOOTS",905,61,38],
  [KEY_NONE,"MORE",808,61,38],[KEY_X,"SWAP",1172,321,42],
  [KEY_R,"RELOAD",1172,213,42],
- [KEY_Z,"ROLL −",446,599,43],[KEY_C,"ROLL +",561,599,43]]
+ [KEY_Z,"ROLL −",446,599,43],[KEY_C,"ROLL +",561,599,43],
+ [WHEEL_BTN,"WHEEL",711,61,38]]
 const EXTRA := [[KEY_K,"SAVE"],[KEY_P,"RESTORE"],[KEY_L,"LIGHT"],[KEY_1,"RIFLE"],[KEY_2,"PISTOL"],[KEY_3,"SCAN"]]
 const PREFS := "user://touch-v1.cfg"
 var preference_path := PREFS
@@ -44,6 +48,10 @@ var ui_state := []
 var error_text := ""
 var slider_id := -1
 var slider_row := -1
+var wheel_open := false
+var wheel_finger := -1
+var wheel_hover := -1
+var wheel_dragged := false
 
 func _ready():
  game = get_parent()
@@ -117,7 +125,53 @@ func send(code: int, down: bool):
  Input.parse_input_event(event)
  queue_redraw()
 
+func wheel_center() -> Vector2:
+ return size*.5
+
+func wheel_wedge_at(point: Vector2) -> int:
+ var d := point-wheel_center()
+ var dist := d.length()
+ if dist<WHEEL_INNER or dist>WHEEL_OUTER+36.0:
+  return -1
+ return int(floor(fposmod(atan2(d.y,d.x)+PI*.5+PI/6.0,TAU)/(TAU/6.0)))%6
+
+func close_wheel():
+ wheel_open = false
+ wheel_finger = -1
+ wheel_hover = -1
+ wheel_dragged = false
+ queue_redraw()
+
+func execute_wheel(index: int):
+ match index:
+  0: game.equip(0)
+  1: game.equip(1)
+  2: game.equip(2)
+  3:
+   game.lamp.visible = not game.lamp.visible
+   game.info("Lamp " + ("on" if game.lamp.visible else "off"))
+  4:
+   if game.get("medkits")!=null and game.get("vitality")!=null:
+    if game.vitality.health(game.pilot)>=100.0:
+     game.info("Health full")
+    elif game.medkits<=0:
+     game.info("No medkits left")
+    else:
+     game.medkits -= 1
+     game.vitality.heal(game.pilot,50.0)
+     if game.get("station"):
+      game.station.note("Used first aid")
+     if game.get("soundscape"):
+      game.soundscape.cue("Objects","lift",game.pilot.global_position,-5.0,1.15)
+     game.info("First aid   %d / 100 HP"%ceili(game.vitality.health(game.pilot)))
+   else:
+    game.info("No medkits in cargo lab")
+  5:
+   game.checkpoint.save_game(game)
+ close_wheel()
+
 func release_all():
+ close_wheel()
  fingers.clear()
  pad = Vector2.ZERO
  latched = false
@@ -189,13 +243,31 @@ func _input(event):
        adjust_slider(p.x)
        return
     menu_touch(p)
+  elif event.pressed and wheel_open and wheel_finger==-1:
+   var w := wheel_wedge_at(p)
+   if w>=0:
+    execute_wheel(w)
+   else:
+    close_wheel()
+   return
   elif event.pressed and game.has_method("toggle_residents") and game.residents and game.residents.tap(p):
+   release_all()
+   return
+  elif event.pressed and game.has_method("tap_world_prompt") and game.tap_world_prompt(p):
    release_all()
    return
   elif event.pressed:
    for b in BUTTONS:
     if active(b) and p.distance_to(center(b))<=b[4]+4:
      var code: int = b[0]
+     if code==WHEEL_BTN:
+      release_all()
+      wheel_open = true
+      wheel_finger = id
+      wheel_dragged = false
+      wheel_hover = -1
+      queue_redraw()
+      return
      if code==KEY_NONE:
       if game.get("terminal"):
        game.terminal.open("Settings")
@@ -214,6 +286,16 @@ func _input(event):
      return
    fingers[id] = LOOK
   else:
+   if wheel_open and id==wheel_finger:
+    if wheel_dragged:
+     if wheel_hover>=0:
+      execute_wheel(wheel_hover)
+     else:
+      close_wheel()
+    else:
+     wheel_finger = -1
+     queue_redraw()
+    return
    var code: int = fingers.get(id,LOOK)
    fingers.erase(id)
    if code==PAD:
@@ -221,6 +303,12 @@ func _input(event):
    elif code>0 and code not in fingers.values():
     send(code,false)
  elif event is InputEventScreenDrag:
+  if mode==PLAY and wheel_open and event.index==wheel_finger:
+   if event.position.distance_to(wheel_center())>=WHEEL_INNER:
+    wheel_dragged = true
+   wheel_hover = wheel_wedge_at(event.position)
+   queue_redraw()
+   return
   if mode==SETTINGS and event.index==slider_id:
    adjust_slider(event.position.x)
   elif mode==EDIT and event.index==drag_id:
@@ -429,6 +517,12 @@ func glyph(code: int,c: Vector2,col: Color):
   KEY_NONE:
    for i in [-1,0,1]:
     draw_circle(c+Vector2(i*10,0),3,col)
+  WHEEL_BTN:
+   draw_arc(c,14,0,TAU,24,col,2,true)
+   draw_circle(c,4,col)
+   for i in 6:
+    var d := Vector2.RIGHT.rotated(i*TAU/6.0-PI*.5)
+    draw_line(c+d*6,c+d*14,col,1.5,true)
   KEY_E,KEY_Q:
    for k in [-1,1]:
     var d := Vector2(12*k,0)
@@ -437,6 +531,46 @@ func glyph(code: int,c: Vector2,col: Color):
   _:
    draw_arc(c,10,-PI*.85,PI*.75,24,col,2,true)
    draw_circle(c,3,col)
+
+func draw_wheel():
+ var c := wheel_center()
+ draw_rect(Rect2(Vector2.ZERO,size),Color("040e17a6"))
+ var has_med: bool = game.get("medkits")!=null
+ var med_sub := "%d/%d"%[game.medkits,game.MEDKIT_MAX] if has_med else "N/A"
+ var save_sub := "LOCKED" if game.get("breach")!=null else "SLOT"
+ var items := [
+  ["RIFLE","%d/%d"%[game.ammo[0],game.reserve[0]],game.slot==0],
+  ["PISTOL","%d/%d"%[game.ammo[1],game.reserve[1]],game.slot==1],
+  ["SCANNER","MAG-TOOL",game.slot==2],
+  ["LIGHT","ON" if game.lamp.visible else "OFF",game.lamp.visible],
+  ["FIRST AID",med_sub,has_med and game.medkits>0 and game.vitality.health(game.pilot)<100.0],
+  ["SAVE",save_sub,false]]
+ for i in 6:
+  var mid := -PI*.5+i*TAU/6.0
+  var a0 := mid-PI/6.0+0.025
+  var a1 := mid+PI/6.0-0.025
+  var pts := PackedVector2Array()
+  for s in 11:
+   var ang := lerpf(a0,a1,float(s)/10.0)
+   pts.append(c+Vector2(cos(ang),sin(ang))*WHEEL_OUTER)
+  for s in 11:
+   var ang := lerpf(a1,a0,float(s)/10.0)
+   pts.append(c+Vector2(cos(ang),sin(ang))*WHEEL_INNER)
+  var hovered := wheel_hover==i
+  var lit: bool = items[i][2]
+  var fill := Color("f49e38c8") if hovered else (Color("245968dc") if lit else Color("0e2330d8"))
+  draw_colored_polygon(pts,fill)
+  var rim := WHITE if hovered else (AMBER if lit else Color(ICE,.55))
+  draw_arc(c,WHEEL_OUTER,a0,a1,16,rim,2.5 if hovered else 1.5,true)
+  draw_arc(c,WHEEL_INNER,a0,a1,12,rim,1.5,true)
+  var tx := c+Vector2(cos(mid),sin(mid))*((WHEEL_INNER+WHEEL_OUTER)*.5)
+  var title_col := Color("081922") if hovered else WHITE
+  var sub_col := Color("102a36") if hovered else (AMBER if lit else ICE)
+  text_at(tx-Vector2(0,9),items[i][0],17,title_col)
+  text_at(tx+Vector2(0,13),items[i][1],13,sub_col)
+ draw_circle(c,WHEEL_INNER-4.0,Color("0b1e29eb"))
+ draw_arc(c,WHEEL_INNER-4.0,0,TAU,32,Color(ICE,.65),2,true)
+ text_at(c,("CANCEL"),14,ICE)
 
 func _draw():
  if mode in [MENU,SETTINGS]:
@@ -456,7 +590,7 @@ func _draw():
   var c := center(b)
   var radius: float = b[4]
   var caption: String = b[1]
-  var lit: bool = pressed.has(code) or (code==KEY_O and game.orbit) or (code==KEY_V and game.third) or (code==KEY_B and game.boots)
+  var lit: bool = pressed.has(code) or (code==KEY_O and game.orbit) or (code==KEY_V and game.third) or (code==KEY_B and game.boots) or (code==WHEEL_BTN and wheel_open)
   var accent := AMBER if code in [KEY_F,KEY_SHIFT] else ICE
   if mode==EDIT and drag_id>=0 and moving==code:
    accent = Color("ff564e") if invalid else WHITE
@@ -488,3 +622,5 @@ func _draw():
    caption = "THROW" if game.held else ("SCAN" if game.slot==2 else "FIRE")
   glyph(code,c-Vector2(0,radius*.21),accent)
   text_at(c+Vector2(0,radius*.36),caption,19 if radius>=50 else 15,Color(WHITE,accent.a))
+ if wheel_open and mode==PLAY:
+  draw_wheel()

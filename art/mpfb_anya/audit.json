@@ -1,0 +1,35 @@
+{
+  "verts": 46470,
+  "tris": 87630,
+  "materials": 9,
+  "bones": 53,
+  "size_m": [
+    1.27,
+    0.533,
+    1.636
+  ],
+  "min_m": [
+    -0.642,
+    -0.323,
+    0.015
+  ],
+  "max_m": [
+    0.627,
+    0.211,
+    1.651
+  ],
+  "center_m": [
+    -0.008,
+    -0.056,
+    0.833
+  ],
+  "glb_kb": 3821.1,
+  "asset_id": "mpfb_anya",
+  "animations": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Float"
+  ],
+  "images_optimized": 11
+}

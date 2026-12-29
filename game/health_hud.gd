@@ -3,10 +3,15 @@ extends Control
 const RANGE_M := 6.0
 const BACK := Color("071923ef")
 const INK := Color("eefaff")
-const PLAYER := Rect2(24,18,190,63)
+const PLAYER := Rect2(24,18,190,88)
 var game
 var tags := []
 var player_hp := 100
+var medkits := 2
+var max_medkits := 4
+var active_slot := 0
+var mag := 12
+var res := 36
 
 func _ready():
  mouse_filter = MOUSE_FILTER_IGNORE
@@ -18,6 +23,12 @@ func _physics_process(_dt):
  if not visible:
   return
  player_hp = ceili(game.vitality.health(game.pilot))
+ medkits = game.medkits
+ max_medkits = game.MEDKIT_MAX
+ active_slot = game.slot
+ if active_slot<2:
+  mag = game.ammo[active_slot]
+  res = game.reserve[active_slot]
  tags.clear()
  if game.residents:
   for i in game.residents.actors.size():
@@ -65,6 +76,11 @@ func _draw():
  draw_rect(Rect2(43,31,6,18),INK)
  draw_string(font,Vector2(65,48),"%d / 100 HP"%player_hp,HORIZONTAL_ALIGNMENT_LEFT,-1,21,INK)
  meter(Rect2(37,59,164,10),player_hp/100.0)
+ var med_tint := Color("61e5bd") if medkits>0 else Color("ff776a")
+ draw_string(font,Vector2(37,95),"MED %d/%d"%[medkits,max_medkits],HORIZONTAL_ALIGNMENT_LEFT,-1,14,med_tint)
+ var gear_text := "SCAN" if active_slot==2 else "%s %d/%d"%["RFL" if active_slot==0 else "PST",mag,res]
+ var ammo_tint := INK if active_slot==2 or res>0 else (Color("ff776a") if mag==0 else Color("ffbd79"))
+ draw_string(font,Vector2(37,95),gear_text,HORIZONTAL_ALIGNMENT_RIGHT,164,14,ammo_tint)
  for row in tags:
   var box: Rect2 = row.box
   draw_rect(box,BACK)

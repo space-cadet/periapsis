@@ -9,7 +9,8 @@ const PLACES := [
  {"id":"arrivals","name":"Arrivals Desk","display":"the Arrivals Desk","role":"welcome counter left of the dock","pos":Vector3(-7.0,0.0,5.5)},
  {"id":"dock","name":"Dock 01","display":"Dock 01","role":"airlock doorway to the Cargo Bay and Drone Drill","pos":Vector3(0.0,0.0,9.0)},
  {"id":"planter","name":"Skitter Planter","display":"the Skitter Planter","role":"vegetation planter where the juvenile skitter lives","pos":Vector3(-5.0,0.0,0.2)},
- {"id":"window_garden","name":"Window Garden","display":"the Window Garden","role":"west-wall hydroponic bay tended by Dew and Moss","pos":Vector3(-13.2,0.0,0.5)}
+ {"id":"window_garden","name":"Window Garden","display":"the Window Garden","role":"west-wall hydroponic bay tended by Dew and Moss","pos":Vector3(-13.2,0.0,0.5)},
+ {"id":"lab","name":"Research Lab","display":"the Research Lab","role":"east-wing containment and specimen laboratory","pos":Vector3(40.0,0.0,0.0)}
 ]
 
 const HUBS := [
@@ -23,12 +24,28 @@ const HUBS := [
  Vector3(11.0,0.0,4.0),    # 7 stair_bottom
  Vector3(11.0,4.0,-6.0),   # 8 stair_top
  Vector3(11.0,4.0,-7.5),   # 9 gallery_edge
- Vector3(11.0,4.0,-10.0)   # 10 gallery_view
+ Vector3(11.0,4.0,-10.0),  # 10 gallery_view
+ Vector3(18.5,0.0,9.0),    # 11 atrium_corridor_door
+ Vector3(26.0,0.0,9.0),    # 12 east_corridor_mid
+ Vector3(33.5,0.0,9.0),    # 13 lab_corridor_door
+ Vector3(40.0,0.0,0.0),    # 14 lab_center
+ Vector3(42.0,0.0,4.2),    # 15 lab_stair_bottom
+ Vector3(42.0,4.0,-6.2),   # 16 lab_stair_top
+ Vector3(33.5,4.0,-9.0),   # 17 lab_upper_door
+ Vector3(26.0,4.0,-9.0),   # 18 upper_passage_mid
+ Vector3(18.5,4.0,-9.0)    # 19 gallery_upper_door
 ]
 
 const EDGES := [
- [0,1],[0,2],[0,5],[1,2],[1,3],[1,5],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[9,10]
+ [0,1],[0,2],[0,5],[1,2],[1,3],[1,5],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[9,10],
+ [0,11],[5,11],[11,12],[12,13],[13,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,10]
 ]
+
+const EDGE_DOORS := {
+ "11:12": "corridor_door",
+ "12:13": "lab_door",
+ "18:19": "gallery_door",
+}
 
 const GRAV_LABELS := ["Earth","Mars","Moon","Zero G"]
 
@@ -225,7 +242,7 @@ func describe_neighborhood(r, actor_id: String, radius_m: float = -1.0) -> Strin
  return "\n".join(lines)
 
 func _nearest_hub(pos: Vector3) -> int:
- var indices: Array = [8,9,10] if pos.y>2.0 else [0,1,2,3,4,5,6,7]
+ var indices: Array = ([16,17,18,19] if pos.x>18.0 else [8,9,10]) if pos.y>2.0 else ([12,13,14,15] if pos.x>21.0 else [0,1,2,3,4,5,6,7,11])
  var best: int = int(indices[0])
  var best_d := INF
  for idx in indices:
@@ -236,7 +253,7 @@ func _nearest_hub(pos: Vector3) -> int:
    best = i
  return best
 
-func _dijkstra(from_idx: int, to_idx: int) -> Array[int]:
+func _dijkstra(from_idx: int, to_idx: int, doors = null) -> Array[int]:
  var n := HUBS.size()
  var dist: Array[float] = []
  var prev: Array[int] = []
@@ -262,6 +279,9 @@ func _dijkstra(from_idx: int, to_idx: int) -> Array[int]:
    var v := b if a==u else (a if b==u else -1)
    if v<0 or used[v]:
     continue
+   var key := "%d:%d"%[mini(a,b),maxi(a,b)]
+   if doors!=null and EDGE_DOORS.has(key) and not doors.is_passable(EDGE_DOORS[key]):
+    continue
    var w: float = HUBS[u].distance_to(HUBS[v])
    if dist[u]+w<dist[v]:
     dist[v] = dist[u]+w
@@ -275,12 +295,12 @@ func _dijkstra(from_idx: int, to_idx: int) -> Array[int]:
   cur = prev[cur]
  return path
 
-func plan_route(start: Vector3, goal: Vector3, actor_idx: int, target_kind: String) -> Array[Vector3]:
+func plan_route(start: Vector3, goal: Vector3, actor_idx: int, target_kind: String, doors = null) -> Array[Vector3]:
  var floor_start := Vector3(start.x,start.y-(1.35 if actor_idx==0 else 0.0),start.z)
  floor_start.y = 4.0 if floor_start.y>2.0 else 0.0
  var s_hub := _nearest_hub(floor_start)
  var g_hub := _nearest_hub(goal)
- var hub_ids := _dijkstra(s_hub,g_hub)
+ var hub_ids := _dijkstra(s_hub,g_hub,doors)
  var raw: Array[Vector3] = []
  for i in hub_ids.size():
   var id := hub_ids[i]

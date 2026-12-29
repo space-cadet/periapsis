@@ -93,7 +93,7 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
   return
  var low := Vector3.UP*(.88 if role=="anya" else 0.0)
  var covered: bool = not raid.ray(pos+low,source).is_empty()
- if covered and incoming==Vector3.ZERO:
+ if covered and incoming==Vector3.ZERO and (not target or best>=4.0):
   action = "hide"
   return
  # Compare reachable positions against staying put. A solid barrier is

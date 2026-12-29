@@ -2,38 +2,43 @@
 
 # Session Cache
 
-- **Events Applied**: 938
-- **Tasks Tracked**: 136
-- **Edits Recorded**: 225
+- **Events Applied**: 987
+- **Tasks Tracked**: 142
+- **Edits Recorded**: 244
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-29-evening.md](sessions/2026-12-29-evening.md)
-- **Current Focus Task**: T17b
-- **Latest Activity**: 2026-12-29 17:51:51 GMT+5:30 [T21] — Integrated Asterion 0.8.2, Android build 22, with the station terminal, persistent station state, sound and recording, alien encounters with individual resident responses, and health and recovery. The session summary reports 13 headless suites for health, seven focused suites after HUD and Settings revisions, signature verification, and user visual approval on the Nord 4. Some accelerated Godot runs emitted shutdown allocation warnings.
+- **Current Focus Task**: T21g
+- **Latest Activity**: 2026-12-29 19:58:21 GMT+5:30 [META-1] — Established ongoing META-1 task and permanent audit playbook memory-bank/implementation-details/game-design-audits.md indexing the inaugural 2026-12-29 four-track audit (66 bugs, tracked for remediation in T21g).
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-29 17:51:51 GMT+5:30
-- **Summary**: Asterion 0.8.2 (Android build 22) is complete and user-approved. Health and recovery, the station terminal and persistent state, categorized sound and recording, and individual resident responses are documented. The working tree remains uncommitted. Next: 0.8.3 supplies.
+- **Recorded**: 2026-12-29 19:56:36 GMT+5:30
+- **Summary**: Asterion 0.8.3-0.8.5 (build 25, 18 packaged models, 15/15 headless tests) deployed to Nord 4; 16 new/upgraded 3D assets and humanoid_body.gd audited; Pip A voice (T25k) and 9 reaction WAVs (T25l) signed off by Astra 6.3; four-track audit (66 bugs) and Phase 1-2 refactor plan completed. All changes remain uncommitted.
 
 ### Next
 
-- Start the 0.8.3 supply milestone under T11 and T17b: add finite ammunition reserves and ways to replenish ammunition and medical supplies.
-- Keep ammunition, medical kits and station saves compatible; add focused headless checks for consumption, replenishment and save restoration.
+- Execute T21g Phase 1 (Pillars 1-4 + 5 Nord 4 playtest fixes + game/tests/integration_design_test.gd) on user go-ahead.
+- Integrate T25k (Pip A voice in tools/voice_worker.py and game/station_audio.gd), optionally swap mpfb_anya/pip_v2, then build updated APK.
+- Begin 0.8.6 Station Systems (per-compartment power & local gravity with breaker_panel.glb and gravity_console.glb) after stabilization.
 
 ### References
 
-- `ROADMAP.md`
-- `memory-bank/implementation-details/station.md`
-- `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/interactions.md`
-- `memory-bank/implementation-details/mobile-controls.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/systemPatterns.md`
 - `memory-bank/techContext.md`
+- `memory-bank/systemPatterns.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
+- `memory-bank/implementation-details/3d-model-generation.md`
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/implementation-details/inhabitants.md`
+- `memory-bank/implementation-details/mobile-controls.md`
+- `memory-bank/implementation-details/physics.md`
+- `memory-bank/implementation-details/design-audit-2026-12-29.md`
+- `memory-bank/implementation-details/bug-ledger-2026-12-29.md`
+- `memory-bank/implementation-details/refactor-plan-2026-12-29.md`
+- `memory-bank/implementation-details/voice-conversations.md`
 
 ## Active Tasks
 
+- **META-1** (in_progress): Periodic game design and logic audits
 - **T10** (in_progress): First-person player controller
 - **T10a** (in_progress): Wire keyboard, mouse and touch movement to collision
 - **T10b** (in_progress): Calibrate gyro, sensitivity and touchscreen layout on device
@@ -64,7 +69,7 @@
 - **T16b** (pending): Localize machinery, footsteps and contacts through hatches
 - **T16c** (pending): Compare suit conduction and exterior silence
 - **T17** (in_progress): Interactive terminals, HUD and equipment
-- **T17b** (pending): Add suit oxygen, inventory and wrist instruments
+- **T17b** (in_progress): Add suit oxygen, inventory and wrist instruments
 - **T17c** (pending): Interact with cameras, power and inspection drone
 - **T17d** (in_progress): Cycling belt and secondary pistol
 - **T18** (in_progress): Narrative and environmental storytelling
@@ -74,6 +79,7 @@
 - **T19b** (in_progress): Generate modular Blender kit and collision proxies
 - **T19c** (pending): Track import budgets, textures and animation sources
 - **T19d** (in_progress): Character modelling, spacesuit and equipment assets
+- **T19e** (in_progress): Blender, LLM and MPFB2 3D model generation pipeline
 - **T2** (in_progress): Android development environment
 - **T20** (pending): Android performance and optimization
 - **T20a** (in_progress): Record cold launch, touch latency and frame times
@@ -83,12 +89,13 @@
 - **T21c** (pending): Verify offline device launch, controls and both routes
 - **T21d** (in_progress): Native Godot cargo lab
 - **T21f** (pending): Add startup splash screen
+- **T21g** (pending): Asterion 0.8.5 architectural refactor and 66-bug stabilization pass
 - **T22** (in_progress): Space station and atrium
 - **T22a** (in_progress): Build a spacious walkable atrium
 - **T22b** (in_progress): Add observation windows, a planet and exterior activity
 - **T22c** (in_progress): Connect balconies, stairs, lifts and corridors
 - **T22d** (in_progress): Develop furniture, vegetation, signage and civilian interiors
-- **T22e** (pending): Establish distinct station facilities and functional areas
+- **T22e** (in_progress): Establish distinct station facilities and functional areas
 - **T22f** (pending): Connect the station to spacecraft and mission departures
 - **T23** (in_progress): Inhabitants and autonomous behaviour
 - **T23a** (in_progress): Implement navigation, pathfinding and obstacle avoidance
@@ -116,6 +123,9 @@
 - **T25h** (pending): Add spatial voice playback and lip synchronisation
 - **T25i** (in_progress): Benchmark Mac-hosted and on-device inference
 - **T25j** (in_progress): Implement offline fallback, privacy controls and conversation persistence
+- **T25k** (pending): Give Pip the original A voice
+- **T25l** (pending): Connect character reactions to damage and motion
+- **T25m** (pending): Prototype offline Kokoro speech on Android
 - **T26** (in_progress): Autonomous embodied agents
 - **T26a** (in_progress): Agent framework research and architectural design
 - **T26b** (in_progress): Reusable agent engine and game integration

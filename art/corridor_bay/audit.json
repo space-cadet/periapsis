@@ -1,0 +1,31 @@
+{
+  "verts": 480,
+  "tris": 880,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    3.8,
+    4.0,
+    3.57
+  ],
+  "min_m": [
+    -1.9,
+    -2.0,
+    -0.2
+  ],
+  "max_m": [
+    1.9,
+    2.0,
+    3.37
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    1.585
+  ],
+  "nodes": [
+    "CorridorBay"
+  ],
+  "glb_kb": 69.2,
+  "asset_id": "corridor_bay"
+}

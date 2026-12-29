@@ -1,0 +1,31 @@
+{
+  "verts": 80,
+  "tris": 136,
+  "materials": 4,
+  "bones": 0,
+  "size_m": [
+    0.246,
+    0.19,
+    0.145
+  ],
+  "min_m": [
+    -0.123,
+    -0.097,
+    0.0
+  ],
+  "max_m": [
+    0.123,
+    0.093,
+    0.145
+  ],
+  "center_m": [
+    0.0,
+    -0.002,
+    0.073
+  ],
+  "nodes": [
+    "ammo_pack_pistol"
+  ],
+  "glb_kb": 13.6,
+  "asset_id": "ammo_pack_pistol"
+}

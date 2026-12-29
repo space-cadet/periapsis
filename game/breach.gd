@@ -2,6 +2,7 @@ extends Node3D
 
 # All positions in this node use the residents' atrium coordinates.
 const RIFTS := [Vector3(0,1.65,1),Vector3(-4,2.3,-4),Vector3(4,2,-2)]
+const ARCHETYPE_ORDER := ["flanker","marksman","prowler"]
 const PLASMA := Color("ff3768")
 const SHELL := Color("452661")
 const PULSE := Color("36faff")
@@ -19,6 +20,8 @@ var sound_origin := Vector3.ZERO
 var minds := {}
 var prop_positions := {}
 var prop_hit_at := {}
+var attacker_meshes: Array = []
+var last_gravity := 0
 
 func vitality():
  return game.get("vitality") if game!=null else null
@@ -39,11 +42,34 @@ func describe_choices() -> String:
   var label: String = ["Pip","Anya","Juvenile"][i] if i>=0 else str(actor.name)
   var choice = minds[actor]
   lines.append("%s    %s    stress %d%%"%[label,choice.action,roundi(choice.temperament.stress*100)])
+ for alien in attackers:
+  var state: Dictionary = attackers[alien]
+  lines.append("Alien %d (%s)    %s"%[state.index+1,state.mind.archetype,state.mind.action])
  return "\n"+"\n".join(lines)
+
+func _load_attacker_meshes():
+ var scene := preload("res://art_model.gd").load_scene("breach_attacker")
+ if not scene:
+  return
+ var turn := Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+ for node in scene.find_children("*","MeshInstance3D",true,false):
+  var mi := node as MeshInstance3D
+  if not mi or not mi.mesh:
+   continue
+  var rel := Transform3D.IDENTITY
+  var cur: Node = mi
+  while cur and cur!=scene:
+   if cur is Node3D:
+    rel = (cur as Node3D).transform*rel
+   cur = cur.get_parent()
+  attacker_meshes.append({"mesh":mi.mesh,"transform":turn*rel,"material":mi.material_override})
+ scene.free()
 
 func _ready():
  residents = get_parent()
  game = residents.game
+ last_gravity = game.gravity_index
+ _load_attacker_meshes()
  for i in RIFTS.size():
   var ring := MeshInstance3D.new()
   var torus := TorusMesh.new()
@@ -72,22 +98,48 @@ func spawn(i: int):
  alien.collision_mask = 0
  add_child(alien)
  alien.position = RIFTS[i]
+ alien.rotation.y = PI
  var col := CollisionShape3D.new()
  col.shape = SphereShape3D.new()
  col.shape.radius = .63
  alien.add_child(col)
  var fx = game.drill
- fx.orb(alien,Vector3.ZERO,Vector3(1.05,1.32,.88),SHELL,false)
- var eye = fx.orb(alien,Vector3(0,.11,-.41),Vector3(.57,.39,.18),PLASMA)
- fx.orb(alien,Vector3(0,.11,-.51),Vector3(.1,.32,.05),Color.WHITE)
- for side in [-1,1]:
-  for j in 3:
-   var fin = fx.orb(alien,Vector3(side*(.46+j*.075),.37-j*.37,.12),Vector3(.19,.83,.31),Color("9866bd"),false)
-   fin.rotation.z = side*(-.55+j*.55)
-  game.part(alien,Vector3(.29*side,-.55,0),Vector3(.07,.67,.09),PLASMA,true).rotation.z = side*.35
- attackers[alien] = {"hp":4,"index":i,"fire":2.2+i*.76,"eye":eye,"round":0}
+ var eye
+ if not attacker_meshes.is_empty():
+  for entry in attacker_meshes:
+   var mi := MeshInstance3D.new()
+   mi.mesh = entry.mesh
+   mi.transform = entry.transform
+   if entry.material:
+    mi.material_override = entry.material
+   alien.add_child(mi)
+  eye = fx.orb(alien,Vector3(0,.24,-.27),Vector3(.22,.16,.08),PLASMA)
+ else:
+  fx.orb(alien,Vector3.ZERO,Vector3(1.05,1.32,.88),SHELL,false)
+  eye = fx.orb(alien,Vector3(0,.11,-.41),Vector3(.57,.39,.18),PLASMA)
+  fx.orb(alien,Vector3(0,.11,-.51),Vector3(.1,.32,.05),Color.WHITE)
+  for side in [-1,1]:
+   for j in 3:
+    var fin = fx.orb(alien,Vector3(side*(.46+j*.075),.37-j*.37,.12),Vector3(.19,.83,.31),Color("9866bd"),false)
+    fin.rotation.z = side*(-.55+j*.55)
+   game.part(alien,Vector3(.29*side,-.55,0),Vector3(.07,.67,.09),PLASMA,true).rotation.z = side*.35
+ var kind: String = ARCHETYPE_ORDER[i%ARCHETYPE_ORDER.size()]
+ var ai = preload("res://intruder_mind.gd").new(kind,i)
+ attackers[alien] = {"hp":4,"index":i,"fire":elapsed+1.4+i*.55,"eye":eye,"mind":ai}
  fx.sound("blast",alien.global_position,-13)
  fx.sparks(alien.global_position,Vector3.UP,10,PLASMA)
+
+func emit_sound(world_pos: Vector3, radius: float, kind := "shot"):
+ var local_pos := to_local(world_pos)
+ if kind in ["shot","pulse"]:
+  last_shot = elapsed
+  sound_origin = local_pos
+ for alien in attackers:
+  if is_instance_valid(alien):
+   var atten := 1.0
+   if game.get("doors"):
+    atten = game.doors.sound_attenuation(world_pos,alien.global_position)
+   attackers[alien].mind.hear(local_pos,radius*atten,kind,elapsed,alien.position)
 
 func damage(alien, amount: float, cause := "Pip pulse"):
  if not attackers.has(alien):
@@ -96,10 +148,13 @@ func damage(alien, amount: float, cause := "Pip pulse"):
  state.hp -= amount
  game.drill.sparks(alien.global_position,Vector3.UP,7,PULSE)
  if state.hp<=0:
-  game.drill.sound("blast",alien.global_position,-8)
+  var death_pos: Vector3 = alien.global_position
+  game.drill.sound("blast",death_pos,-8)
   attackers.erase(alien)
   alien.collision_layer = 0
   alien.queue_free()
+  if game.get("supplies"):
+   game.supplies.on_alien_defeated(death_pos)
   if attackers.is_empty() and spawned==RIFTS.size():
    game.end_breach("Atrium clear")
 
@@ -212,11 +267,16 @@ func player_shot(hit: Dictionary,direction: Vector3):
  var amount := 10.0 if game.slot==0 else 6.0
  var cause := "rifle fire" if game.slot==0 else "secondary fire"
  if target.kind=="alien":
+  if attackers.has(target.actor):
+   attackers[target.actor].mind.on_damaged(direction,elapsed,target.actor.position)
   damage(target.actor,2.0 if game.slot==0 else 1.0,cause)
   var station = game.get("station")
   if station!=null:
    station.stats.hits += 1
  else:
+  var ri: int = residents.actors.find(target.actor)
+  if ri>=0:
+   residents.phys[ri].apply_impulse(global_basis.inverse()*(direction*(8.0 if game.slot==0 else 4.0)),85.0 if ri==0 else (65.0 if ri==1 else 8.0),Vector3.ZERO)
   hurt_actor(target.actor,amount,cause)
 
 func check_prop_impacts():
@@ -242,6 +302,11 @@ func check_prop_impacts():
   if nearest==null or elapsed-float(prop_hit_at.get(prop,-10.0))<.6:
    continue
   prop_hit_at[prop] = elapsed
+  var incoming: Vector3 = prop.linear_velocity.normalized()
+  if attackers.has(nearest):
+   attackers[nearest].mind.on_damaged(incoming,elapsed,nearest.position)
+   nearest.position = attackers[nearest].mind._clamp_room(nearest.position+incoming*.65,game.gravity_index)
+  emit_sound(prop.global_position,14.0,"impact")
   var impact: float = clampf(prop.mass*speed*.018,1.0,4.0)
   damage(nearest,impact,"fast prop impact")
 
@@ -262,31 +327,51 @@ func respond():
  beam.look_at(alien.global_position)
  game.drill.fade(beam,.18)
  game.drill.sound("shot",pip.global_position,-14)
+ emit_sound(pip.global_position,20.0,"pulse")
  damage(alien,1)
+
+func _line_blocked_by_sibling(shooter: Node3D, aim_point: Vector3) -> bool:
+ for other in attackers:
+  if other==shooter or not is_instance_valid(other):
+   continue
+  var near := Geometry3D.get_closest_point_to_segment(other.position,shooter.position,aim_point)
+  if near.distance_to(other.position)<.70:
+   return true
+ return false
 
 func update(dt: float):
  elapsed += dt
+ if game.gravity_index!=last_gravity:
+  last_gravity = game.gravity_index
+  for alien in attackers:
+   attackers[alien].mind.hover_wobble = 0.65
  check_prop_impacts()
  if game.get("breach")!=self:
   return
- var pip: Node3D = residents.actors[0]
- var visitor := to_local(game.head.global_position)
- for alien in attackers:
+ for alien in attackers.keys():
+  if not attackers.has(alien) or not is_instance_valid(alien):
+   continue
   var state: Dictionary = attackers[alien]
-  var t: float = elapsed+state.index*2
-  alien.position = RIFTS[state.index]+Vector3(.69*sin(t),.24*sin(t*1.7),0)
-  var target := pip.position if (state.round+state.index)%3==1 else visitor-Vector3.UP*.2
-  var aim: Vector3 = alien.position.direction_to(target)
-  if absf(aim.y)<.99:
-   alien.look_at(to_global(target))
-  state.eye.scale.y = .65 if state.fire-elapsed<.45 else .39
-  if elapsed>=state.fire:
-   state.fire = elapsed+2.9
-   state.round += 1
-   last_shot = elapsed
-   sound_origin = alien.position
+  var ai = state.mind
+  ai.decide(self,alien,elapsed)
+  ai.step(self,alien,dt,game.gravity_index)
+  var engaging: bool = ai.action=="engage" and is_instance_valid(ai.target)
+  var base_eye: Vector3 = Vector3(.22,.16,.08) if not attacker_meshes.is_empty() else Vector3(.57,.39,.18)
+  if engaging and state.fire-elapsed<.45:
+   state.eye.scale = Vector3(base_eye.x*1.36,base_eye.y*1.72,base_eye.z)
+  else:
+   state.eye.scale = base_eye
+  if engaging and elapsed>=state.fire:
+   var lead: float = clampf(alien.position.distance_to(ai.target_pos)/10.0,0.0,1.2)*0.35
+   var aim_point: Vector3 = ai.target_pos+ai.target_vel*lead
+   var shot_hit: Dictionary = ray(alien.position,aim_point,1)
+   if (not shot_hit.is_empty() and shot_hit.get("collider")!=ai.target) or _line_blocked_by_sibling(alien,aim_point):
+    continue
+   var aim: Vector3 = alien.position.direction_to(aim_point)
+   state.fire = elapsed+float(ai.cfg.cadence)
    var bolt = game.drill.orb(self,alien.position,Vector3(.22,.22,.22),PLASMA)
    bolts[bolt] = aim*10
+   emit_sound(alien.global_position,22.0,"shot")
    game.drill.sound("shot",alien.global_position,-12)
  for bolt in bolts.keys():
   var start: Vector3 = bolt.position

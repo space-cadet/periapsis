@@ -40,7 +40,7 @@ func record(data: Dictionary):
  data["player_hp"] = game.vitality.health(game.pilot)
  data["gravity"] = game.gravity_index
  data["gravity_name"] = game.WORLDS[game.gravity_index]
- data["room"] = "atrium" if game.in_atrium() else "cargo"
+ data["room"] = preload("res://station_rooms.gd").room_at(game.pilot.global_position,game.DOCK)
  if game.breach:
   data["simulation_s"] = snappedf(game.breach.elapsed,.001)
   data["shield"] = game.breach.shield
@@ -86,6 +86,7 @@ func snapshot():
    people[k.label] = resident_state(k.actor,k.phys,k.task)
  record({"event":"state","position":point(game.pilot.global_position),"velocity":point(game.pilot.velocity),
   "look":point(-game.head.global_basis.z),"boots":game.boots,"grounded":game.pilot.is_on_floor(),
+  "medkits":game.medkits,"ammo":game.ammo.duplicate(),"reserve":game.reserve.duplicate(),
   "residents":people})
 
 func resident_state(actor: Node3D, physics, task: String) -> Dictionary:
@@ -142,6 +143,17 @@ func decisions(raid,elapsed: int):
   data.merge({"event":"decision","actor":name_tag,"action":mind.action,"physics":mode,
    "at":str(raid.to_local(actor.global_position)),"stress":snappedf(mind.temperament.stress,.001)})
   record(data)
+ for alien in raid.attackers:
+  var state: Dictionary = raid.attackers[alien]
+  var ai = state.mind
+  if ai.evidence.is_empty() or (last_action.get(alien)==ai.action and elapsed<sampled.get(alien,0)):
+   continue
+  last_action[alien] = ai.action
+  sampled[alien] = elapsed+1000
+  var idata: Dictionary = ai.evidence.duplicate()
+  idata.merge({"event":"intruder_decision","actor":"Alien %d"%(state.index+1),
+   "at":str(alien.position)})
+  record(idata)
 
 func save_frame():
  capture_pending = false

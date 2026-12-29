@@ -1,0 +1,33 @@
+{
+  "verts": 360,
+  "tris": 660,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    3.8,
+    0.497,
+    3.2
+  ],
+  "min_m": [
+    -1.9,
+    -0.267,
+    0.0
+  ],
+  "max_m": [
+    1.9,
+    0.23,
+    3.2
+  ],
+  "center_m": [
+    0.0,
+    -0.018,
+    1.6
+  ],
+  "nodes": [
+    "AirlockFrame",
+    "DoorLeaf_L",
+    "DoorLeaf_R"
+  ],
+  "glb_kb": 56.4,
+  "asset_id": "airlock_door"
+}

@@ -1,0 +1,32 @@
+{
+  "verts": 976,
+  "tris": 1904,
+  "materials": 4,
+  "bones": 0,
+  "size_m": [
+    1.56,
+    0.814,
+    1.776
+  ],
+  "min_m": [
+    -0.78,
+    -0.32,
+    -0.86
+  ],
+  "max_m": [
+    0.78,
+    0.494,
+    0.915
+  ],
+  "center_m": [
+    0.0,
+    0.087,
+    0.027
+  ],
+  "nodes": [
+    "breach_attacker",
+    "PlasmaEye"
+  ],
+  "glb_kb": 345.8,
+  "asset_id": "breach_attacker"
+}

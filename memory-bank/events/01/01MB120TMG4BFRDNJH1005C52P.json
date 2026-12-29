@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB120TMG4BFRDNJH1005C52P","kind":"state.set","occurred_at":"2026-12-29T14:07:14.064Z","actor":"Astra 6.3","entity":{"type":"task","id":"T25m"},"expected_version":0,"data":{"field":"title","value":"Prototype offline Kokoro speech on Android"}}

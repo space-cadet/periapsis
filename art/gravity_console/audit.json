@@ -1,0 +1,32 @@
+{
+  "verts": 136,
+  "tris": 236,
+  "materials": 5,
+  "bones": 0,
+  "size_m": [
+    0.8,
+    0.584,
+    1.221
+  ],
+  "min_m": [
+    -0.4,
+    -0.284,
+    0.0
+  ],
+  "max_m": [
+    0.4,
+    0.3,
+    1.221
+  ],
+  "center_m": [
+    0.0,
+    0.008,
+    0.61
+  ],
+  "nodes": [
+    "gravity_console",
+    "StatusStrip"
+  ],
+  "glb_kb": 22.5,
+  "asset_id": "gravity_console"
+}

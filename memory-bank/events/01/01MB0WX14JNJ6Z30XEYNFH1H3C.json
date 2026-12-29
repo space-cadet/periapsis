@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB0WX14JNJ6Z30XEYNFH1H3C","kind":"state.set","occurred_at":"2026-12-29T12:37:46.770Z","actor":"deepak","entity":{"type":"task","id":"T19e"},"expected_version":0,"data":{"field":"title","value":"Blender, LLM and MPFB2 3D model generation pipeline"}}

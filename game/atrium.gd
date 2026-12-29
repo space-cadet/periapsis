@@ -6,6 +6,7 @@ const DOCK := Transform3D(Basis(Vector3.LEFT,Vector3.UP,Vector3.FORWARD),Vector3
 const PEARL := Color("d9d8c9")
 const BLUE := Color("256078")
 const COPPER := Color("ea944b")
+const Rooms := preload("res://station_rooms.gd")
 
 func sign_at(at: Vector3, words: String, yaw := 0.0):
  var label := Label3D.new()
@@ -91,7 +92,14 @@ func build_plaza():
  for side in [-1,1]:
   solid(Vector3(side*11.5,1.9,15),Vector3(17,3.8,.4),BLUE)
   if side==1:
-   solid(Vector3(20,7.5,0),Vector3(.4,15,30),PEARL)
+   solid(Vector3(20,7.5,12.9),Vector3(.4,15,4.2),PEARL)
+   solid(Vector3(20,7.5,0),Vector3(.4,15,14.4),PEARL)
+   solid(Vector3(20,7.5,-12.9),Vector3(.4,15,4.2),PEARL)
+   solid(Vector3(20,9.1,9),Vector3(.4,11.8,3.6),PEARL)
+   solid(Vector3(20,2.0,-9),Vector3(.4,4.0,3.6),PEARL)
+   solid(Vector3(20,11.1,-9),Vector3(.4,7.8,3.6),PEARL)
+   sign_at(Vector3(19.65,3.55,9),"EAST CORRIDOR  /  LAB",-PI/2)
+   sign_at(Vector3(19.65,7.55,-9),"UPPER PASSAGE  /  LAB",-PI/2)
   else:
    solid(Vector3(-20,10.25,0),Vector3(.4,9.5,30),PEARL)
    for end in [-1,1]:
@@ -166,6 +174,106 @@ func build_plaza():
  add_prop(Vector3(-9.7,0.24,6.4),Vector3(0.56,0.48,0.46),COPPER,5.5,false,false)
  add_prop(Vector3(-7.6,0.68,-1.15),Vector3(0.26,0.40,0.26),BLUE,2.5,true,true)
  add_prop(Vector3(-12.2,0.25,5.2),Vector3(0.62,0.50,0.52),BLUE,6.0,false,true)
+ build_east_wing()
+
+func _add_col_box(at: Vector3, size: Vector3):
+ var body := StaticBody3D.new()
+ body.collision_layer = 1
+ body.collision_mask = 0
+ var col := CollisionShape3D.new()
+ var shape := BoxShape3D.new()
+ shape.size = size
+ col.shape = shape
+ body.add_child(col)
+ add_child(body)
+ body.position = at
+
+func _add_corridor_segment(at: Vector3):
+ var scene := preload("res://art_model.gd").load_scene("corridor_bay")
+ if scene:
+  scene.position = at
+  scene.rotation.y = PI*0.5
+  add_child(scene)
+ else:
+  part(self,at+Vector3(0,-0.1,0),Vector3(4.0,0.2,3.8),DARK)
+  part(self,at+Vector3(0,3.28,0),Vector3(4.0,0.18,3.8),BLUE)
+  part(self,at+Vector3(0,1.6,1.8),Vector3(4.0,3.2,0.18),PEARL)
+  part(self,at+Vector3(0,1.6,-1.8),Vector3(4.0,3.2,0.18),PEARL)
+ _add_col_box(at+Vector3(0,-0.1,0),Vector3(4.0,0.2,3.8))
+ _add_col_box(at+Vector3(0,3.28,0),Vector3(4.0,0.18,3.8))
+ _add_col_box(at+Vector3(0,1.6,1.8),Vector3(4.0,3.2,0.18))
+ _add_col_box(at+Vector3(0,1.6,-1.8),Vector3(4.0,3.2,0.18))
+
+func _add_lab_light(at: Vector3, energy := 3.2, rng := 14.0):
+ var light := OmniLight3D.new()
+ add_child(light)
+ light.position = at
+ light.omni_range = rng
+ light.light_color = Color("d8f0ff")
+ light.light_energy = energy
+ return light
+
+func build_east_wing():
+ for bx in [22.0,26.0,30.0]:
+  _add_corridor_segment(Vector3(bx,0.0,9.0))
+ _add_lab_light(Vector3(23.5,2.7,9.0),2.6,11.0)
+ _add_lab_light(Vector3(28.5,2.7,9.0),2.6,11.0)
+ for bx in [22.0,26.0,30.0]:
+  _add_corridor_segment(Vector3(bx,4.0,-9.0))
+ _add_lab_light(Vector3(23.5,6.7,-9.0),2.6,11.0)
+ _add_lab_light(Vector3(28.5,6.7,-9.0),2.6,11.0)
+ solid(Vector3(40.0,-0.2,0.0),Vector3(16.0,0.4,24.0),PEARL)
+ solid(Vector3(40.0,7.6,0.0),Vector3(16.0,0.4,24.0),DARK)
+ solid(Vector3(48.0,3.7,0.0),Vector3(0.4,7.4,24.0),PEARL)
+ solid(Vector3(40.0,3.7,12.0),Vector3(16.0,7.4,0.4),BLUE)
+ solid(Vector3(40.0,3.7,-12.0),Vector3(16.0,7.4,0.4),BLUE)
+ solid(Vector3(32.0,3.7,11.4),Vector3(0.4,7.4,1.2),PEARL)
+ solid(Vector3(32.0,3.7,0.0),Vector3(0.4,7.4,14.4),PEARL)
+ solid(Vector3(32.0,3.7,-11.4),Vector3(0.4,7.4,1.2),PEARL)
+ solid(Vector3(32.0,5.3,9.0),Vector3(0.4,4.2,3.6),PEARL)
+ solid(Vector3(32.0,2.0,-9.0),Vector3(0.4,4.0,3.6),PEARL)
+ solid(Vector3(32.0,7.3,-9.0),Vector3(0.4,0.2,3.6),PEARL)
+ sign_at(Vector3(32.35,3.55,9.0),"CORRIDOR  /  ATRIUM",PI/2)
+ sign_at(Vector3(32.35,7.05,-9.0),"UPPER PASSAGE  /  GALLERY",PI/2)
+ sign_at(Vector3(47.6,5.2,0.0),"RESEARCH LAB  /  03",-PI/2)
+ solid(Vector3(38.0,3.95,-9.0),Vector3(12.0,0.1,6.0),PEARL)
+ solid(Vector3(36.0,4.55,-6.0),Vector3(8.0,1.1,0.18),BLUE)
+ solid(Vector3(44.0,4.55,-9.0),Vector3(0.18,1.1,6.0),BLUE)
+ for i in 20:
+  var h := (i+1)*RISER
+  solid(Vector3(42.0,h/2,3.75-i*0.5),Vector3(3.2,h,0.5),PEARL)
+  part(self,Vector3(42.0,h-0.034,4.0-i*0.5),Vector3(3.2,0.065,0.016),COPPER)
+ var art_loader = preload("res://art_model.gd")
+ for bp in [Vector3(37.5,0.0,2.5),Vector3(37.5,0.0,-2.5)]:
+  var bench: Node3D = art_loader.load_scene("lab_bench")
+  if bench:
+   bench.position = bp
+   add_child(bench)
+  else:
+   part(self,bp+Vector3(0,0.48,0),Vector3(2.4,0.96,0.9),DARK)
+  _add_col_box(bp+Vector3(0,0.63,0),Vector3(2.4,1.26,0.91))
+ for pp in [Vector3(45.2,0.0,6.5),Vector3(45.2,0.0,0.5)]:
+  var pod: Node3D = art_loader.load_scene("containment_pod")
+  if pod:
+   pod.position = pp
+   add_child(pod)
+  else:
+   part(self,pp+Vector3(0,1.2,0),Vector3(1.5,2.4,1.5),BLUE)
+  var pbody := StaticBody3D.new()
+  pbody.collision_layer = 1
+  pbody.collision_mask = 0
+  var pcol := CollisionShape3D.new()
+  var pcyl := CylinderShape3D.new()
+  pcyl.radius = 0.78
+  pcyl.height = 2.4
+  pcol.shape = pcyl
+  pcol.position.y = 1.2
+  pbody.add_child(pcol)
+  add_child(pbody)
+  pbody.position = pp
+ _add_lab_light(Vector3(37.5,6.2,6.0),3.8,16.0)
+ _add_lab_light(Vector3(43.0,6.2,-2.0),3.8,16.0)
+ _add_lab_light(Vector3(36.0,6.5,-9.0),2.8,12.0)
 
 var soundscape := preload("res://station_sound.gd").new()
 var station := preload("res://station_state.gd").new()
@@ -175,8 +283,12 @@ var map_enabled := true
 static var restarting := false
 static var carried_profile
 
+const MEDKIT_MAX := 4
 var vitality = preload("res://vitality.gd").new()
 var medkits := 2
+var supplies := preload("res://supplies.gd").new()
+var doors := preload("res://station_doors.gd").new()
+var world_prompt := preload("res://world_prompt.gd").new()
 
 func on_hurt(actor: Node3D, amount: float, cause: String):
  if recorder:
@@ -224,6 +336,15 @@ func _ready():
  vitality.hurt.connect(on_hurt)
  add_child(vitality)
  move_child(vitality,0)
+ supplies.name = "Supplies"
+ add_child(supplies)
+ move_child(supplies,0)
+ doors.name = "Doors"
+ add_child(doors)
+ move_child(doors,0)
+ world_prompt.name = "WorldPrompt"
+ add_child(world_prompt)
+ move_child(world_prompt,0)
  add_child(soundscape)
  move_child(soundscape,0)
  add_child(terminal)
@@ -233,6 +354,8 @@ func _ready():
   terminal.open("Start")
  else:
   station.live = restarting and not OS.get_cmdline_args().has("--script")
+ if restarting:
+  supplies.spawn_initial_drops()
  restarting = false
  if carried_recorder:
   recorder = carried_recorder
@@ -269,6 +392,8 @@ func toggle_recording():
 func set_gravity(index: int):
  var old := gravity_index
  super(index)
+ if supplies and gravity_index!=old:
+  supplies.on_gravity_changed(old,gravity_index)
  if gravity_index!=old:
   station.note("Gravity changed to "+WORLDS[gravity_index])
  if recorder and gravity_index!=old:
@@ -361,9 +486,72 @@ func end_breach(message: String):
  station.autosave = 15
  info(message)
 
+func resolve_resident_shot(hit: Dictionary, direction: Vector3) -> Dictionary:
+ if not residents or not vitality:
+  return {}
+ var start: Vector3 = head.global_position
+ var end: Vector3 = hit.position if hit else start+direction.normalized()*50.0
+ var delta := end-start
+ var length := delta.length()
+ if length<0.001:
+  return {}
+ var dir := delta/length
+ var candidates := []
+ for i in residents.actors.size():
+  var a: Node3D = residents.actors[i]
+  if not is_instance_valid(a) or vitality.down(a):
+   continue
+  var c: Vector3 = a.global_position+(Vector3.UP*0.78 if i==1 else (Vector3.UP*0.18 if i==2 else Vector3.ZERO))
+  var r: float = 0.28 if i==2 else 0.44
+  var m: float = 85.0 if i==0 else (65.0 if i==1 else 8.0)
+  candidates.append({"actor":a,"center":c,"radius":r,"mass":m,"phys":residents.phys[i],"parent":residents,"pip":i==0})
+ var garden = get_node_or_null("WindowGarden")
+ if garden and garden.get("keepers"):
+  for k in garden.keepers.keepers:
+   if not is_instance_valid(k.actor) or vitality.down(k.actor):
+    continue
+   candidates.append({"actor":k.actor,"center":k.actor.global_position+Vector3.UP*0.18,"radius":0.25,"mass":8.0,"phys":k.phys,"parent":garden.keepers,"pip":false})
+ var best := {}
+ var best_along := length
+ for cand in candidates:
+  var offset: Vector3 = start-cand.center
+  var along := offset.dot(dir)
+  var rad: float = cand.radius
+  var cc := offset.length_squared()-rad*rad
+  var entry := 0.0
+  if cc>0.0:
+   var disc := along*along-cc
+   if disc<0.0:
+    continue
+   entry = -along-sqrt(disc)
+   if entry<0.0 or entry>best_along:
+    continue
+  elif entry>best_along:
+   continue
+  best_along = entry
+  best = cand
+  best["point"] = start+dir*entry
+ if best.is_empty():
+  return {}
+ var actor: Node3D = best.actor
+ var hit_world: Vector3 = best.point
+ var mag := 8.0 if slot==0 else 4.0
+ var parent_node: Node3D = best.parent
+ var local_imp: Vector3 = parent_node.global_basis.inverse()*(dir*mag)
+ var hit_off: Vector3 = parent_node.global_basis.inverse()*(hit_world-best.center)
+ best.phys.apply_impulse(local_imp,float(best.mass),hit_off)
+ vitality.damage(actor,10.0 if slot==0 else 6.0,"rifle fire" if slot==0 else "secondary fire")
+ residents.disposition(actor).scare(residents.clock,residents.to_local(actor.global_position),0.45)
+ drill.sparks(hit_world,-dir,12,Color("ff9e38"))
+ drill.sound("clang",hit_world,-8)
+ if breach and best.pip:
+  breach.jammed_until = breach.elapsed+1.7
+ return {"actor":actor,"point":hit_world}
+
 func atrium_shot(hit: Dictionary, direction: Vector3):
- if breach:
-  drill.shoot(hit,direction,true)
+ drill.shoot(hit,direction,true)
+ var struck := resolve_resident_shot(hit,direction)
+ if breach and struck.is_empty():
   breach.player_shot(hit,direction)
 
 func toggle_residents():
@@ -378,6 +566,9 @@ func toggle_residents():
   residents.transform = DOCK
   add_child(residents)
   info("Meet Pip by the dock, Anya at arrivals and the skitter near the planter.")
+
+func tap_world_prompt(point: Vector2) -> bool:
+ return world_prompt!=null and world_prompt.tap(point)
 
 func _unhandled_input(event):
  if terminal.page!="":
@@ -408,6 +599,8 @@ func _unhandled_input(event):
    return
   if residents and not breach and residents.handle_key(event.keycode):
    return
+  if world_prompt and world_prompt.handle_key(event.keycode):
+   return
  super(event)
 
 func _physics_process(dt):
@@ -417,12 +610,10 @@ func _physics_process(dt):
  station.tick(dt)
  if recorder:
   hud.text = "REC    "+hud.text
+ var room_id := Rooms.room_at(pilot.global_position,DOCK)
  var plaza := in_atrium()
  if breach:
-  if plaza:
-   breach.update(dt)
-  else:
-   end_breach("Retreated to cargo bay")
+  breach.update(dt)
  if not plaza and not drill.counter.visible and slot==2:
   info("Cargo bay drill     Choose a weapon in MORE → Actions to start." if touch_mode else "Cargo bay drill     1   Rifle     2   Pistol     Fire to start")
  drill.counter.visible = not plaza
@@ -431,7 +622,7 @@ func _physics_process(dt):
   if not touch_mode and timer<=0 and not held and not hands_busy():
    notice.text = "Atrium through rear door     M   Atrium shortcut     T   Restart drill     F2   Settings"
   return
- hud.text = hud.text.replace("04   /   CARGO LAB","01   /   ATRIUM")
+ hud.text = hud.text.replace("04   /   CARGO LAB",Rooms.room_header(room_id))
  if breach:
   hud.text += "\nBREACH    Shield %d/6    Hostiles %d    Pip %s"%[breach.shield,breach.attackers.size(),"offline" if breach.elapsed<breach.jammed_until else breach.mind(residents.actors[0]).action]
   if show_decisions:

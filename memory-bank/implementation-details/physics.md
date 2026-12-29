@@ -64,6 +64,8 @@ Residents (Pip, Anya), the juvenile skitter and Window Garden keepers (Dew, Moss
 
 Verified end-to-end by `game/tests/gravity_physics_test.gd` (Zero-G lift/tumble, Earth vs Moon fall speed, recovery without deck sinking, water conservation, task resumption, and live-state reporting).
 
+Asterion `0.8.3` adds physics-simulated random supply drops (`ammo_pack_rifle`, `ammo_pack_pistol`, `medkit_pack`) in `game/supplies.gd`. Asterion `0.8.5` adds shot impulses on residents (`game/resident_physics.gd`, `game/atrium.gd`).
+
 ## Health, injury and recovery (`0.8.2`)
 
 `game/vitality.gd` keeps health from 0 to 100 for the pilot, three atrium residents and two Window Garden keepers. It applies player and resident fall damage when landing speed reaches 5.4 m/s. Cargo or loose-prop contact can injure the pilot when relative impact speed reaches 4.5 m/s. Combat hits, including player shots that strike residents, use the same damage service. Zero gravity does not count as a hard landing.
@@ -71,3 +73,5 @@ Verified end-to-end by `game/tests/gravity_physics_test.gd` (Zero-G lift/tumble,
 The terminal's Profile page spends one of the two starting first-aid kits to restore up to 50 HP. Incapacitated residents and keepers remain down until helped or until their seven-second recovery timer expires; the automatic recovery returns them at 35 HP. Residents → Assist is available within 3 m and restores full health. A downed pilot is taken to the Recovery page; Recover at dock restores full health and resets movement at the dock.
 
 Health uses stable actor keys in the station snapshot and resumes with the rest of station state. Save and restore are blocked during an attack, and a downed pilot cannot overwrite the autosave. Old manual saves without station data continue to load with full health and two kits.
+
+**Diagnosed Nord 4 playtest issues (2026-12-29, pending fix in [bug-ledger-2026-12-29](bug-ledger-2026-12-29.md)):** (1) `game/atrium.gd` uses a single upright sphere per resident (missing Anya's head/legs, offset above Skitter's origin, ignoring Zero-G tilt) and `game/health_hud.gd` hides HP tags past `6 m`; (2) `mag = 8.0/4.0` N·s on `65–85 kg` yields `~0.1 m/s` delta-v yet forces every grounded hit into `FALLING -> RECOVERING`; and (3) `game/vitality.gd` `_release_incapacitation()` calls `reset_grounded(pos, gravity_index)` with `last_gravity = 3`, preventing `on_gravity_changed()` from firing so recovered residents stay grounded in Zero G.

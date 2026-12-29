@@ -70,6 +70,20 @@ func mode_label(actor_pos: Vector3, gravity_name: String) -> String:
 		_:
 			return "grounded on deck"
 
+func apply_impulse(local_impulse: Vector3, mass_kg: float, hit_offset := Vector3.ZERO):
+	var dv := local_impulse / maxf(mass_kg, 1.0)
+	if mode == Mode.FLOATING or last_gravity == 3:
+		mode = Mode.FLOATING
+		vel = (vel + dv).limit_length(5.5)
+		var torque := hit_offset.cross(local_impulse) / maxf(mass_kg * 0.25, 1.0)
+		ang_vel = (ang_vel + torque).limit_length(4.5)
+	else:
+		vel += Vector3(dv.x * 2.2, maxf(0.35, minf(1.8, dv.length() * 1.4)), dv.z * 2.2)
+		vel = vel.limit_length(6.0)
+		mode = Mode.FALLING
+		bounces = 0
+		just_recovered = false
+
 func on_gravity_changed(_actor: Node3D, _prev_g: int, next_g: int):
 	if next_g == 3 and mode != Mode.FLOATING:
 		mode = Mode.FLOATING

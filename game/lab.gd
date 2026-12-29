@@ -47,7 +47,12 @@ var action_hint := Label.new()
 var slot := 0
 var drill
 var weapon := 0
+const MAG_SIZE := [12,8]
+const RESERVE_START := [36,24]
+const RESERVE_MAX := [60,40]
 var ammo := [12,8]
+var reserve := [36,24]
+var weapon_meshes := {}
 var cooldown := 0.0
 var timer := 0.0
 var gripping := false
@@ -190,30 +195,68 @@ func _ready():
  if test_mode:
   verify()
 
+func _load_weapon_meshes(slot_idx: int) -> Array:
+ if weapon_meshes.has(slot_idx):
+  return weapon_meshes[slot_idx]
+ var candidates: Array = [["rifle"],["pistol"],["mag_tool","scanner"]][slot_idx]
+ var art_loader = preload("res://art_model.gd")
+ var turn := Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+ var entries := []
+ for id in candidates:
+  var scene: Node3D = art_loader.load_scene(id)
+  if not scene:
+   continue
+  for node in scene.find_children("*","MeshInstance3D",true,false):
+   var mi := node as MeshInstance3D
+   if not mi or not mi.mesh:
+    continue
+   var rel := Transform3D.IDENTITY
+   var cur: Node = mi
+   while cur and cur!=scene:
+    if cur is Node3D:
+     rel = (cur as Node3D).transform*rel
+    cur = cur.get_parent()
+   entries.append({"mesh":mi.mesh,"transform":turn*rel,"material":mi.material_override})
+  scene.free()
+  if not entries.is_empty():
+   break
+ weapon_meshes[slot_idx] = entries
+ return entries
+
 func equip(index: int):
  slot = posmod(index,3)
  if slot < 2:
   weapon = slot
  for child in equipment.get_children():
   child.queue_free()
- var length: float = [0.56,0.26,0.16][slot]
- part(equipment,Vector3.ZERO,Vector3(0.13,0.14,length),DARK)
- part(equipment,Vector3(0,.076,0),Vector3(.096,.018,length*.84),STEEL)
- part(equipment,Vector3(0,.088,length*.32),Vector3(.042,.008,.036),ICE if slot==2 else GOLD,true)
- part(equipment,Vector3(0,-.106,.13 if slot==0 else .045),Vector3(.068,.117,.072),DARK)
- if slot==0:
-  for i in 5:
-   part(equipment,Vector3(0,.09,-.18+i*.052),Vector3(.084,.014,.024),DARK)
-  for side in [-1,1]:
-   part(equipment,Vector3(side*.051,.108,.13),Vector3(.012,.065,.022),DARK)
-  part(equipment,Vector3(0,.14,.13),Vector3(.11,.012,.022),DARK)
-  part(equipment,Vector3(0,0,-0.34),Vector3(0.07,0.07,0.16),STEEL)
+ var meshes := _load_weapon_meshes(slot)
+ if not meshes.is_empty():
+  for entry in meshes:
+   var mi := MeshInstance3D.new()
+   mi.mesh = entry.mesh
+   mi.transform = entry.transform
+   if entry.material:
+    mi.material_override = entry.material
+   equipment.add_child(mi)
+ else:
+  var length: float = [0.56,0.26,0.16][slot]
+  part(equipment,Vector3.ZERO,Vector3(0.13,0.14,length),DARK)
+  part(equipment,Vector3(0,.076,0),Vector3(.096,.018,length*.84),STEEL)
+  part(equipment,Vector3(0,.088,length*.32),Vector3(.042,.008,.036),ICE if slot==2 else GOLD,true)
+  part(equipment,Vector3(0,-.106,.13 if slot==0 else .045),Vector3(.068,.117,.072),DARK)
+  if slot==0:
+   for i in 5:
+    part(equipment,Vector3(0,.09,-.18+i*.052),Vector3(.084,.014,.024),DARK)
+   for side in [-1,1]:
+    part(equipment,Vector3(side*.051,.108,.13),Vector3(.012,.065,.022),DARK)
+   part(equipment,Vector3(0,.14,.13),Vector3(.11,.012,.022),DARK)
+   part(equipment,Vector3(0,0,-0.34),Vector3(0.07,0.07,0.16),STEEL)
  # Include the space between the eye and the gear so a thin wall can't split them.
  var bounds := AABB()
  for piece in equipment.get_children():
   if not piece.is_queued_for_deletion():
-   var box: AABB = piece.get_aabb()
-   box.position += GEAR_POSITION + piece.position
+   var box: AABB = piece.transform * piece.get_aabb()
+   box.position += GEAR_POSITION
    bounds = bounds.merge(box)
  var shape := BoxShape3D.new()
  shape.size = bounds.size
@@ -289,9 +332,16 @@ func fire():
   cooldown = 0.3
   return
  if ammo[slot]==0:
-  info("Tap RELOAD" if touch_mode else "R   Reload")
+  if reserve[slot]>0:
+   info("Tap RELOAD" if touch_mode else "R   Reload")
+  else:
+   if get("soundscape"):
+    get("soundscape").cue("Objects","clank",head.global_position,-12.0,1.9)
+   info("Empty — resupply at locker or switch weapon")
   return
  ammo[slot]-=1
+ if get("breach")!=null:
+  get("breach").emit_sound(head.global_position,24.0 if slot==0 else 16.0,"shot")
  if get("station"):
   var stats = get("station").stats
   stats.shots += 1
@@ -308,6 +358,26 @@ func fire():
  if hit.get("collider") is RigidBody3D:
   hit.collider.apply_impulse(shot,hit.position-hit.collider.global_position)
  head.rotation.x = minf(1.45,head.rotation.x+0.021)
+
+func reload() -> bool:
+ var w := slot if slot<2 else weapon
+ var need: int = MAG_SIZE[w]-ammo[w]
+ if need<=0:
+  info("Magazine full")
+  return false
+ if reserve[w]<=0:
+  if get("soundscape"):
+   get("soundscape").cue("Objects","clank",head.global_position,-12.0,1.9)
+  info("No %s reserve ammo"%ITEMS[w].to_lower())
+  return false
+ var take: int = mini(need,reserve[w])
+ ammo[w] += take
+ reserve[w] -= take
+ cooldown = maxf(cooldown,0.45)
+ if get("soundscape"):
+  get("soundscape").cue("Objects","clank",head.global_position,-8.0,1.45)
+ info("Reloaded %s   %d / %d"%[ITEMS[w].to_lower(),ammo[w],reserve[w]])
+ return true
 
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and not event.echo:
@@ -340,8 +410,8 @@ func _unhandled_input(event):
    KEY_E: grab()
    KEY_F: fire()
    KEY_L: lamp.visible = not lamp.visible
-   KEY_X: equip(1-weapon)
-   KEY_R: ammo[weapon] = [12,8][weapon]
+   KEY_X: equip(slot+1)
+   KEY_R: reload()
    KEY_1,KEY_2,KEY_3: equip(event.keycode-KEY_1)
    KEY_F2: api_settings.open()
    KEY_M: switch_location()
@@ -461,7 +531,7 @@ func _physics_process(dt):
  action_hint.text = "F   Fire     L   Light     V   View     O   Orbit     K   Save     P   Restore"
  if orbit:
   action_hint.text = "Move mouse to orbit     O   Return to shoulder view"
- hud.text = "04   /   CARGO LAB      %s     %.2f m/s²      %s     %.2f m/s\n1   RIFLE  %d     2   PISTOL  %d     3   SCANNER       [ %s ]"%[WORLDS[gravity_index],gravity,"BOOTS" if boots else "FREE",pilot.velocity.length(),ammo[0],ammo[1],ITEMS[slot]]
+ hud.text = "04   /   CARGO LAB      %s     %.2f m/s²      %s     %.2f m/s\n1   RIFLE  %d/%d     2   PISTOL  %d/%d     3   SCANNER       [ %s ]"%[WORLDS[gravity_index],gravity,"BOOTS" if boots else "FREE",pilot.velocity.length(),ammo[0],reserve[0],ammo[1],reserve[1],ITEMS[slot]]
 
 func verify():
  for i in 45:

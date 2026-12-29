@@ -1,0 +1,33 @@
+{
+  "verts": 3941,
+  "tris": 7642,
+  "materials": 10,
+  "bones": 0,
+  "size_m": [
+    3.935,
+    5.34,
+    1.734
+  ],
+  "min_m": [
+    -1.968,
+    -2.86,
+    -0.014
+  ],
+  "max_m": [
+    1.968,
+    2.48,
+    1.72
+  ],
+  "center_m": [
+    0.0,
+    -0.19,
+    0.853
+  ],
+  "nodes": [
+    "Hull",
+    "Canopy",
+    "DockingHatch"
+  ],
+  "glb_kb": 1031.4,
+  "asset_id": "shuttle"
+}

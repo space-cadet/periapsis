@@ -1,0 +1,31 @@
+{
+  "verts": 284,
+  "tris": 520,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    1.589,
+    1.589,
+    2.415
+  ],
+  "min_m": [
+    -0.794,
+    -0.794,
+    0.0
+  ],
+  "max_m": [
+    0.794,
+    0.794,
+    2.415
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    1.208
+  ],
+  "nodes": [
+    "ContainmentPod"
+  ],
+  "glb_kb": 31.0,
+  "asset_id": "containment_pod"
+}

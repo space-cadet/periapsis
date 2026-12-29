@@ -179,6 +179,9 @@ func close():
 
 func respawn():
  game.vitality.recover(game.pilot)
+ if game.ammo[0]==0 and game.ammo[1]==0 and game.reserve[0]==0 and game.reserve[1]==0:
+  game.ammo[1] = game.MAG_SIZE[1]
+  state.note("Emergency pistol magazine issued")
  state.previous = Vector3.INF
  state.note("Recovered at dock")
  close()
@@ -206,6 +209,9 @@ func home():
 
 func start_new():
  startup = false
+ if game.get("supplies"):
+  game.supplies.restore({})
+  game.supplies.spawn_initial_drops()
  close()
  state.live = true
  state.save()
@@ -231,7 +237,7 @@ func profile():
   label("%.1f s"%s.time[i],828,194+i*53,200,21,ICE)
  label("Health   %d / 100"%ceili(game.vitality.health(game.pilot)),570,406,240)
  button("First aid (%d)"%game.medkits,828,393,200,first_aid).disabled = game.medkits==0 or game.vitality.health(game.pilot)>=100
- label("Gear    /    Rifle   %d       Pistol   %d       Scanner       Mag-boots   %s"%[game.ammo[0],game.ammo[1],"on" if game.boots else "off"],46,478,990,21,AMBER)
+ label("Gear    /    Rifle   %d/%d       Pistol   %d/%d       Medkits   %d/%d       Mag-boots   %s"%[game.ammo[0],game.reserve[0],game.ammo[1],game.reserve[1],game.medkits,game.MEDKIT_MAX,"on" if game.boots else "off"],46,478,990,21,AMBER)
  button("Save game",46,549,244,save_slot).disabled = game.breach!=null
  button("Load manual save",302,549,244,load_slot.bind(false)).disabled = game.breach!=null or not FileAccess.file_exists(game.checkpoint.filename(game))
  label("Autosave every 15 s outside combat",580,565,465,18,ICE)
@@ -260,7 +266,7 @@ func chart():
  label("You   •   gold      Residents   •   green",592,180,474,18,ICE)
  var i := 0
  for e in preload("res://station_directory.gd").PLACES:
-  button(e.name,592,224+i*64,448,track.bind(e.id),state.tracked==e.id)
+  button(e.name,592+(i%2)*230,224+(i/2)*72,218,track.bind(e.id),state.tracked==e.id)
   i += 1
  button("Clear marker",592,550,448,track.bind(""))
 

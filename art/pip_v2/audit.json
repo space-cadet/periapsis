@@ -1,0 +1,51 @@
+{
+  "verts": 12527,
+  "tris": 24164,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    0.809,
+    0.74,
+    1.479
+  ],
+  "min_m": [
+    -0.404,
+    -0.37,
+    -0.001
+  ],
+  "max_m": [
+    0.404,
+    0.37,
+    1.477
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    0.738
+  ],
+  "nodes": [
+    "Binoculars",
+    "Brow.L",
+    "Brow.R",
+    "Chassis",
+    "Crawler.L",
+    "Crawler.R",
+    "Elbow.L",
+    "Elbow.R",
+    "Finger.L",
+    "Finger.R",
+    "Lens.L",
+    "Lens.R",
+    "Lift",
+    "Neck",
+    "Shoulder.L",
+    "Shoulder.R",
+    "Thumb.L",
+    "Thumb.R",
+    "Waist",
+    "Wrist.L",
+    "Wrist.R"
+  ],
+  "glb_kb": 1407.9,
+  "asset_id": "pip_v2"
+}

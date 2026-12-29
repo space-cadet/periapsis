@@ -42,7 +42,8 @@ func tick(dt: float):
    if game.gravity_index==3 and not game.boots:
     stats.flight += step
  previous = pos
- var room := "Atrium" if game.in_atrium() else "Cargo bay"
+ const Rooms := preload("res://station_rooms.gd")
+ var room := Rooms.room_label(Rooms.room_at(game.pilot.global_position,game.DOCK))
  if room!=last_room:
   note("Entered "+room)
   last_room = room
@@ -106,12 +107,20 @@ func snapshot() -> Dictionary:
   data.people.append([pair[0].transform,take(pair[1],BODY),take(r.disposition(pair[0]),SOCIAL) if r else {}])
  data["vitality"] = game.vitality.snapshot()
  data["medkits"] = game.medkits
+ if game.get("supplies"):
+  data["supplies"] = game.supplies.snapshot()
+ if game.get("doors"):
+  data["doors"] = game.doors.snapshot()
  return data
 
 func valid(data, host) -> bool:
  if not data is Dictionary or not data.has_all(["stats","journal","threads","tracked","props","carrying","residents","people","garden","keepers"]):
   return false
- if not data.get("vitality",{}) is Dictionary or data.get("medkits",2) not in range(3):
+ if not data.get("vitality",{}) is Dictionary or data.get("medkits",2) not in range(5):
+  return false
+ if data.has("supplies") and host.get("supplies") and not host.supplies.valid(data.supplies):
+  return false
+ if data.has("doors") and host.get("doors") and not host.doors.valid(data.doors):
   return false
  for id in data.get("vitality",{}):
   var record = data.vitality[id]
@@ -195,8 +204,12 @@ func restore(data: Dictionary):
    apply(r.disposition(pairs[i][0]),SOCIAL,row[2])
  if r:
   r.anya_prev_pos = r.actors[1].position
- game.medkits = data.get("medkits",2)
+ game.medkits = clampi(int(data.get("medkits",2)),0,game.MEDKIT_MAX)
  game.vitality.restore(data.get("vitality",{}))
+ if game.get("supplies"):
+  game.supplies.restore(data.get("supplies",{}))
+ if game.get("doors"):
+  game.doors.restore(data.get("doors",{}))
  for i in game.props.size():
   var p = game.props[i]
   p.transform = data.props[i][0]
@@ -222,6 +235,5 @@ func restore(data: Dictionary):
    b.next = row[4]
    b.offset = row[5]
   drill.result.text = ""
-  if drill.bots.is_empty() and drill.shots>0:
-   drill.display_result()
+  drill.result_timer = 0.0
  note("Restored station")

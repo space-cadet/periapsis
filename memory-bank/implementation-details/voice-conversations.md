@@ -40,3 +40,45 @@ Deepak confirmed the Mac conversation worked. Automated checks exercised synthet
 Keep authored interactions available offline. Compare optional cloud text generation, a Mac-hosted model on the local network and a quantized model on the Nord 4. OpenRouter and OpenAI are selectable. Keep credentials out of the APK. Disclose remote text processing before enabling it. Keep raw audio transient by default and allow clearing retained character memories.
 
 Measure recognition errors, end-of-turn to first audible reply, frame pacing, memory, heat and battery with the scene running. Test network loss and permission denial. Consider a shared package for Hanyu-Xue, Super Chat and Periapsis after a second consumer works. Mandarin-speaking station residents remain an optional later experiment.
+
+## Character voices and reactions — Gemini handoff, 29 December 2026
+
+**Deepak chose original Pip A after comparing it with A+C.** Keep A's light voice and subtle electronic treatment. Leave automatic chirps out of dialogue. The original take has an opening chirp, so [Pip A speech only](../../art/voices/Pip-A-speech.wav) removes the first 8,500 samples (including the opening pause) without resynthesizing the speech. [Original A](../../art/voices/auditions/A.wav) remains the listening reference. The standalone robot reactions are separate experiments. Deepak has not selected them for gameplay.
+
+### Audition record
+
+All five takes use “Ah! There you are! I've been looking for you. Um… could you come and look at this?” The [audition scripts and WAVs](../../art/voices/auditions/) preserve the exact recipes. The two numbers in the blend are percentages of Kokoro voice arrays. Pitch is the sample stepping factor and also changes duration.
+
+| Take | Blend | Pitch / speed | Modulation depth / frequency | Direction |
+|---|---|---|---|---|
+| A | af_sky 75 + am_puck 25 | 1.17 / 0.96 | 0.12 / 83 Hz | Bright, curious, selected |
+| B | bm_george 58 + bm_fable 42 | 1.13 / 0.94 | 0.09 / 64 Hz | Gentle British |
+| C | am_puck 77 + af_bella 23 | 1.26 / 0.91 | 0.38 / 99 Hz | Strong robot effects and chirps |
+| D | af_heart 65 + af_nicole 35 | 1.035 / 0.95 | 0.06 / 54 Hz | Soft and affectionate |
+| Pip-AC | A blend | 1.17 / 0.96 | 0.38 / 99 Hz | C effects and chirps, passed over |
+
+The Mac setup uses `tools/setup-voices.sh`. To reproduce the experiments, copy the two scripts into a scratch directory and run them from the repository root with `Builds/voices/env/bin/python`. They write beside themselves. Local original outputs, comparison reels and the two old ZIPs remain in ignored `Builds/Pip-auditions/`. The ZIPs contain the rejected hybrid. Use the individual files under `art/voices/` for development.
+
+### Pip dialogue (T25k)
+
+Start in `tools/voice_worker.py` and `game/station_audio.gd`. Add a stable Pip A preset to the picker in `game/api_settings.gd`. Use it for Pip on fresh supported installs, preserve explicit user settings in `user://station-voices.cfg` and keep Anya independent. The current Mac defaults are George and Heart. Keep the system voice fallback available.
+
+Use English US and mix the two voice arrays before synthesis. Follow `audition.py` for 24 kHz mono processing, including the short delays, soft saturation and peak limit. Its three sentence speed multipliers are 1.035, 1 and 0.97, with pitch multipliers 1.025, 1 and 0.99. These are performance choices for this line. Start with the base values for arbitrary text. Skip the chirp generator. Compare the reference line and a new reply, check interruption and stale replies (T25d), then verify settings across restart and unavailable model fallback (T25c/T25j).
+
+### Reactions (T25l)
+
+The [nine standalone cues](../../art/voices/reactions/) are 16-bit mono WAVs. Each actor has separate `-hit`, `-float` and `-fall` files. Player and Anya use 48 kHz, Pip uses 24 kHz. Sound generated the human effects as dry nonverbal performances. The first takes supplied impact grunts. Separate takes supplied floating breaths. Landing grunts were slowed to 0.83 speed. The male player casting is provisional and Anya's voice match is unverified. Pip's three electronic reactions were synthesized in `hybrid.py`. The edited reels and hybrid were auditioned. Gameplay mixing remains untested.
+
+For the first pass try human cues on damage, release into free flight and hard landing. Trigger once per event, use impact speed relative to the floor for landing intensity, suppress repeated hits within a short interval and avoid chatter on ordinary steps. Keep dialogue intelligible. Coordinate resident positioning with T25h. Check mute, pause, respawn, gravity changes and repeated damage. Preview Pip's cues separately before enabling them. Later experiments could vary breathing with exertion, motor load with gravity and vocal delivery with stress.
+
+The Android build stages `game/audio`. Copy only chosen gameplay sounds into that tree and verify the exported package. Keep the audition material outside the game.
+
+### Offline Android synthesis (T25m, alongside T25b and T25i)
+
+The Mac Python worker already uses ONNX Runtime. The Android Java bridge in `native/StationVoice.java` handles recognition. Speech output currently uses system TTS. `build-android.sh` adds Java bytecode to a template APK, with Gradle disabled and ARM64 enabled in the export preset. A native speech library also needs its ARM64 shared libraries, dependencies, pronunciation data and model files packaged or installed separately.
+
+1. Revisit T25a's Hanyu-Xue implementation and the [sherpa-onnx Android Kokoro examples](https://k2-fsa.github.io/sherpa/onnx/tts/apk.html). Try an isolated offline utterance before changing the export workflow. Check compatibility of the model, English phonemes, tokenizer and preblended voice table against A. A matching speaker name alone cannot establish a voice match.
+2. If custom blends are impractical there, evaluate [ONNX Runtime Java](https://onnxruntime.ai/docs/get-started/with-java.html) with equivalent English text processing. Run synthesis off the game thread, reuse a session, return PCM with a request ID and discard stale audio. Keep system speech during initialization or failure.
+3. The local quantized model is about 88 MiB and all 54 voices about 27 MiB. Each uncompressed voice array is 522,240 bytes. The earlier 99–123 MB incremental estimate assumes trimmed voices and 10–30 MB for libraries. Measure the actual package, offline cold and warm start, time to first audible sample, peak memory, frame pacing, heat and battery on the Nord 4. No Android neural benchmark or integration was performed.
+
+**Signed off by Astra 6.3 — 29 December 2026.** Scope covers voice auditions, reaction assets, source inspection and integration planning. Gemini owns the next implementation pass at Deepak's request.
