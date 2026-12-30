@@ -373,6 +373,35 @@ def override_material_solid(obj, rgba, metal=0.04, rough=0.68, clear_normal=Fals
         bsdf.inputs["Roughness"].default_value = rough
 
 
+def decimate_skinned_mesh(obj, ratio: float, outward_offset: float = 0.0):
+    """Collapse clothing geometry with optional outward offset while preserving vertex groups, UVs, and ARMATURE."""
+    if obj is None or obj.type != "MESH":
+        return
+    bpy.ops.object.select_all(action="DESELECT")
+    obj.select_set(True)
+    bpy.context.view_layer.objects.active = obj
+    if obj.data.shape_keys is not None:
+        obj.shape_key_clear()
+    arm_idx = next((i for i, m in enumerate(obj.modifiers) if m.type == "ARMATURE"), -1)
+    if outward_offset > 0.0:
+        disp = obj.modifiers.new("ClothOffset", "DISPLACE")
+        disp.strength = outward_offset
+        disp.mid_level = 0.0
+        if arm_idx >= 0:
+            while list(obj.modifiers).index(disp) > arm_idx:
+                bpy.ops.object.modifier_move_up(modifier=disp.name)
+        bpy.ops.object.modifier_apply(modifier=disp.name)
+        arm_idx = next((i for i, m in enumerate(obj.modifiers) if m.type == "ARMATURE"), -1)
+    dec = obj.modifiers.new("DecimateOpt", "DECIMATE")
+    dec.decimate_type = "COLLAPSE"
+    dec.ratio = ratio
+    dec.use_collapse_triangulate = False
+    if arm_idx >= 0:
+        while list(obj.modifiers).index(dec) > arm_idx:
+            bpy.ops.object.modifier_move_up(modifier=dec.name)
+    bpy.ops.object.modifier_apply(modifier=dec.name)
+
+
 def main():
     clear_scene()
     ensure_mpfb()
@@ -415,7 +444,6 @@ def main():
         ("low-poly/low-poly.mhclo", "eyes", "Eyes"),
         ("eyebrow002/eyebrow002.mhclo", "eyebrows", "Eyebrows"),
         ("eyelashes01/eyelashes01.mhclo", "eyelashes", "Eyelashes"),
-        ("teeth_base/teeth_base.mhclo", "teeth", "Teeth"),
         ("ponytail01/ponytail01.mhclo", "hair", "Hair"),
         ("toigo_female_suit/toigo_female_suit.mhclo", "clothes", "Clothes"),
         ("kwnet_at_optical_glasses/kwnet_at_optical_glasses.mhclo", "clothes", "Clothes"),
@@ -433,13 +461,23 @@ def main():
             elif atype == "Shoes":
                 shoes_obj = obj
 
-    # Match Asterion field-biologist palette on real CC0 weight-painted garments
-    override_material_solid(hair_obj, (0.045, 0.032, 0.030, 1.0), metal=0.05, rough=0.52)
+    # Match Asterion field-biologist palette on real CC0 weight-painted garments (clear unused normal maps too)
+    override_material_solid(hair_obj, (0.045, 0.032, 0.030, 1.0), metal=0.05, rough=0.52, clear_normal=True)
     override_material_solid(suit_obj, (0.83, 0.81, 0.74, 1.0), metal=0.03, rough=0.58, clear_normal=True)
-    override_material_solid(shoes_obj, (0.04, 0.048, 0.06, 1.0), metal=0.22, rough=0.48)
+    override_material_solid(shoes_obj, (0.04, 0.048, 0.06, 1.0), metal=0.22, rough=0.48, clear_normal=True)
+
+    # Clothing-only decimation with slight outward offset so decimated suit/shoes never clip basemesh.
+    # Leave basemesh (and its MASK modifiers), eyes, brows, lashes, hair, and glasses 100% undecimated.
+    decimate_skinned_mesh(suit_obj, 0.42, outward_offset=0.0035)
+    decimate_skinned_mesh(shoes_obj, 0.60, outward_offset=0.002)
+
+    # Purge orphaned images disconnected by override_material_solid before packing/scaling
+    for img in list(bpy.data.images):
+        if img.users == 0:
+            bpy.data.images.remove(img)
 
     # Optimize textures before export to keep Android GLB lean
-    img_stats = blender_audit.ensure_blender_image_scale(max_size=512, jpeg_quality=82, use_jpeg_for_opaque=True)
+    img_stats = blender_audit.ensure_blender_image_scale(max_size=512, jpeg_quality=80, use_jpeg_for_opaque=True)
     print(f"[MPFB_ANYA] Optimized {len(img_stats)} images to <=512px")
 
     idle_a = build_idle(rig)

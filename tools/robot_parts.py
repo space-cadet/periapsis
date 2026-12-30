@@ -49,37 +49,45 @@ def oval(p,c,r,mat,n=16):
         return V(c)+V((r[0]*cos(a)*cos(b),r[1]*sin(a)*cos(b),r[2]*sin(b)))
     grid(p,mat,n,n//2,point)
 
-def rod(p,a,b,r,mat,end=None,n=10,flat=1):
+def rod(p,a,b,r,mat,end=None,n=10,flat=1,simple=False):
     a,b = V(a),V(b)
     axis = (b-a).normalized()
     x = V((1,0,0)) if abs(axis.x)<.95 else V((0,1,0))
     y = axis.cross(x).normalized()
     x = y.cross(axis)
     end = r if end is None else end
-    # Rounded rim, with caps sharing the same axis.
-    rings = [(0,0),(0,.86),(.065,1),(.935,1),(1,.86),(1,0)]
+    if simple:
+        rings = [(0,0),(0,1),(1,1),(1,0)]
+    else:
+        # Rounded rim, with caps sharing the same axis.
+        rings = [(0,0),(0,.86),(.065,1),(.935,1),(1,.86),(1,0)]
+    n_seg = len(rings) - 1
     def point(u,v):
-        t,k = rings[round(v*5)]
+        t,k = rings[round(v*n_seg)]
         return a.lerp(b,t)+(flat*x*cos(2*pi*u)+y*sin(2*pi*u))*k*(r+(end-r)*t)
-    grid(p,mat,n,5,point)
+    grid(p,mat,n,n_seg,point)
 
-def bearing(p,c,s,r):
+def bearing(p,c,s,r,simple=False):
     c = V(c)
     d = V((s*r,0,0))
+    if simple:
+        for lo,hi,scale,mat in [(-.69,.64,1,'Graphite'),(.62,.90,.68,'Bronze')]:
+            rod(p,c+d*lo,c+d*hi,r*scale,mat,n=10,simple=True)
+        return
     for lo,hi,scale,mat in [(-.69,.64,1,'Graphite'),(.62,.81,.88,'Titanium'),
                              (.8,.87,.63,'Bronze'),(.86,.94,.5,'Titanium'),
                              (.93,.98,.19,'Graphite')]:
         rod(p,c+d*lo,c+d*hi,r*scale,mat,n=12 if scale>.3 else 6)
 
-def shell(p,c,r,lo,hi):
+def shell(p,c,r,lo,hi,nu=16,nv=12,lip=.92):
     # Two ceramic half shells with a fine dorsal seam and rolled edges.
     for s in (-1,1):
         def point(u,v):
             a = .014+1.92*(u if s==1 else 1-u)
             b = lo+(hi-lo)*v
-            k = .92 if u in (0,1) or v in (0,1) else 1
+            k = lip if u in (0,1) or v in (0,1) else 1
             return V(c)+V((s*r[0]*sin(a)*cos(b),r[1]*sin(b),r[2]*cos(a)*cos(b)))*k
-        grid(p,'Porcelain',16,12,point,False)
+        grid(p,'Porcelain',nu,nv,point,False)
 
 
 def finish(asset):

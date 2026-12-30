@@ -2,6 +2,25 @@
 
 # Edit History
 
+- **2026-12-30 16:27:43 GMT+5:30** (afternoon) [T19e]: Ship Asterion 0.8.8-10 (versionCode 39): add 9-stage on-device graphics benchmark + Perf HUD (perf_bench.gd, tools/run_android_bench.sh), decimate skitter.glb (26,464 -> 10,824 tris, 446.6 -> 215.7 KB, 32 meshes intact, dorsal gaps fixed), decimate mpfb_anya.glb clothing-only (67,254 -> 42,601 tris, 3,821.1 -> 2,375.9 KB, 53 bones, 4 looping clips), swap Anya onto humanoid_body.gd (LOOP_LINEAR + rest-relative gaze), pass 20/20 headless tests + Visual QA, and A/B benchmark on Nord 4 (hold jumped 30.0 -> 45.2 fps; discovered 1,119-1,138 DC / 1.64M tris CPU bottleneck in hold vs 2ms GPU 99th percentile).
+  - Created: `game/perf_bench.gd`
+  - Created: `game/tests/perf_bench_test.gd`
+  - Created: `tools/run_android_bench.sh`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `game/humanoid_body.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `build-android.sh`
+  - Modified: `game/tests/anya_body_test.gd`
+  - Modified: `game/tests/humanoid_body_test.gd`
+  - Modified: `game/tests/neighborhood_gravity_test.gd`
+  - Modified: `tools/robot_parts.py`
+  - Modified: `tools/skitter.py`
+  - Modified: `tools/mpfb_anya.py`
+  - Modified: `art/skitter/skitter.glb`
+  - Modified: `art/mpfb_anya/mpfb_anya.glb`
+  - Modified: `art/mpfb_anya/audit.json`
 - **2026-12-30 11:19:44 GMT+5:30** (morning) [T22f]: Ship Asterion 0.8.8-9 (versionCode 38): unified Settings UI with Graphics presets (MSAA/render scale/shadows), 3 Flight HUD views + Chase camera + Approach Auto-Dock, Bay 01 hangar_collar.glb + 42m asymmetric funnel, Phase B hero orbital GLBs (glTF baseColorFactor Factor=1.0 fix + decal-free 1K hull trim), 2K planet maps (Rodrigues clouds, Antarctica night mask, dynamic textureSize moon bump), 14/14 headless tests green, Nord 4 smoke launch (668 ms, PID 30321).
   - Modified: `game/api_settings.gd`
   - Modified: `game/atrium.gd`

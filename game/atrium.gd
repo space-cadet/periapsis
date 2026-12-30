@@ -331,6 +331,9 @@ var graphics_prefs := {
  "render_scale": 0.90,
  "shadows": "orbital",
 }
+var perf_hud_enabled := false
+var perf_bench = null
+var last_bench_summary := ""
 
 func _infer_graphics_preset(gfx: Dictionary) -> String:
  var msaa := int(gfx.get("msaa", 1))
@@ -349,6 +352,7 @@ func load_display_prefs():
  var prefs := ConfigFile.new()
  if prefs.load(_display_prefs_path()) == OK:
   map_enabled = bool(prefs.get_value("hud", "map", true))
+  perf_hud_enabled = bool(prefs.get_value("hud", "perf_hud", false))
   graphics_prefs["msaa"] = clampi(int(prefs.get_value("graphics", "msaa", 1)), 0, 2)
   graphics_prefs["render_scale"] = clampf(float(prefs.get_value("graphics", "render_scale", 0.90)), 0.75, 1.0)
   var sh: String = str(prefs.get_value("graphics", "shadows", "orbital"))
@@ -360,6 +364,7 @@ func load_display_prefs():
 func save_display_prefs() -> bool:
  var cfg := ConfigFile.new()
  cfg.set_value("hud", "map", map_enabled)
+ cfg.set_value("hud", "perf_hud", perf_hud_enabled)
  for k in graphics_prefs:
   cfg.set_value("graphics", String(k), graphics_prefs[k])
  return cfg.save(_display_prefs_path()) == OK
@@ -405,6 +410,28 @@ func apply_graphics_settings() -> void:
   plaza_sun.directional_shadow_max_distance = 75.0 if sh == "orbital" else 55.0
  if in_shuttle_dock() and shuttle_dock.has_method("apply_graphics_settings"):
   shuttle_dock.apply_graphics_settings(graphics_prefs)
+
+func toggle_perf_hud() -> void:
+ perf_hud_enabled = not perf_hud_enabled
+ if perf_bench != null:
+  perf_bench.set_hud_visible(perf_hud_enabled)
+ save_display_prefs()
+
+func run_graphics_benchmark(fast_mode := false) -> bool:
+ if perf_bench == null:
+  return false
+ return perf_bench.start(fast_mode)
+
+func _check_startup_benchmark() -> void:
+ for _i in 15:
+  await get_tree().process_frame
+ var uargs := OS.get_cmdline_user_args()
+ var flag_path := "user://run-bench.flag"
+ var has_flag := FileAccess.file_exists(flag_path)
+ if has_flag:
+  DirAccess.remove_absolute(ProjectSettings.globalize_path(flag_path))
+ if "--bench" in uargs or has_flag:
+  run_graphics_benchmark("--bench-fast" in uargs)
 
 func _on_shuttle_settings_requested(force_state: int) -> void:
  if not is_instance_valid(terminal):
@@ -460,6 +487,13 @@ func _ready():
  move_child(soundscape,0)
  add_child(terminal)
  move_child(terminal,0)
+ perf_bench = preload("res://perf_bench.gd").new()
+ perf_bench.name = "PerfBench"
+ perf_bench.game = self
+ perf_bench.set_hud_visible(perf_hud_enabled)
+ add_child(perf_bench)
+ move_child(perf_bench,0)
+ call_deferred("_check_startup_benchmark")
  if not test_mode and not OS.get_cmdline_args().has("--script") and not restarting:
   terminal.startup = true
   terminal.open("Start")

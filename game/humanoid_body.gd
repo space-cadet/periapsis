@@ -48,6 +48,10 @@ func _ready():
 	var anims := model.find_children("*", "AnimationPlayer", true, false)
 	if anims.size() > 0:
 		anim_player = anims[0]
+		for clip in anim_player.get_animation_list():
+			var anim := anim_player.get_animation(clip)
+			if anim != null:
+				anim.loop_mode = Animation.LOOP_LINEAR
 		_play_clip("Idle")
 
 func has_clip(clip_name: String) -> bool:
@@ -88,10 +92,10 @@ func _apply_gaze_overlay(aim_yaw: float, aim_pitch: float):
 		return
 	if neck_bone >= 0:
 		var q_neck := Quaternion.from_euler(Vector3(aim_pitch * 0.35, aim_yaw * 0.35, 0.0))
-		rig.set_bone_pose_rotation(neck_bone, rig.get_bone_pose_rotation(neck_bone) * q_neck)
+		rig.set_bone_pose_rotation(neck_bone, rig.get_bone_rest(neck_bone).basis.get_rotation_quaternion() * q_neck)
 	if head_bone >= 0:
 		var q_head := Quaternion.from_euler(Vector3(aim_pitch * 0.65, aim_yaw * 0.65, 0.0))
-		rig.set_bone_pose_rotation(head_bone, rig.get_bone_pose_rotation(head_bone) * q_head)
+		rig.set_bone_pose_rotation(head_bone, rig.get_bone_rest(head_bone).basis.get_rotation_quaternion() * q_head)
 
 func animate(
 	dt: float,

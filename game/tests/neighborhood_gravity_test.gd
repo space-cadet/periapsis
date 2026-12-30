@@ -127,7 +127,7 @@ func run():
  await start_at(lab.DOCK*Vector3(-5,0,2.5),PI)
  await ticks(20)
  check(not r.pip_body.airborne and r.phys[0].mode==0,"Pip grounded on Earth")
- check(r.anya_body.shoulders.size()==2 and r.phys[1].mode==0,"Articulated Anya grounded on Earth")
+ check(r.anya_body.rig != null and r.anya_body.rig.get_bone_count()==53 and r.phys[1].mode==0,"Articulated Anya grounded on Earth")
 
  # Skitter approach distance on Earth vs Moon (Zero G floats naturally via ResidentPhysics)
  var d_earth := 0.0

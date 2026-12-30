@@ -120,7 +120,7 @@ func disposition(actor_node: Node3D):
 
 var skitter_body := preload("res://skitter_body.gd").new()
 var pip_body := preload("res://pip_body.gd").new()
-var anya_body := preload("res://anya_body.gd").new()
+var anya_body := preload("res://humanoid_body.gd").new()
 var phys: Array = []
 var anya_speed := 0.0
 var anya_prev_pos := Vector3.ZERO

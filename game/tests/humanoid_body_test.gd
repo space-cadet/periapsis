@@ -33,6 +33,8 @@ func run():
 	print("CLIPS: ", clips)
 	check(body.has_clip("Idle"), "Idle clip present")
 	check(body.has_clip("Walk") or body.has_clip("Wave"), "Motion clip present (Walk or Wave)")
+	for clip in clips:
+		check(body.anim_player.get_animation(clip).loop_mode == Animation.LOOP_LINEAR, "Clip loops linearly: " + clip)
 
 	# Prop socket attachment
 	var prop := MeshInstance3D.new()
@@ -40,10 +42,14 @@ func run():
 	var socket: BoneAttachment3D = body.attach_prop("hand_l", prop)
 	check(socket != null and prop.get_parent() == socket, "BoneAttachment3D prop socket attached to hand_l")
 
-	# Grounded Walk + Gaze
-	body.animate(0.05, 1.4, false, false, Vector3(0.8, 1.6, -2.0), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
+	# Grounded Walk + Gaze (verify non-accumulating over 60 frames)
+	for _i in 60:
+		body.animate(1.0 / 60.0, 1.4, false, false, Vector3(0.8, 1.6, -2.0), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
 	check(absf(body.position.y) < 0.001, "Grounded keeps root at deck y=0")
 	check(absf(body.last_aim_yaw) > 0.05, "Gaze overlay tracks focus_local yaw")
+	var q_rest: Quaternion = body.rig.get_bone_rest(body.head_bone).basis.get_rotation_quaternion()
+	var head_delta: float = q_rest.angle_to(body.rig.get_bone_pose_rotation(body.head_bone))
+	check(head_delta < 1.2, "Gaze does not accumulate past 1.2 rad (got %.3f)" % head_delta)
 	if body.has_clip("Walk"):
 		check(body.active_clip == "Walk", "Grounded speed switches to Walk clip")
 

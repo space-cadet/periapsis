@@ -2,29 +2,29 @@
 
 # Session Cache
 
-- **Events Applied**: 1001
+- **Events Applied**: 1004
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 250
+- **Edits Recorded**: 251
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-30-night.md](sessions/2026-12-30-night.md)
-- **Current Focus Task**: T22f
-- **Latest Activity**: 2026-12-30 11:19:44 GMT+5:30 [T22f] — Ship Asterion 0.8.8-9 (versionCode 38): unified Settings UI with Graphics presets (MSAA/render scale/shadows), 3 Flight HUD views + Chase camera + Approach Auto-Dock, Bay 01 hangar_collar.glb + 42m asymmetric funnel, Phase B hero orbital GLBs (glTF baseColorFactor Factor=1.0 fix + decal-free 1K hull trim), 2K planet maps (Rodrigues clouds, Antarctica night mask, dynamic textureSize moon bump), 14/14 headless tests green, Nord 4 smoke launch (668 ms, PID 30321).
+- **Current Focus Task**: T19e
+- **Latest Activity**: 2026-12-30 16:27:43 GMT+5:30 [T19e] — Ship Asterion 0.8.8-10 (versionCode 39): add 9-stage on-device graphics benchmark + Perf HUD (perf_bench.gd, tools/run_android_bench.sh), decimate skitter.glb (26,464 -> 10,824 tris, 446.6 -> 215.7 KB, 32 meshes intact, dorsal gaps fixed), decimate mpfb_anya.glb clothing-only (67,254 -> 42,601 tris, 3,821.1 -> 2,375.9 KB, 53 bones, 4 looping clips), swap Anya onto humanoid_body.gd (LOOP_LINEAR + rest-relative gaze), pass 20/20 headless tests + Visual QA, and A/B benchmark on Nord 4 (hold jumped 30.0 -> 45.2 fps; discovered 1,119-1,138 DC / 1.64M tris CPU bottleneck in hold vs 2ms GPU 99th percentile).
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-30 11:19:44 GMT+5:30
-- **Summary**: Asterion 0.8.8-9 (versionCode 38, 42M) built, verified (14/14 headless suites, glTF baseColorFactor verified, Visual QA pass on all critical/high fixes), and cold-launched on OnePlus Nord 4 (668 ms, PID 30321, Vulkan 1.3.128 / Adreno 732, clean logcat).
+- **Recorded**: 2026-12-30 16:27:43 GMT+5:30
+- **Summary**: Asterion 0.8.8-10 (versionCode 39, 43M) installed and benchmarked on OnePlus Nord 4 (Adreno 732). Hold improved 30.0 -> 45.2 fps (+50%); atrium Balanced 527->520 DC / 796k->775k tris; mpfb_anya live with 53 bones and 4 looping clips; skitter reduced 59% tris with 32 meshes intact.
 
 ### Next
 
-- Playtest Asterion 0.8.8-9 on Nord 4: verify unified Settings & Graphics presets, 3 Flight HUD views (TACTICAL/CLASSIC/MINIMAL), Chase camera, Approach Auto-Dock, Bay 01 hangar_collar.glb roll cues (CYAN up / AMBER down / RED port / GREEN stbd), and v3 hull PBR contrast.
-- Optional non-blocking visual polish: enable smooth shading with edge-split on asterion_exterior hub cylinders, tune bevel/shoulder roughness for EEVEE stipple noise, and adjust earth_preview.png yaw to frame continental night lights.
-- Advance to 0.8.9-0 (Outside the shuttle: EVA & orbital motion), T21g Phase 2 stabilization slices (2A-2E), or T25k/T25l Pip voice & reaction WAV integration.
+- High-impact follow-up revealed by Nord 4 benchmark: optimize game/hold.glb (currently 1,119-1,138 DC and 1.30-1.64M tris/frame in Cargo Hold vs 2ms GPU 99th percentile — CPU/draw-call bound via unbatched meshes and shadow passes).
+- Optional visual polish: close skitter front/rear equatorial shell pole cutouts (inherited from HEAD lo=-1.49/hi=1.49), soften mpfb_anya cuff/collar outward offset and pre-existing iris/face/waist shading, and consider pip_v2 swap or decimation.
+- Playtest Asterion 0.8.8-10 on Nord 4, then advance to 0.8.9-0 (EVA & orbital motion), T21g Phase 2 slices, or T25k/T25l Pip voice integration.
 
 ### References
 
 - `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/shuttle-flight.md`
+- `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/implementation-details/mobile-controls.md`
 - `memory-bank/systemPatterns.md`
 - `memory-bank/techContext.md`

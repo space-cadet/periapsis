@@ -502,9 +502,14 @@ func settings():
    button("Shadows: "+sh_txt,326,340,348,cycle_shadows,false,50)
    button("Reset graphics",690,340,348,set_gfx_preset.bind("balanced"),false,50)
    label("2×/4× MSAA and Orbital 4-Split shadows sharpen external trusses, bays, and ships.",326,404,708,15,Color("96b8c4"))
-   card(304,460,756,156,"HUD & MINIMAP")
-   button("Hide map" if game.map_enabled else "Show map",326,506,240,toggle_map,false,52)
-   label("Map is "+("VISIBLE" if game.map_enabled else "HIDDEN")+"  ·  Open Settings via MORE / Tab / F2 / O",588,520,452,16,ICE if game.map_enabled else AMBER)
+   card(304,460,756,156,"HUD, MINIMAP & BENCHMARK")
+   button("Hide map" if game.map_enabled else "Show map",326,496,210,toggle_map,false,48)
+   var p_on: bool = bool(game.get("perf_hud_enabled"))
+   button("Perf HUD: ON" if p_on else "Perf HUD: OFF",552,496,224,toggle_perf_hud,p_on,48)
+   button("Run benchmark",792,496,246,start_benchmark,false,48)
+   var bench_txt: String = str(game.get("last_bench_summary")) if game.get("last_bench_summary") != null else ""
+   var status_txt := "Map: "+("VISIBLE" if game.map_enabled else "HIDDEN")+("  ·  "+bench_txt if bench_txt!="" else "  ·  Open Settings via MORE / Tab / F2 / O")
+   label(status_txt,326,562,712,15,ICE if game.map_enabled else AMBER)
   "Sound":
    card(304,172,756,444,"AUDIO MIXER")
    label("Tap a channel to mute or restore  ·  Drag bars to adjust",510,182,530,15,Color("96b8c4"))
@@ -846,6 +851,16 @@ func toggle_map():
   cfg.set_value("hud","map",game.map_enabled)
   cfg.save("user://station-display.cfg")
  open("Settings")
+
+func toggle_perf_hud():
+ if game.has_method("toggle_perf_hud"):
+  game.toggle_perf_hud()
+ open("Settings")
+
+func start_benchmark():
+ close()
+ if game.has_method("run_graphics_benchmark"):
+  game.run_graphics_benchmark(false)
 
 func controls():
  return_to = ""

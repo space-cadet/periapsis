@@ -8,64 +8,52 @@ func run():
 	var r = lab.residents
 	var body = r.anya_body
 	var bio: Node3D = r.actors[1]
-	check(body.pelvis != null and body.torso != null and body.neck != null and body.head != null, "Core torso/head joints loaded")
-	check(body.shoulders.size() == 2 and body.elbows.size() == 2 and body.hands.size() == 2, "Articulated arm joints loaded")
-	check(body.hips.size() == 2 and body.knees.size() == 2 and body.ankles.size() == 2, "Articulated leg joints loaded")
-	check(body.field_tablet != null and body.coat_back != null, "Field tablet and coat tail loaded")
-	var mesh_count: int = body.find_children("*", "MeshInstance3D", true, false).size()
-	check(mesh_count >= 15, "Detailed Anya mesh count (%d >= 15)" % mesh_count)
-	if failures:
+	check(body.model != null and body.model_id == "mpfb_anya", "Anya uses mpfb_anya model (%s)" % body.model_id)
+	check(body.rig != null and body.rig.get_bone_count() == 53, "53-bone game_engine Skeleton3D loaded")
+	if body.rig == null:
 		quit(1)
 		return
+	check(body.head_bone >= 0 and body.neck_bone >= 0, "neck_01 and head bones resolved")
+	check(body.hand_l_bone >= 0 and body.hand_r_bone >= 0, "hand_l and hand_r bones resolved")
+	var clips: PackedStringArray = body.available_clips()
+	for req in ["Idle", "Walk", "Talk", "Float"]:
+		check(body.has_clip(req), "Clip present: " + req)
+		if body.has_clip(req):
+			check(body.anim_player.get_animation(req).loop_mode == Animation.LOOP_LINEAR, "Clip loops cleanly: " + req)
 
-	# Verify grounded soles near y = 0 on Earth (at least planted foot near deck even mid-stride)
-	var sole_l: float = r.to_local(body.ankles[0].global_position).y - 0.11
-	var sole_r: float = r.to_local(body.ankles[1].global_position).y - 0.11
-	var sole_y: float = minf(sole_l, sole_r)
-	check(absf(sole_y) < 0.06, "Anya grounded sole height near deck (%.3f m)" % sole_y)
-	check(bio.to_local(body.head.global_position).y > 1.45, "Anya head height natural")
+	# Verify grounded feet and natural head height on Earth
+	var fl: int = body.rig.find_bone("foot_l")
+	var fr: int = body.rig.find_bone("foot_r")
+	var hb: int = body.head_bone
+	var foot_l_y: float = r.to_local(body.rig.global_transform * body.rig.get_bone_global_pose(fl).origin).y
+	var foot_r_y: float = r.to_local(body.rig.global_transform * body.rig.get_bone_global_pose(fr).origin).y
+	var low_foot_y: float = minf(foot_l_y, foot_r_y)
+	check(low_foot_y >= -0.05 and low_foot_y < 0.20, "Anya grounded foot height near deck (%.3f m)" % low_foot_y)
+	var head_y: float = bio.to_local(body.rig.global_transform * body.rig.get_bone_global_pose(hb).origin).y
+	check(head_y > 1.40, "Anya head height natural (%.3f m)" % head_y)
 
-	# Verify walking articulation moves hips, knees, and elbows
+	# Walk, Talk, Float clip switching and non-accumulating gaze overlay
 	r.set_physics_process(false)
-	var hip0: float = body.hips[0].rotation.x
-	var knee0: float = body.knees[0].rotation.x
-	var max_hip := 0.0
-	var max_knee := 0.0
-	var max_elbow := 0.0
 	for _i in 60:
-		body.animate(1.0 / 60.0, 1.4, false, false, Vector3(0, 1.5, -2.5), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
-		max_hip = maxf(max_hip, absf(body.hips[0].rotation.x - hip0))
-		max_knee = maxf(max_knee, absf(body.knees[0].rotation.x - knee0))
-		max_elbow = maxf(max_elbow, absf(body.elbows[0].rotation.x))
-	check(max_hip > 0.25 and max_knee > 0.25, "Walking bends hips and knees")
+		body.animate(1.0 / 60.0, 1.4, false, false, Vector3(0.8, 1.5, -2.5), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
+	check(body.active_clip == "Walk", "Walking switches to Walk clip")
+	var q_rest: Quaternion = body.rig.get_bone_rest(hb).basis.get_rotation_quaternion()
+	var q_pose: Quaternion = body.rig.get_bone_pose_rotation(hb)
+	var head_delta: float = q_rest.angle_to(q_pose)
+	check(head_delta < 1.2, "Gaze overlay does not accumulate over 60 frames (delta=%.3f rad)" % head_delta)
 
-	# Verify talking animates right arm gesture
-	for _i in 45:
-		body.animate(1.0 / 60.0, 0.0, true, false, Vector3(0, 1.6, -2.0), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
-	check(body.shoulders[1].rotation.x < -0.5 and body.elbows[1].rotation.x < -0.4, "Talking raises right gesture arm")
+	body.animate(0.05, 0.0, true, false, Vector3(0, 1.6, -2.0), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
+	check(body.active_clip == "Talk", "Talking switches to Talk clip")
 
-	# Verify studying lifts left tablet forearm
-	for _i in 45:
-		body.animate(1.0 / 60.0, 0.0, false, true, Vector3(-1.5, 0.35, -3.0), 0, 0, Quaternion.IDENTITY, 0.0, 0.0)
-	check(body.elbows[0].rotation.x < -0.9, "Studying lifts left FieldTablet forearm")
-
-	# Verify floating bends knees & abducts arms with CoM pivot
 	var tilt := Quaternion(Vector3(1, 0, 0.4).normalized(), 0.9)
-	for _i in 60:
-		body.animate(1.0 / 60.0, 0.0, false, false, Vector3.ZERO, 3, 1, tilt, 0.0, 0.0)
+	body.animate(0.05, 0.0, false, false, Vector3.ZERO, 3, 1, tilt, 0.0, 0.0)
 	check(absf(body.position.y - body.COM_Y) < 0.01, "Floating pivots around CoM")
-	check(absf(body.knees[0].rotation.x) > 0.3 and absf(body.shoulders[0].rotation.z) > 0.3, "Floating neutral body limb pose")
+	check(body.active_clip == "Float", "Floating switches to Float clip")
 
-	# Verify recovering transitions smoothly back toward upright
-	body.animate(0.1, 0.0, false, false, Vector3.ZERO, 0, 3, tilt, 0.1, 2.0)
-	var crouch_torso: float = body.torso.rotation.x
+	body.animate(0.05, 0.0, false, false, Vector3.ZERO, 0, 3, tilt, 0.1, 2.0)
 	var low_y: float = body.position.y
-	for i in 45:
-		var t := float(i + 1) / 45.0
-		var rt := tilt.slerp(Quaternion.IDENTITY, t).normalized()
-		body.animate(1.0 / 60.0, 0.0, false, false, Vector3.ZERO, 0, 3, rt, t, 2.0)
+	body.animate(0.05, 0.0, false, false, Vector3.ZERO, 0, 3, Quaternion.IDENTITY, 0.95, 2.0)
 	check(body.position.y >= low_y, "Recovering lifts torso up off deck")
-	check(absf(body.torso.rotation.x) < absf(crouch_torso) + 0.1 or absf(body.torso.rotation.x) < 0.12, "Recovering straightens torso")
 
-	print("ANYA_BODY failures ", failures, " meshes ", mesh_count)
+	print("ANYA_BODY failures ", failures, " bones ", body.rig.get_bone_count(), " clips ", clips.size())
 	quit(int(failures > 0))
