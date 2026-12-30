@@ -1,5 +1,6 @@
 #!/bin/bash
 # Keep the Godot editor cache, SDK settings and copied templates local to Builds.
+# Per-version build number resets to 0 on each version bump (e.g. 0.8.9-0); Android version/code stays monotonic.
 set -euo pipefail
 cd "$(dirname "$0")"
 base="$PWD/Builds/native"

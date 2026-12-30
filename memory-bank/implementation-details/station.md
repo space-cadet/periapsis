@@ -18,7 +18,7 @@ Asterion `0.8.3` adds finite-magazine replenishment via `med_bay`, `cargo_armory
 
 ## Station systems & Shuttle Dock link (0.8.6–0.8.8)
 
-Asterion `0.8.6` adds `game/station_systems.gd` with the East Wing `breaker_panel.glb` (toggles wing power and emergency door overrides) and `gravity_console.glb` (local East Wing gravity override), verified by `game/tests/station_systems_test.gd`. Asterion `0.8.7–0.8.8` adds `shuttle_dock_terminal` (`teleport_terminal.glb` at plaza `(-6.2, 0.0, 12.0)`, `Y` / touch prompt) connecting the Atrium to the embedded Shuttle Dock (`BAY 01`). See [shuttle-flight](shuttle-flight.md) for the hangar, 6-DOF flight, coupled propulsion modes, tutorial course, orbital landmarks, and docking recovery mechanics.
+Asterion `0.8.6` adds `game/station_systems.gd` with the East Wing `breaker_panel.glb` (toggles wing power and emergency door overrides) and `gravity_console.glb` (local East Wing gravity override), verified by `game/tests/station_systems_test.gd`. Asterion `0.8.7–0.8.8` adds `shuttle_dock_terminal` (`teleport_terminal.glb` at plaza `(-11.5, 0.0, 13.6)`, `Y` / touch prompt) connecting the Atrium to the embedded Shuttle Dock (`BAY 01`). See [shuttle-flight](shuttle-flight.md) for the hangar, 6-DOF flight, coupled propulsion modes, tutorial course, orbital landmarks, and docking recovery mechanics.
 
 ## Sound and session recording
 

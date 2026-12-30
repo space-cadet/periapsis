@@ -2,6 +2,22 @@
 
 # Edit History
 
+- **2026-12-30 10:19:24 GMT+5:30** (morning) [T22f]: Shipped Asterion 0.8.8-8 (Android versionCode 37): calibrated shuttle orientation sensitivity (0.20-1.50x), angular damping (0-100%, 50% default), touch deadzone/expo shaping, reorganized 3-tab 780x610 Shuttle Settings panel, reorganized card-based Main Control Panel with Settings -> Shuttle flight sync and Sound Mute all/Reset audio, relocated shuttle_dock_terminal to (-11.5, 0.0, 13.6) clearing med_bay (supplies_test fixed), and adopted per-version zero-reset build numbering. 20/20 headless suites passing; signed Asterion-0.8.8-8.apk deployed to Nord 4 (1200 ms cold launch, PID 8157).
+  - Modified: `build-android.sh`
+  - Modified: `game/api_settings.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `game/shuttle_flight.gd`
+  - Modified: `game/station_systems.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `game/touch.gd`
+  - Modified: `game/tests/shuttle_dock_integration_test.gd`
+  - Modified: `game/tests/shuttle_flight_test.gd`
+  - Modified: `game/tests/terminal_test.gd`
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+  - Modified: `memory-bank/implementation-details/shuttle-flight.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `memory-bank/techContext.md`
 - **2026-12-30 04:01:02 GMT+5:30** (night) [T22f]: Shipped Asterion 0.8.7-0.8.8 (builds 28-36): two-way Atrium <-> Shuttle Dock teleport with custom teleport_terminal GLBs at both ends, unified on-foot physics/controls, 5.8 m shadowed painted hangar deck, full 6-DOF flight with cockpit_interior + live MFDs + twin pulse cannons, drag/swap FlightLayoutEditor and CRUISE COUPLED/FULL COUPLED/NEWTONIAN propulsion modes, spaced orbital landmarks and textured Earth/Moon shaders, 6-gate tutorial course (limiter, steering arrow, chevrons, Pip voice/text coach) + 6-target range, cold-resume dock and full settings persistence, rounded zero-friction capsule hull + nose-in/nose-out docking + auto-unstick + RECOVER TO BAY 01. 7/7 headless suites green; signed 40M Asterion-0.8.8-36.apk installed on Nord 4.
   - Created: `game/shuttle_dock.gd`
   - Created: `game/shuttle_flight.gd`

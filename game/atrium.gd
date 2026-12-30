@@ -629,20 +629,100 @@ func restore_shuttle_save(data: Dictionary) -> bool:
  restoring_shuttle = false
  return true
 
+var _flight_prefs_cache := {}
+
+func _default_flight_prefs() -> Dictionary:
+ return {
+  "invert_forward": false,
+  "invert_strafe": false,
+  "invert_vertical": false,
+  "invert_pitch": false,
+  "invert_yaw": false,
+  "invert_roll": false,
+  "thrust_scale": 1.0,
+  "rotation_scale": 1.0,
+  "rotation_damping": 0.5,
+  "voice_tutorial": true,
+  "propulsion_mode": "cruise",
+  "flight_assist": false,
+ }
+
+func flight_settings_dict() -> Dictionary:
+ if in_shuttle_dock() and shuttle_dock.shuttle != null:
+  return shuttle_dock.shuttle.control_prefs.duplicate(true)
+ var prefs := _default_flight_prefs()
+ var cfg := ConfigFile.new()
+ if cfg.load(_flight_prefs_path()) == OK:
+  for key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll", "flight_assist"]:
+   prefs[key] = bool(cfg.get_value("flight", key, false))
+  prefs["thrust_scale"] = clampf(float(cfg.get_value("flight", "thrust_scale", 1.0)), 0.5, 1.5)
+  prefs["rotation_scale"] = clampf(float(cfg.get_value("flight", "rotation_scale", 1.0)), 0.20, 1.5)
+  prefs["rotation_damping"] = clampf(float(cfg.get_value("flight", "rotation_damping", 0.5)), 0.0, 1.0)
+  prefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
+  var pm: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
+  prefs["propulsion_mode"] = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
+ for key in _flight_prefs_cache:
+  prefs[key] = _flight_prefs_cache[key]
+ return prefs
+
+func set_flight_setting(key: String, value: Variant, persist := true) -> void:
+ if in_shuttle_dock() and shuttle_dock.shuttle != null:
+  shuttle_dock.shuttle.set_control_pref(key, value, persist)
+  return
+ var normalized: Variant = value
+ if key == "thrust_scale":
+  normalized = clampf(snappedf(float(value), 0.05), 0.50, 1.50)
+ elif key == "rotation_scale":
+  normalized = clampf(snappedf(float(value), 0.05), 0.20, 1.50)
+ elif key == "rotation_damping":
+  normalized = clampf(snappedf(float(value), 0.05), 0.00, 1.00)
+ elif key == "propulsion_mode":
+  var pm: String = str(value)
+  normalized = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
+ elif key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll", "voice_tutorial", "flight_assist"]:
+  normalized = bool(value)
+ else:
+  return
+ _flight_prefs_cache[key] = normalized
+ if not persist:
+  return
+ var cfg := ConfigFile.new()
+ var path := _flight_prefs_path()
+ cfg.load(path)
+ var prefs := flight_settings_dict()
+ for k in prefs:
+  cfg.set_value("flight", String(k), prefs[k])
+ cfg.save(path)
+ _flight_prefs_cache.clear()
+
+func reset_flight_settings() -> void:
+ if in_shuttle_dock() and shuttle_dock.shuttle != null:
+  shuttle_dock.shuttle.reset_control_prefs()
+  return
+ var cfg := ConfigFile.new()
+ var path := _flight_prefs_path()
+ cfg.load(path)
+ var prefs := _default_flight_prefs()
+ for k in prefs:
+  cfg.set_value("flight", String(k), prefs[k])
+ cfg.save(path)
+ _flight_prefs_cache.clear()
+
 func settings_snapshot() -> Dictionary:
  var snap := {"display": {"map_enabled": map_enabled}}
  if in_shuttle_dock() and shuttle_dock.shuttle != null:
   snap["flight"] = shuttle_dock.shuttle.snapshot_control_settings()
  else:
   var cfg := ConfigFile.new()
-  var fprefs := {}
+  var fprefs := _default_flight_prefs()
   var flayout := {}
   var fswap := false
   if cfg.load(_flight_prefs_path()) == OK:
    for key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll", "flight_assist"]:
     fprefs[key] = bool(cfg.get_value("flight", key, false))
    fprefs["thrust_scale"] = clampf(float(cfg.get_value("flight", "thrust_scale", 1.0)), 0.5, 1.5)
-   fprefs["rotation_scale"] = clampf(float(cfg.get_value("flight", "rotation_scale", 1.0)), 0.5, 1.5)
+   fprefs["rotation_scale"] = clampf(float(cfg.get_value("flight", "rotation_scale", 1.0)), 0.20, 1.5)
+   fprefs["rotation_damping"] = clampf(float(cfg.get_value("flight", "rotation_damping", 0.5)), 0.0, 1.0)
    fprefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
    var pm: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
    fprefs["propulsion_mode"] = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
@@ -652,6 +732,8 @@ func settings_snapshot() -> Dictionary:
      var val: Variant = cfg.get_value("layout", key)
      if val is Vector2 and is_finite(val.x) and is_finite(val.y):
       flayout[String(key)] = val
+  for key in _flight_prefs_cache:
+   fprefs[key] = _flight_prefs_cache[key]
   snap["flight"] = {"control_prefs": fprefs, "swap_pads": fswap, "control_layout": flayout}
  if touch_ui != null:
   snap["touch"] = {

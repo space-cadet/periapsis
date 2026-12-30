@@ -155,6 +155,8 @@ func _ready():
 func open():
  if visible:
   return
+ if get_parent() != null and get_parent().get("touch_ui") != null:
+  get_parent().touch_ui.release_all()
  load_keys()
  was_paused = get_tree().paused
  previous_mouse = Input.mouse_mode

@@ -21,7 +21,7 @@ func _ready():
  game = get_parent()
  _add_control("breaker_panel", "East Wing Breaker", Vector3(17.7, 0.0, 5.8), 0.0)
  _add_control("gravity_console", "Gravity Console", Vector3(12.5, 0.0, 11.0), PI * 0.5)
- _add_control("shuttle_dock_terminal", "Shuttle Dock", Vector3(-6.2, 0.0, 12.0), PI, "teleport_terminal")
+ _add_control("shuttle_dock_terminal", "Shuttle Dock", Vector3(-11.5, 0.0, 13.6), PI, "teleport_terminal")
  var sign := Label3D.new()
  sign.name = "ShuttleDockTerminalSign"
  sign.text = "SHUTTLE DOCK"

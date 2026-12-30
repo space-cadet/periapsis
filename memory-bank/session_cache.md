@@ -2,34 +2,30 @@
 
 # Session Cache
 
-- **Events Applied**: 996
+- **Events Applied**: 998
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 248
+- **Edits Recorded**: 249
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-30-night.md](sessions/2026-12-30-night.md)
 - **Current Focus Task**: T22f
-- **Latest Activity**: 2026-12-30 04:01:02 GMT+5:30 [T22f] — Shipped Asterion 0.8.7-0.8.8 (builds 28-36): two-way Atrium <-> Shuttle Dock teleport with custom teleport_terminal GLBs at both ends, unified on-foot physics/controls, 5.8 m shadowed painted hangar deck, full 6-DOF flight with cockpit_interior + live MFDs + twin pulse cannons, drag/swap FlightLayoutEditor and CRUISE COUPLED/FULL COUPLED/NEWTONIAN propulsion modes, spaced orbital landmarks and textured Earth/Moon shaders, 6-gate tutorial course (limiter, steering arrow, chevrons, Pip voice/text coach) + 6-target range, cold-resume dock and full settings persistence, rounded zero-friction capsule hull + nose-in/nose-out docking + auto-unstick + RECOVER TO BAY 01. 7/7 headless suites green; signed 40M Asterion-0.8.8-36.apk installed on Nord 4.
+- **Latest Activity**: 2026-12-30 10:19:24 GMT+5:30 [T22f] — Shipped Asterion 0.8.8-8 (Android versionCode 37): calibrated shuttle orientation sensitivity (0.20-1.50x), angular damping (0-100%, 50% default), touch deadzone/expo shaping, reorganized 3-tab 780x610 Shuttle Settings panel, reorganized card-based Main Control Panel with Settings -> Shuttle flight sync and Sound Mute all/Reset audio, relocated shuttle_dock_terminal to (-11.5, 0.0, 13.6) clearing med_bay (supplies_test fixed), and adopted per-version zero-reset build numbering. 20/20 headless suites passing; signed Asterion-0.8.8-8.apk deployed to Nord 4 (1200 ms cold launch, PID 8157).
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-30 04:01:02 GMT+5:30
-- **Summary**: Asterion 0.8.8 build 36 (40M, 34 total packaged GLBs + 5 planetary maps + 7 audio clips, 7/7 headless suites green) deployed to Nord 4 (192.168.0.6:46139); builds 27-35 preserved. Completed T21g Phase 1 (0.8.5 build 26), 0.8.6 Station Systems (build 27), and 0.8.7-0.8.8 Shuttle Dock/6-DOF flight/orbital assets/cold-resume/anti-wedge docking (builds 28-36). All changes remain uncommitted in the live worktree.
+- **Recorded**: 2026-12-30 10:19:24 GMT+5:30
+- **Summary**: Asterion 0.8.8-8 (versionCode 37) verified (20/20 headless suites passing) and deployed to OnePlus Nord 4 (PID 8157). Shuttle orientation sensitivity/damping, reorganized Shuttle Settings & Main Control panels, and med_bay/shuttle_dock_terminal clearance fix are ready for on-device playtest. Build numbering convention updated to reset per-version build suffixes to 0 on version bumps (next: 0.8.9-0).
 
 ### Next
 
-- Playtest Asterion 0.8.8 build 36 on Nord 4 (stuck-save rescue, nose-in Bay 01 docking, CRUISE COUPLED strafe/vertical feel, painted shadowed hangar floor, teleport terminals, cold Continue resume).
-- Run full headless regression suite and review/commit the live worktree (T21g Phase 1, 0.8.6 Station Systems, 0.8.7-0.8.8 Shuttle Dock & orbital assets).
-- Continue T21g Phase 2 stabilization, T25k/T25l Pip voice & reaction WAV integration, or optional mpfb_anya/pip_v2 swap.
+- Playtest Asterion 0.8.8-8 on Nord 4: verify shuttle Turn Sensitivity & Turn Damping feel, 3-tab Shuttle Settings panel, reorganized Main Control Panel (including Settings -> Shuttle flight), and relocated Shuttle Dock teleport terminal.
+- Advance to 0.8.9-0 (Outside the shuttle: EVA & orbital motion), T21g Phase 2 stabilization slices (2A-2E), or T25k/T25l Pip voice & reaction WAV integration.
 
 ### References
 
 - `memory-bank/implementation-details/shuttle-flight.md`
-- `memory-bank/techContext.md`
-- `memory-bank/systemPatterns.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/station.md`
 - `memory-bank/implementation-details/mobile-controls.md`
-- `memory-bank/implementation-details/refactor-plan-2026-12-29.md`
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/techContext.md`
 
 ## Active Tasks
 

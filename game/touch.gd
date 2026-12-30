@@ -199,6 +199,9 @@ func _process(_dt):
    send(KEY_SHIFT,false)
   queue_redraw()
 
+func _exit_tree():
+ release_all()
+
 func _notification(what):
  if what==NOTIFICATION_APPLICATION_FOCUS_OUT:
   slider_id = -1

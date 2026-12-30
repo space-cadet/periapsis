@@ -191,7 +191,85 @@ func run():
 
  check(ship.touch_root.get_node_or_null("FIRE") != null and ship.touch_root.get_node_or_null("CONTROLS") != null and ship.touch_root.get_node_or_null("COURSE") != null,"Touch HUD includes FIRE, CONTROLS, and COURSE buttons")
  check(ship.toggle_controls_panel(1) and ship.controls_panel.visible,"ControlsPanel opens")
+ # Verify reorganized 3-tab Shuttle Settings panel bounds & non-overlap across tabs.
+ await process_frame
+ for tid in ["handling", "axes", "hud"]:
+  ship.select_controls_tab(tid)
+  await process_frame
+  var seen_btns: Array[Rect2] = []
+  var panel_rect: Rect2 = ship.controls_panel.get_global_rect()
+  check(root.get_visible_rect().encloses(panel_rect), "ControlsPanel fits in viewport on tab " + tid)
+  for node in ship.controls_panel.find_children("*", "Button", true, false):
+   var btn := node as Button
+   if not btn or not btn.is_visible_in_tree():
+    continue
+   var br := btn.get_global_rect()
+   check(panel_rect.grow(1.0).encloses(br), "Button fits inside ControlsPanel: " + btn.text + " (" + tid + ")")
+   for prev in seen_btns:
+    check(not br.intersects(prev), "No overlapping button in ControlsPanel: " + btn.text + " (" + tid + ")")
+   seen_btns.append(br)
+ ship.select_controls_tab("handling")
+ check(ship.toggle_flight_assist() and ship.assist_panel_button.text.begins_with("ON"), "FlightAssistButton syncs when toggled")
+ ship.toggle_flight_assist()
+ check(not ship.assist_panel_button.text.begins_with("ON"), "FlightAssistButton syncs back to OFF")
  check(not ship.toggle_controls_panel(0) and not ship.controls_panel.visible,"ControlsPanel closes")
+
+ # Orientation sensitivity (0.20-1.50x), angular damping (0-100%), deadzone & expo curve.
+ ship.reset_control_prefs()
+ check(is_equal_approx(float(ship.control_prefs.rotation_damping), 0.5), "Default rotation_damping is 0.50")
+ check(is_equal_approx(ship.step_control_scale("rotation_scale", -0.75), 0.25), "rotation_scale steps below 0.50 down to 0.25")
+ check(is_equal_approx(ship.step_control_scale("rotation_scale", -0.50), 0.20), "rotation_scale clamps at 0.20")
+ check(is_equal_approx(ship.step_control_scale("rotation_damping", 0.30), 0.80), "rotation_damping steps cleanly")
+ check(is_equal_approx(ship.step_control_scale("rotation_damping", 0.50), 1.00), "rotation_damping clamps at 1.00")
+ check(is_equal_approx(ship.step_control_scale("rotation_damping", -2.00), 0.00), "rotation_damping clamps at 0.00")
+ ship.set_control_pref("rotation_scale", 0.35)
+ ship.set_control_pref("rotation_damping", 0.80)
+ check(ship.save_control_prefs(), "Orientation prefs save cleanly")
+ ship.control_prefs["rotation_scale"] = 1.0
+ ship.control_prefs["rotation_damping"] = 0.5
+ ship.load_control_prefs()
+ check(is_equal_approx(float(ship.control_prefs.rotation_scale), 0.35) and is_equal_approx(float(ship.control_prefs.rotation_damping), 0.80), "Orientation prefs reload accurately")
+
+ ship.reset_control_prefs()
+ ship.set_control_pref("rotation_damping", 0.0)
+ ship.set_control_pref("rotation_scale", 1.0)
+ ship.angular_velocity = Vector3.ZERO
+ ship.set_touch_control(Vector2.ZERO, 0.0, Vector2(0.05, 0.0), 0.0)
+ await ticks(25)
+ check(ship.angular_velocity.length() < 0.001, "Touch rotation inside deadzone produces zero spin")
+
+ ship.set_touch_control(Vector2.ZERO, 0.0, Vector2(0.4, 0.0), 0.0)
+ await ticks(30)
+ var partial_spin: float = ship.angular_velocity.length()
+ ship.angular_velocity = Vector3.ZERO
+ ship.set_touch_control(Vector2.ZERO, 0.0, Vector2(1.0, 0.0), 0.0)
+ await ticks(30)
+ var full_spin: float = ship.angular_velocity.length()
+ check(partial_spin > 0.0 and partial_spin < full_spin * 0.32, "Expo curve softens partial stick deflection")
+ ship.set_touch_control(Vector2.ZERO, 0.0, Vector2.ZERO, 0.0)
+
+ ship.set_control_pref("rotation_scale", 0.25)
+ ship.angular_velocity = Vector3.ZERO
+ ship.set_control(Vector3.ZERO, Vector3(0.0, 1.0, 0.0))
+ await ticks(35)
+ var slow_spin: float = ship.angular_velocity.length()
+ ship.set_control_pref("rotation_scale", 1.0)
+ ship.angular_velocity = Vector3.ZERO
+ await ticks(35)
+ var normal_spin: float = ship.angular_velocity.length()
+ check(slow_spin > 0.02 and slow_spin < normal_spin * 0.45, "0.25x Turn Sensitivity turns markedly slower than 1.00x")
+
+ ship.set_control_pref("rotation_damping", 0.0)
+ ship.angular_velocity = Vector3(0.0, 0.6, 0.0)
+ ship.set_control(Vector3.ZERO, Vector3.ZERO)
+ await ticks(45)
+ check(absf(ship.angular_velocity.y - 0.6) < 0.02, "0% damping preserves steady Newtonian spin after release")
+
+ ship.set_control_pref("rotation_damping", 1.0)
+ ship.angular_velocity = Vector3(0.0, 0.6, 0.0)
+ await ticks(45)
+ check(ship.angular_velocity.length() < 0.05, "100% damping arrests spin cleanly on release")
+ ship.reset_control_prefs()
 
  # Drag/rearrange/reassign flight layout editor & persistence.
  ship.reset_layout()

@@ -97,19 +97,49 @@ func label(text: String,x: int,y: int,w: int,px := 20,color := WHITE) -> Label:
  l.modulate = color
  return l
 
-func button(title: String,x: int,y: int,w: int,action: Callable,accent := false) -> Button:
+func card(x: int,y: int,w: int,h: int,title := "",border := Color("244c5c")):
+ var box := Panel.new()
+ box.position = Vector2(x,y)
+ box.size = Vector2(w,h)
+ box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var style := StyleBoxFlat.new()
+ style.bg_color = Color("0c2330")
+ style.border_color = border
+ style.set_border_width_all(1)
+ style.set_corner_radius_all(10)
+ box.add_theme_stylebox_override("panel",style)
+ panel.add_child(box)
+ if title!="":
+  label(title,x+16,y+10,w-32,14,ICE)
+
+func button(title: String,x: int,y: int,w: int,action: Callable,accent := false,h := 57) -> Button:
  var b := Button.new()
  panel.add_child(b)
  b.text = title
  b.position = Vector2(x,y)
- b.size = Vector2(w,57)
+ b.size = Vector2(w,h)
  b.focus_mode = Control.FOCUS_NONE
- b.add_theme_font_size_override("font_size",19)
+ b.add_theme_font_size_override("font_size",18 if h<56 else 19)
  var style := StyleBoxFlat.new()
  style.bg_color = AMBER if accent else Color("214452")
+ style.border_color = Color("ffd59e") if accent else Color("3b6f80")
+ style.set_border_width_all(1)
  style.set_corner_radius_all(9)
  b.add_theme_stylebox_override("normal",style)
+ var hover := style.duplicate() as StyleBoxFlat
+ hover.bg_color = Color("ffc98d") if accent else Color("2b5668")
+ b.add_theme_stylebox_override("hover",hover)
+ var pressed := style.duplicate() as StyleBoxFlat
+ pressed.bg_color = Color("e09e54") if accent else Color("336b7f")
+ b.add_theme_stylebox_override("pressed",pressed)
+ var disabled := style.duplicate() as StyleBoxFlat
+ disabled.bg_color = Color("132630")
+ disabled.border_color = Color("243b45")
+ b.add_theme_stylebox_override("disabled",disabled)
  b.add_theme_color_override("font_color",Color("0a202b") if accent else WHITE)
+ b.add_theme_color_override("font_hover_color",Color("0a202b") if accent else WHITE)
+ b.add_theme_color_override("font_pressed_color",Color("0a202b") if accent else WHITE)
+ b.add_theme_color_override("font_disabled_color",Color("65808b"))
  b.pressed.connect(action)
  buttons.append(b)
  return b
@@ -134,29 +164,52 @@ func open(tab := "Profile"):
  for node in panel.get_children():
   panel.remove_child(node)
   node.queue_free()
- var bg := ColorRect.new()
+ var bg := Panel.new()
  panel.add_child(bg)
- bg.color = Color("081b26fb")
  bg.size = Vector2(1096,646)
- label("ASTERION    /    "+("STATION ACCESS" if startup else tab.to_upper()),32,20,700,26,ICE)
- label(state.time_text(),742,24,150,21,WHITE)
+ bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var bg_style := StyleBoxFlat.new()
+ bg_style.bg_color = Color("081b26fc")
+ bg_style.border_color = Color("3c7385")
+ bg_style.set_border_width_all(2)
+ bg_style.set_corner_radius_all(14)
+ bg.add_theme_stylebox_override("panel",bg_style)
+ var hdr_tint := Panel.new()
+ panel.add_child(hdr_tint)
+ hdr_tint.size = Vector2(1096,78)
+ hdr_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ var hdr_style := StyleBoxFlat.new()
+ hdr_style.bg_color = Color("0c2432")
+ hdr_style.corner_radius_top_left = 14
+ hdr_style.corner_radius_top_right = 14
+ hdr_tint.add_theme_stylebox_override("panel",hdr_style)
+ var hdr_line := ColorRect.new()
+ panel.add_child(hdr_line)
+ hdr_line.position = Vector2(2,78)
+ hdr_line.size = Vector2(1092,1)
+ hdr_line.color = Color("295363")
+ hdr_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ label("ASTERION    /    "+("STATION ACCESS" if startup else tab.to_upper()),32,22,700,26,ICE)
+ label(state.time_text(),742,26,150,20,WHITE)
  if tab=="Recovery":
-  label("Pilot incapacitated",60,168,940,36)
-  label("Return to the dock with full health. Station events and injuries persist.",60,243,980)
-  button("Recover at dock",60,364,340,respawn,true)
+  card(32,126,1032,330,"STATUS",Color("b9772c"))
+  label("Pilot incapacitated",60,178,940,36)
+  label("Return to the dock with full health. Station events and injuries persist.",60,248,980)
+  button("Recover at dock",60,350,340,respawn,true)
   return
  if tab=="Start":
   home()
   return
  if tab=="Confirm":
-  label("Start a new game?",60,168,940,36)
-  label("This replaces Continue. Your manual save will still be available.",60,243,980)
-  button("Keep current game",60,364,330,open.bind("Start"))
-  button("Start new game",414,364,330,start_new,true)
+  card(32,126,1032,330,"CONFIRMATION",Color("b9772c"))
+  label("Start a new game?",60,178,940,36)
+  label("This replaces Continue. Your manual save will still be available.",60,248,980)
+  button("Keep current game",60,350,330,open.bind("Start"))
+  button("Start new game",414,350,330,start_new,true)
   return
- button("Back" if startup else "Resume",906,15,158,back)
+ button("Back" if startup else "Resume",906,15,158,back,false,52)
  if startup:
-  label("Settings",44,102,540,32)
+  label("Settings",44,104,540,30,ICE)
   settings()
   return
  for i in TABS.size():
@@ -204,16 +257,18 @@ func back():
   close()
 
 func home():
- label("Welcome aboard",54,135,650,46)
- label("Asterion Research Station",56,208,600,23,ICE)
- label("Continue resumes the last autosave.",56,324,560)
- label("An interrupted attack restarts from before contact.",56,364,600,18)
- label("New game replaces the autosave. Manual saves stay.",56,404,620,18)
- button("Continue",706,142,330,load_slot.bind(true),true).disabled = not FileAccess.file_exists(game.checkpoint.filename(game,true))
- button("New game",706,223,330,open.bind("Confirm") if FileAccess.file_exists(game.checkpoint.filename(game,true)) else start_new)
- button("Load manual save",706,304,330,load_slot.bind(false)).disabled = not FileAccess.file_exists(game.checkpoint.filename(game))
- button("Settings",706,385,330,open.bind("Settings"))
- label("Tap the map during play to open your terminal." if game.touch_mode else "Press Tab during play to open your terminal.",56,550,910,19,ICE)
+ card(32,108,620,502,"ASTERION")
+ label("Welcome aboard",58,158,560,46)
+ label("Asterion Research Station",60,224,560,23,ICE)
+ label("Continue resumes the last autosave.",60,318,560,19)
+ label("An interrupted attack restarts from before contact.",60,358,560,18,Color("b7d2da"))
+ label("New game replaces the autosave. Manual saves stay.",60,398,560,18,Color("b7d2da"))
+ label("Tap the map during play to open your terminal." if game.touch_mode else "Press Tab during play to open your terminal.",60,540,560,18,ICE)
+ card(674,108,390,502,"LAUNCH")
+ button("Continue",704,164,330,load_slot.bind(true),true).disabled = not FileAccess.file_exists(game.checkpoint.filename(game,true))
+ button("New game",704,244,330,open.bind("Confirm") if FileAccess.file_exists(game.checkpoint.filename(game,true)) else start_new)
+ button("Load manual save",704,324,330,load_slot.bind(false)).disabled = not FileAccess.file_exists(game.checkpoint.filename(game))
+ button("Settings",704,404,330,open.bind("Settings"))
 
 func start_new():
  startup = false
@@ -232,23 +287,42 @@ func load_slot(auto_slot: bool):
   if not auto_slot:
    state.save()
  else:
-  label("Save unavailable. Choose another slot.",60,501,630,18,AMBER)
+  label("Save unavailable. Choose another slot.",60,501,560,18,AMBER)
 
 func profile():
  var s: Dictionary = state.stats
- var rows := [["Distance","%.1f m"%s.distance],["Free flight","%.1f m"%s.flight],["Peak speed","%.2f m/s"%s.peak],["Shots on target","%d / %d"%[s.hits,s.shots]],["Atrium defended","%d / %d"%[s.wins,s.attacks]]]
+ var hp_val: float = game.vitality.health(game.pilot)
+ card(32,166,506,274,"PILOT VITALS & LOADOUT")
+ label("Health   %d / 100"%ceili(hp_val),52,208,240,22)
+ var hp_bar := ProgressBar.new()
+ hp_bar.position = Vector2(52,244)
+ hp_bar.size = Vector2(236,18)
+ hp_bar.show_percentage = false
+ hp_bar.value = clampf(hp_val,0.0,100.0)
+ hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+ for part in ["background","fill"]:
+  var st := StyleBoxFlat.new()
+  st.bg_color = Color("24414d") if part=="background" else (Color("5ef2a8") if hp_val>40.0 else AMBER)
+  st.set_corner_radius_all(6)
+  hp_bar.add_theme_stylebox_override(part,st)
+ panel.add_child(hp_bar)
+ button("First aid (%d)"%game.medkits,312,212,204,first_aid,false,52).disabled = game.vitality.down(game.pilot) or game.medkits==0 or hp_val>=game.vitality.MAX_HEALTH
+ label("Rifle   %d / %d"%[game.ammo[0],game.reserve[0]],52,298,210,19,AMBER)
+ label("Pistol   %d / %d"%[game.ammo[1],game.reserve[1]],284,298,220,19,AMBER)
+ label("Medkits   %d / %d"%[game.medkits,game.MEDKIT_MAX],52,346,210,19,ICE)
+ label("Mag-boots   %s"%("ON" if game.boots else "OFF"),284,346,220,19,ICE)
+ card(556,166,508,274,"SESSION TELEMETRY")
+ var rows := [["Distance","%.1f m"%s.distance],["Free flight","%.1f m"%s.flight],["Peak speed","%.2f m/s"%s.peak],["Hits / shots","%d / %d"%[s.hits,s.shots]],["Defended","%d / %d"%[s.wins,s.attacks]]]
  for i in rows.size():
-  label(rows[i][0],46,194+i*53,265)
-  label(rows[i][1],322,194+i*53,185,21,ICE)
+  label(rows[i][0],576,204+i*42,140,17,Color("b7d2da"))
+  label(rows[i][1],714,204+i*42,120,17,ICE)
  for i in 4:
-  label(game.WORLDS[i],570,194+i*53,185)
-  label("%.1f s"%s.time[i],828,194+i*53,200,21,ICE)
- label("Health   %d / 100"%ceili(game.vitality.health(game.pilot)),570,406,240)
- button("First aid (%d)"%game.medkits,828,393,200,first_aid).disabled = game.vitality.down(game.pilot) or game.medkits==0 or game.vitality.health(game.pilot)>=game.vitality.MAX_HEALTH
- label("Gear    /    Rifle   %d/%d       Pistol   %d/%d       Medkits   %d/%d       Mag-boots   %s"%[game.ammo[0],game.reserve[0],game.ammo[1],game.reserve[1],game.medkits,game.MEDKIT_MAX,"on" if game.boots else "off"],46,478,990,21,AMBER)
- button("Save game",46,549,244,save_slot).disabled = game.breach!=null
- button("Load manual save",302,549,244,load_slot.bind(false)).disabled = game.breach!=null or not FileAccess.file_exists(game.checkpoint.filename(game))
- label("Autosave every 15 s outside combat",580,565,465,18,ICE)
+  label(game.WORLDS[i],852,204+i*42,100,17,Color("b7d2da"))
+  label("%.1f s"%s.time[i],956,204+i*42,92,17,ICE)
+ card(32,456,1032,152,"CHECKPOINTS")
+ button("Save game",52,510,244,save_slot,false,54).disabled = game.breach!=null
+ button("Load manual save",312,510,244,load_slot.bind(false),false,54).disabled = game.breach!=null or not FileAccess.file_exists(game.checkpoint.filename(game))
+ label("Autosaves every 15 s outside combat. Combat locks manual save/load.",586,526,456,17,ICE)
 
 func first_aid():
  if game.use_medkit():
@@ -263,18 +337,20 @@ func save_slot():
  close()
 
 func chart():
+ card(32,166,544,458)
  var map := Map.new()
  map.game = game
  map.compact = false
- map.position = Vector2(36,171)
- map.size = Vector2(530,452)
+ map.position = Vector2(39,173)
+ map.size = Vector2(530,444)
  panel.add_child(map)
- label("You   •   gold      Residents   •   green",592,180,474,18,ICE)
+ card(588,166,476,458,"WAYPOINTS")
+ label("You • gold     Residents • green",604,198,444,17,Color("b7d2da"))
  var i := 0
  for e in preload("res://station_directory.gd").PLACES:
-  button(e.name,592+(i%2)*230,224+(i/2)*72,218,track.bind(e.id),state.tracked==e.id)
+  button(e.name,604+(i%2)*224,238+(i/2)*68,214,track.bind(e.id),state.tracked==e.id,54)
   i += 1
- button("Clear marker",592,550,448,track.bind(""))
+ button("Clear marker",604,548,438,track.bind(""),false,54)
 
 func track(id: String):
  state.tracked = id
@@ -282,24 +358,24 @@ func track(id: String):
 
 func directory():
  var rows := roster()
- label("Atrium   /   %d inhabitants"%rows.size(),42,171,990,20,ICE)
+ card(32,166,1032,454,"ATRIUM  /  %d INHABITANTS"%rows.size())
  for i in rows.size():
   var row = rows[i]
-  var y := 223+78*i
-  label(row.name,42,y,162,23)
-  label("%.1f m"%row.distance,210,y,105,19,AMBER)
+  var y := 214+76*i
+  label(row.name,50,y,156,22)
+  label("%.1f m"%row.distance,210,y,100,19,AMBER)
   var down: bool = game.vitality.down(row.actor)
-  label("%d HP"%ceili(game.vitality.health(row.actor)),318,y,86,18,AMBER if down else ICE)
-  label("Incapacitated" if down else row.status,408,y,305,18)
-  button("Locate",728,y-9,140,track.bind(row.id))
+  label("%d HP"%ceili(game.vitality.health(row.actor)),314,y,86,18,AMBER if down else ICE)
+  label("Incapacitated" if down else row.status,404,y,300,18)
+  button("Locate",718,y-9,140,track.bind(row.id),false,52)
   if down:
-   button("Assist" if row.distance<=3 else "Within 3 m",882,y-9,168,assist.bind(row.actor)).disabled = row.distance>3
+   button("Assist" if row.distance<=3 else "Within 3 m",872,y-9,172,assist.bind(row.actor),false,52).disabled = row.distance>3
   elif i<2:
-   button("Message",882,y-9,168,read_thread.bind(row.name,0)).disabled = game.breach!=null
+   button("Message",872,y-9,172,read_thread.bind(row.name,0),false,52).disabled = game.breach!=null
  if rows.is_empty():
-  button("Bring residents back",42,280,340,restore_population)
+  button("Bring residents back",50,248,340,restore_population)
  elif game.breach:
-  label("Radio unavailable during combat",42,602,700,17,AMBER)
+  label("Radio unavailable during combat",50,582,700,17,AMBER)
 
 func restore_population():
  game.toggle_residents()
@@ -311,19 +387,19 @@ func read_thread(title: String, offset: int):
 
 func messages(i: int):
  var thread: Array = state.threads[i]
- label("Radio    /    "+page,40,178,470,22,ICE)
+ card(32,166,1032,454,"RADIO  /  "+page.to_upper())
  if thread.is_empty():
-  label("No messages yet.",40,247,800)
- button("Newer",730,163,155,read_thread.bind(page,message_offset-3)).disabled = message_offset==0
- button("Older",896,163,155,read_thread.bind(page,message_offset+3)).disabled = message_offset+3>=thread.size()
+  label("No messages yet.",50,247,800)
+ button("Newer",726,180,154,read_thread.bind(page,message_offset-3),false,48).disabled = message_offset==0
+ button("Older",890,180,154,read_thread.bind(page,message_offset+3),false,48).disabled = message_offset+3>=thread.size()
  for j in mini(thread.size()-message_offset,3):
-  var l := label(thread[thread.size()-1-j-message_offset],40,235+j*74,1000,18)
+  var l := label(thread[thread.size()-1-j-message_offset],50,242+j*74,990,18)
   l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
   l.size.y = 68
- label("Send through the configured chat provider. Cloud charges may apply.",40,476,990,18,AMBER)
- button("Write message",40,546,310,message.bind(i),true)
- button("Request location",368,546,310,location.bind(i))
- button("Residents",696,546,310,open.bind("Residents"))
+ label("Send through the configured chat provider. Cloud charges may apply.",50,486,990,17,AMBER)
+ button("Write message",50,542,306,message.bind(i),true,54)
+ button("Request location",374,542,306,location.bind(i),false,54)
+ button("Residents",698,542,306,open.bind("Residents"),false,54)
 
 func location(i: int):
  var row = roster()[i]
@@ -344,12 +420,13 @@ func message(i: int):
  r.chat.begin(r)
 
 func journal():
+ card(32,166,1032,454,"STATION LOG")
  if log_offset>=state.journal.size():
   log_offset = 0
  for i in mini(8,state.journal.size()-log_offset):
-  label(state.journal[log_offset+i],42,183+42*i,1010,20,ICE if i%2==0 else WHITE)
- button("Newer",44,552,200,flip.bind(-8)).disabled = log_offset==0
- button("Older",260,552,200,flip.bind(8)).disabled = log_offset+8>=state.journal.size()
+  label(state.journal[log_offset+i],50,204+40*i,994,19,ICE if i%2==0 else WHITE)
+ button("Newer",50,548,200,flip.bind(-8),false,52).disabled = log_offset==0
+ button("Older",266,548,200,flip.bind(8),false,52).disabled = log_offset+8>=state.journal.size()
 
 func flip(delta: int):
  log_offset += delta
@@ -358,21 +435,25 @@ func flip(delta: int):
 func actions():
  var plaza: bool = game.in_atrium()
  var active: bool = game.breach!=null
- label("Equipment",42,178,660,22,ICE)
- for i in 4:
-  button(["Rifle","Pistol","Scanner","Light"][i],42+256*i,223,242,perform.bind([KEY_1,KEY_2,KEY_3,KEY_L][i]),game.slot==i or (i==3 and game.lamp.visible))
- label("Station",42,305,660,22,ICE)
- button("Cargo bay" if plaza else "Atrium",42,348,242,perform.bind(KEY_M))
+ card(32,166,1032,122,"EQUIPMENT & SUIT")
+ var gear := [["Rifle",KEY_1,game.slot==0],["Pistol",KEY_2,game.slot==1],["Scanner",KEY_3,game.slot==2],["Light",KEY_L,game.lamp.visible],["Mag-boots: "+("ON" if game.boots else "OFF"),KEY_B,game.boots]]
+ for i in gear.size():
+  button(gear[i][0],46+i*202,212,192,perform.bind(gear[i][1]),gear[i][2],54)
+ card(32,300,1032,136,"STATION & SCENARIOS")
+ label("LOCATION",46,328,236,12,Color("96b8c4"))
+ label("SIMULATION",300,328,490,12,Color("96b8c4"))
+ button("Cargo bay" if plaza else "Atrium",46,352,236,perform.bind(KEY_M),false,54)
  if plaza:
-  button("Attack" if not active else "End attack",298,348,242,perform.bind(KEY_F8)).disabled = not game.residents
-  button("Residents off" if game.residents else "Residents on",554,348,242,perform.bind(KEY_N))
+  button("Attack" if not active else "End attack",300,352,236,perform.bind(KEY_F8),false,54).disabled = not game.residents
+  button("Residents off" if game.residents else "Residents on",554,352,236,perform.bind(KEY_N),false,54)
  else:
-  button("Restart",298,348,242,perform.bind(KEY_T))
+  button("Restart",300,352,236,perform.bind(KEY_T),false,54)
  if OS.is_debug_build():
-  button("Stop recording" if game.recorder else "Record",810,348,242,perform.bind(KEY_F3))
- label("Manual checkpoint",42,431,660,22,ICE)
- button("Save",42,475,242,save_slot).disabled = active
- button("Restore",298,475,242,load_slot.bind(false)).disabled = active or not FileAccess.file_exists(game.checkpoint.filename(game))
+  button("Stop recording" if game.recorder else "Record",808,352,240,perform.bind(KEY_F3),false,54)
+ card(32,452,1032,156,"MANUAL CHECKPOINT")
+ button("Save",46,506,236,save_slot,false,54).disabled = active
+ button("Restore",300,506,236,load_slot.bind(false),false,54).disabled = active or not FileAccess.file_exists(game.checkpoint.filename(game))
+ label("Finish the active attack before saving or restoring." if active else "Manual slot is kept separate from the 15 s autosave.",564,520,476,17,AMBER if active else Color("96b8c4"))
 
 func perform(code: Key):
  close()
@@ -385,35 +466,72 @@ func settings():
  var sections := ["Display","Sound"]
  if game.touch_mode:
   sections.append("Touch controls")
+ sections.append("Shuttle flight")
+ if section not in sections:
+  section = "Display"
+ card(24,172,264,444)
  for i in sections.size():
   var title: String = sections[i]
-  button(title,34,188+i*76,248,select_section.bind(title),section==title)
- button("AI & voice",34,188+sections.size()*76,248,provider)
+  button(title,34,188+i*76,244,select_section.bind(title),section==title,54)
+ button("AI & voice",34,188+sections.size()*76,244,provider,false,54)
  match section:
   "Display":
-   label("Station map",328,193,600,26,ICE)
-   label("Tap the minimap to open the full station map." if game.touch_mode else "Click the minimap with the cursor released to open the map.",328,258,713,20)
-   button("Hide map" if game.map_enabled else "Show map",328,334,240,toggle_map)
+   card(304,172,756,202,"HUD & MINIMAP")
+   label("Tap the minimap to open the full station map." if game.touch_mode else "Click the minimap with the cursor released to open the map.",328,214,708,19)
+   label("Terminal remains accessible via MORE (touch) or Tab / F2 (desktop) when hidden.",328,248,708,16,Color("96b8c4"))
+   button("Hide map" if game.map_enabled else "Show map",328,294,240,toggle_map,false,54)
+   label("Map is currently "+("VISIBLE" if game.map_enabled else "HIDDEN"),590,308,420,18,ICE if game.map_enabled else AMBER)
+   card(304,388,756,228,"CONTROLS & ACCESS")
+   label("On foot:  WASD Move  ·  Space Jump  ·  E Interact  ·  Tab Terminal" if not game.touch_mode else "On foot:  Left pad Move  ·  Drag right Look  ·  MORE Settings",328,434,708,17,Color("d8f0f2"))
+   label("Shuttle:  O / SETTINGS opens Orientation Sensitivity, Damping & Axes",328,476,708,17,Color("d8f0f2"))
+   label("Preferences save automatically and sync with checkpoints.",328,530,708,16,Color("96b8c4"))
   "Sound":
-   label("Sound levels",326,176,396,24,ICE)
-   label("Tap a name to mute or restore",717,181,360,17)
+   card(304,172,756,444,"AUDIO MIXER")
+   label("Tap a channel to mute or restore  ·  Drag bars to adjust",510,182,530,15,Color("96b8c4"))
    var i := 0
    for key in game.soundscape.levels:
-    var x := 326+(i%2)*374
-    var y := 230+(i/2)*99
-    button(key,x,y,185,mute.bind(key))
-    add_bar(key,x+202,y+5,145)
+    var x := 324+(i%2)*366
+    var y := 236+(i/2)*78
+    button(key,x,y,166,mute.bind(key),false,50)
+    add_bar(key,x+178,y-2,168)
     i += 1
+   var any_on := false
+   for key in game.soundscape.levels:
+    if int(game.soundscape.levels[key])>0:
+     any_on = true
+     break
+   button("Mute all" if any_on else "Unmute all",324,544,210,toggle_mute_all,false,50)
+   button("Reset audio",550,544,210,reset_audio,false,50)
   "Touch controls":
    var ui = game.touch_ui
+   card(304,172,756,168,"AIM & HUD APPEARANCE")
    label("Look speed",330,211,270)
    add_bar("Look",622,190,398)
-   label("Control opacity",330,295,270)
-   add_bar("Opacity",622,274,398)
-   button("Sprint    /    Tap to toggle" if ui.toggle_sprint else "Sprint    /    Hold",329,369,692,sprint)
-   button("Arrange controls",329,460,336,controls,true)
-   button("Reset controls",685,460,336,reset_controls)
-   label(ui.error_text,330,553,682,18,AMBER)
+   label("Control opacity",330,285,270)
+   add_bar("Opacity",622,264,398)
+   card(304,350,756,266,"MOVEMENT & LAYOUT")
+   button("Sprint    /    Tap to toggle" if ui.toggle_sprint else "Sprint    /    Hold",329,386,692,sprint,false,52)
+   button("Arrange controls",329,460,336,controls,true,54)
+   button("Reset controls",685,460,336,reset_controls,false,54)
+   label(ui.error_text,330,540,682,18,AMBER)
+  "Shuttle flight":
+   var fp: Dictionary = game.flight_settings_dict() if game.has_method("flight_settings_dict") else {}
+   var pmode: String = str(fp.get("propulsion_mode","cruise"))
+   var pmode_label := "Mode: CRUISE COUPLED" if pmode=="cruise" else ("Mode: FULL COUPLED" if pmode=="coupled" else "Mode: NEWTONIAN")
+   var assist_on := bool(fp.get("flight_assist",false))
+   var voice_on := bool(fp.get("voice_tutorial",true))
+   card(304,172,756,236,"ORIENTATION & THRUST")
+   label("Turn sensitivity",326,224,228,19)
+   add_bar("FlightTurnSens",572,206,456)
+   label("Turn damping",326,288,228,19)
+   add_bar("FlightTurnDamp",572,270,456)
+   label("Thrust power",326,352,228,19)
+   add_bar("FlightThrust",572,334,456)
+   card(304,420,756,196,"FLIGHT MODE & ASSISTANCE")
+   button(pmode_label,326,462,432,cycle_flight_mode,pmode=="cruise",52)
+   button("Flight assist: "+("ON" if assist_on else "OFF"),774,462,264,toggle_flight_assist_setting,assist_on,52)
+   button("Voice coach: "+("ON" if voice_on else "TEXT ONLY"),326,532,352,toggle_flight_voice_setting,voice_on,52)
+   button("Reset flight defaults",694,532,344,reset_flight_defaults,false,52)
 
 func select_section(title: String):
  section = title
@@ -427,6 +545,59 @@ func mute(key: String):
   unmuted[key] = level
  game.soundscape.change(key,0 if level>0 else unmuted.get(key,50))
  refresh_bar(key)
+
+func toggle_mute_all():
+ var any_on := false
+ for key in game.soundscape.levels:
+  if int(game.soundscape.levels[key])>0:
+   any_on = true
+   break
+ if any_on:
+  for key in game.soundscape.levels:
+   var lv: int = int(game.soundscape.levels[key])
+   if lv>0:
+    unmuted[key] = lv
+   game.soundscape.change(key,0)
+ else:
+  var defaults: Dictionary = game.soundscape.DEFAULTS
+  for key in game.soundscape.levels:
+   game.soundscape.change(key,int(unmuted.get(key,defaults.get(key,50))))
+ open("Settings")
+
+func reset_audio():
+ unmuted.clear()
+ var defaults: Dictionary = game.soundscape.DEFAULTS
+ for key in game.soundscape.levels:
+  game.soundscape.change(key,int(defaults.get(key,50)))
+ open("Settings")
+
+func cycle_flight_mode():
+ if not game.has_method("flight_settings_dict"):
+  return
+ var cur: String = str(game.flight_settings_dict().get("propulsion_mode","cruise"))
+ var nxt := "coupled" if cur=="cruise" else ("newtonian" if cur=="coupled" else "cruise")
+ game.set_flight_setting("propulsion_mode",nxt,true)
+ open("Settings")
+
+func toggle_flight_assist_setting():
+ if not game.has_method("flight_settings_dict"):
+  return
+ var cur := bool(game.flight_settings_dict().get("flight_assist",false))
+ game.set_flight_setting("flight_assist",not cur,true)
+ open("Settings")
+
+func toggle_flight_voice_setting():
+ if not game.has_method("flight_settings_dict"):
+  return
+ var cur := bool(game.flight_settings_dict().get("voice_tutorial",true))
+ game.set_flight_setting("voice_tutorial",not cur,true)
+ open("Settings")
+
+func reset_flight_defaults():
+ if not game.has_method("reset_flight_settings"):
+  return
+ game.reset_flight_settings()
+ open("Settings")
 
 func add_bar(key: String,x: int,y: int,w: int):
  var track := ProgressBar.new()
@@ -448,12 +619,26 @@ func refresh_bar(key: String):
  var amount: float
  if key=="Look":
   amount = (game.touch_ui.sensitivity-.5)/1.5*100
+  readouts[key].text = "%.2f×"%game.touch_ui.sensitivity
  elif key=="Opacity":
   amount = (game.touch_ui.opacity-.35)/.65*100
+  readouts[key].text = "%d%%"%roundi(game.touch_ui.opacity*100)
+ elif key=="FlightTurnSens":
+  var rs := float(game.flight_settings_dict().get("rotation_scale",1.0)) if game.has_method("flight_settings_dict") else 1.0
+  amount = (rs-.20)/1.30*100.0
+  readouts[key].text = "%.2f×"%rs
+ elif key=="FlightTurnDamp":
+  var rd := float(game.flight_settings_dict().get("rotation_damping",.5)) if game.has_method("flight_settings_dict") else .5
+  amount = rd*100.0
+  readouts[key].text = "0% (Free)" if rd<.01 else "%d%%"%roundi(rd*100.0)
+ elif key=="FlightThrust":
+  var ts := float(game.flight_settings_dict().get("thrust_scale",1.0)) if game.has_method("flight_settings_dict") else 1.0
+  amount = (ts-.50)/1.00*100.0
+  readouts[key].text = "%.2f×"%ts
  else:
   amount = game.soundscape.levels[key]
+  readouts[key].text = "Off" if amount==0 else "%d%%"%roundi(amount)
  bars[key].value = amount
- readouts[key].text = "%.2f×"%game.touch_ui.sensitivity if key=="Look" else ("%d%%"%roundi(game.touch_ui.opacity*100) if key=="Opacity" else ("Off" if amount==0 else "%d%%"%roundi(amount)))
 
 func adjust(x: float, save: bool):
  var bar = bars[drag_key]
@@ -466,6 +651,14 @@ func adjust(x: float, save: bool):
   if save:
    game.touch_ui.persist()
    game.touch_ui.queue_redraw()
+ elif drag_key=="FlightTurnSens" or drag_key=="FlightTurnDamp" or drag_key=="FlightThrust":
+  if game.has_method("set_flight_setting"):
+   if drag_key=="FlightTurnSens":
+    game.set_flight_setting("rotation_scale",snappedf(.20+fraction*1.30,.05),save)
+   elif drag_key=="FlightTurnDamp":
+    game.set_flight_setting("rotation_damping",snappedf(fraction,.05),save)
+   else:
+    game.set_flight_setting("thrust_scale",snappedf(.50+fraction*1.00,.05),save)
  elif save:
   game.soundscape.change(drag_key,roundi(fraction*100))
  else:

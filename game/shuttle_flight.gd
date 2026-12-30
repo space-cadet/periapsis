@@ -16,7 +16,10 @@ const CONTROLS_PREFS_PATH := "user://flight-controls-v1.cfg"
 const MAX_THRUST_ACCEL := 8.0
 const BOOST_MULTIPLIER := 2.0
 const MAX_ANGULAR_SPEED := 1.8
-const ANGULAR_ACCEL := 1.1
+const BASE_MAX_ANGULAR_SPEED := 1.45
+const ANGULAR_ACCEL := 0.95
+const ROTATION_DEADZONE := 0.08
+const ROTATION_EXPO := 1.65
 const BRAKE_ACCEL := 8.0
 const MAX_SPEED := 120.0
 const TUTORIAL_MAX_SPEED := 18.0
@@ -44,6 +47,7 @@ var control_prefs := {
  "invert_roll": false,
  "thrust_scale": 1.0,
  "rotation_scale": 1.0,
+ "rotation_damping": 0.5,
  "voice_tutorial": true,
  "propulsion_mode": "cruise",
  "flight_assist": false,
@@ -62,11 +66,18 @@ var touch_root: Control
 var hud_reticle: Control
 var controls_panel: PanelContainer
 var layout_editor: Control
+var controls_tab := "handling"
+var controls_tab_buttons := {}
+var controls_tab_pages := {}
 var pref_buttons := {}
 var scale_labels := {}
+var scale_sliders := {}
+var panel_mode_label: Label
 var swap_pads_button: Button
 var voice_coach_button: Button
 var propulsion_mode_button: Button
+var propulsion_desc_label: Label
+var assist_panel_button: Button
 var translation_pad: Control
 var rotation_pad: Control
 var readout_label: Label
@@ -140,6 +151,93 @@ class FlightControlPad extends Control:
     accept_event()
   elif event is InputEventMouseMotion and finger==-2:
    _set_value(event.position)
+   accept_event()
+
+class FlightSettingSlider extends Control:
+ var min_val := 0.0
+ var max_val := 1.0
+ var step_val := 0.05
+ var value := 0.5
+ var accent := Color("5fd9eb")
+ var on_change: Callable
+ var finger := -1
+
+ func _ready():
+  custom_minimum_size = Vector2(210, 36)
+  mouse_filter = Control.MOUSE_FILTER_STOP
+  queue_redraw()
+
+ func set_range(lo: float, hi: float, step_v: float, col := Color("5fd9eb")):
+  min_val = lo
+  max_val = hi
+  step_val = step_v
+  accent = col
+  queue_redraw()
+
+ func set_value_silent(v: float):
+  value = clampf(v, min_val, max_val)
+  queue_redraw()
+
+ func _frac() -> float:
+  return clampf((value - min_val) / maxf(max_val - min_val, 0.0001), 0.0, 1.0)
+
+ func _draw():
+  var h := size.y
+  var w := size.x
+  var pad_x := 10.0
+  var track_w := maxf(w - pad_x * 2.0, 10.0)
+  var track_h := 8.0
+  var track_y := (h - track_h) * 0.5
+  var frac := _frac()
+  var bg := StyleBoxFlat.new()
+  bg.bg_color = Color(0.06, 0.16, 0.22, 0.95)
+  bg.border_color = Color(0.24, 0.44, 0.52, 0.9)
+  bg.set_border_width_all(1)
+  bg.set_corner_radius_all(4)
+  draw_style_box(bg, Rect2(pad_x, track_y, track_w, track_h))
+  if frac > 0.005:
+   var fill := StyleBoxFlat.new()
+   fill.bg_color = accent
+   fill.set_corner_radius_all(4)
+   draw_style_box(fill, Rect2(pad_x, track_y, maxf(track_w * frac, 6.0), track_h))
+  var thumb_x := pad_x + track_w * frac
+  var thumb_c := Vector2(thumb_x, h * 0.5)
+  draw_circle(thumb_c, 10.5, Color(0.03, 0.09, 0.14, 0.95))
+  draw_circle(thumb_c, 9.0, accent)
+  draw_circle(thumb_c, 3.6, Color("eefaff"))
+
+ func _apply_x(px: float, commit: bool):
+  var pad_x := 10.0
+  var frac := clampf((px - pad_x) / maxf(size.x - pad_x * 2.0, 1.0), 0.0, 1.0)
+  value = clampf(snappedf(min_val + frac * (max_val - min_val), step_val), min_val, max_val)
+  queue_redraw()
+  if on_change.is_valid():
+   on_change.call(value, commit)
+
+ func _gui_input(event):
+  if event is InputEventScreenTouch:
+   if event.pressed and finger < 0:
+    finger = event.index
+    _apply_x(event.position.x, false)
+    accept_event()
+   elif not event.pressed and finger == event.index:
+    finger = -1
+    _apply_x(event.position.x, true)
+    accept_event()
+  elif event is InputEventScreenDrag and finger == event.index:
+   _apply_x(event.position.x, false)
+   accept_event()
+  elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+   if event.pressed and finger < 0:
+    finger = -2
+    _apply_x(event.position.x, false)
+    accept_event()
+   elif not event.pressed and finger == -2:
+    finger = -1
+    _apply_x(event.position.x, true)
+    accept_event()
+  elif event is InputEventMouseMotion and finger == -2:
+   _apply_x(event.position.x, false)
    accept_event()
 
 class FlightReticle extends Control:
@@ -340,8 +438,9 @@ class FlightReticle extends Control:
    row_y += 17.0
   var pmode: String = str(ship.control_prefs.get("propulsion_mode", "cruise"))
   var pmode_txt: String = "PROP: CRUISE" if pmode == "cruise" else ("PROP: COUPLED" if pmode == "coupled" else "PROP: NEWTONIAN")
+  pmode_txt += "  ·  DAMP %d%%" % roundi(float(ship.control_prefs.get("rotation_damping", 0.5)) * 100.0)
   var pmode_col: Color = green if pmode == "cruise" else (cyan if pmode == "coupled" else amber)
-  draw_string(font, Vector2(bar_x, row_y), pmode_txt, HORIZONTAL_ALIGNMENT_LEFT, 180, 12, pmode_col)
+  draw_string(font, Vector2(bar_x, row_y), pmode_txt, HORIZONTAL_ALIGNMENT_LEFT, 280, 12, pmode_col)
   row_y += 17.0
   var cs2: Dictionary = ship.hud_course_state
   if not cs2.is_empty():
@@ -546,6 +645,8 @@ class FlightLayoutEditor extends Control:
     lbl = "MOVE PAD"
    elif cname == "RotationPad":
     lbl = "TURN PAD"
+   elif cname == "CONTROLS":
+    lbl = "SETTINGS"
    draw_string(font, Vector2(rect.position.x - 16.0, rect.position.y + rect.size.y * 0.5 + 5.0), lbl, HORIZONTAL_ALIGNMENT_CENTER, rect.size.x + 32.0, 13, Color("eefaff"))
 
 func _ready():
@@ -574,7 +675,8 @@ func load_control_prefs():
  for key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll"]:
   control_prefs[key] = bool(cfg.get_value("flight", key, false))
  control_prefs["thrust_scale"] = clampf(float(cfg.get_value("flight", "thrust_scale", 1.0)), 0.5, 1.5)
- control_prefs["rotation_scale"] = clampf(float(cfg.get_value("flight", "rotation_scale", 1.0)), 0.5, 1.5)
+ control_prefs["rotation_scale"] = clampf(float(cfg.get_value("flight", "rotation_scale", 1.0)), 0.20, 1.5)
+ control_prefs["rotation_damping"] = clampf(float(cfg.get_value("flight", "rotation_damping", 0.5)), 0.0, 1.0)
  control_prefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
  var pmode: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
  control_prefs["propulsion_mode"] = pmode if pmode in ["cruise", "coupled", "newtonian"] else "cruise"
@@ -605,9 +707,11 @@ func apply_control_settings(data: Dictionary, persist := true) -> void:
    if incoming.has(key):
     control_prefs[key] = bool(incoming[key])
   if incoming.has("thrust_scale"):
-   control_prefs["thrust_scale"] = clampf(snappedf(float(incoming["thrust_scale"]), 0.25), 0.5, 1.5)
+   control_prefs["thrust_scale"] = clampf(snappedf(float(incoming["thrust_scale"]), 0.05), 0.5, 1.5)
   if incoming.has("rotation_scale"):
-   control_prefs["rotation_scale"] = clampf(snappedf(float(incoming["rotation_scale"]), 0.25), 0.5, 1.5)
+   control_prefs["rotation_scale"] = clampf(snappedf(float(incoming["rotation_scale"]), 0.05), 0.20, 1.5)
+  if incoming.has("rotation_damping"):
+   control_prefs["rotation_damping"] = clampf(snappedf(float(incoming["rotation_damping"]), 0.05), 0.0, 1.0)
   if incoming.has("voice_tutorial"):
    control_prefs["voice_tutorial"] = bool(incoming["voice_tutorial"])
   if incoming.has("propulsion_mode"):
@@ -815,11 +919,15 @@ func finish_layout_edit() -> bool:
  _refresh_controls_panel()
  return ok
 
-func set_control_pref(key: String, value: Variant):
+func set_control_pref(key: String, value: Variant, persist := true):
  if not control_prefs.has(key):
   return
- if key in ["thrust_scale", "rotation_scale"]:
-  control_prefs[key] = clampf(snappedf(float(value), 0.25), 0.5, 1.5)
+ if key == "thrust_scale":
+  control_prefs[key] = clampf(snappedf(float(value), 0.05), 0.50, 1.50)
+ elif key == "rotation_scale":
+  control_prefs[key] = clampf(snappedf(float(value), 0.05), 0.20, 1.50)
+ elif key == "rotation_damping":
+  control_prefs[key] = clampf(snappedf(float(value), 0.05), 0.00, 1.00)
  elif key == "propulsion_mode":
   var pmode: String = str(value)
   control_prefs[key] = pmode if pmode in ["cruise", "coupled", "newtonian"] else "cruise"
@@ -827,25 +935,34 @@ func set_control_pref(key: String, value: Variant):
   control_prefs[key] = bool(value)
   if key == "flight_assist":
    flight_assist = bool(control_prefs[key])
- save_control_prefs()
+ if persist:
+  save_control_prefs()
  _refresh_controls_panel()
  _refresh_readout()
  if key == "voice_tutorial":
   voice_tutorial_changed.emit(bool(control_prefs[key]))
 
 func toggle_control_pref(key: String) -> bool:
- if not control_prefs.has(key) or key in ["thrust_scale", "rotation_scale", "propulsion_mode"]:
+ if not control_prefs.has(key) or key in ["thrust_scale", "rotation_scale", "rotation_damping", "propulsion_mode"]:
   return false
  var next := not bool(control_prefs[key])
  set_control_pref(key, next)
  return next
 
 func step_control_scale(key: String, delta: float) -> float:
- if key not in ["thrust_scale", "rotation_scale"]:
-  return 1.0
- var next := clampf(snappedf(float(control_prefs[key]) + delta, 0.25), 0.5, 1.5)
- set_control_pref(key, next)
- return next
+ if key == "thrust_scale":
+  var next := clampf(snappedf(float(control_prefs[key]) + delta, 0.05), 0.50, 1.50)
+  set_control_pref(key, next)
+  return next
+ elif key == "rotation_scale":
+  var next := clampf(snappedf(float(control_prefs[key]) + delta, 0.05), 0.20, 1.50)
+  set_control_pref(key, next)
+  return next
+ elif key == "rotation_damping":
+  var next := clampf(snappedf(float(control_prefs.get(key, 0.5)) + delta, 0.05), 0.00, 1.00)
+  set_control_pref(key, next)
+  return next
+ return 1.0
 
 func reset_control_prefs():
  control_prefs = {
@@ -857,6 +974,7 @@ func reset_control_prefs():
   "invert_roll": false,
   "thrust_scale": 1.0,
   "rotation_scale": 1.0,
+  "rotation_damping": 0.5,
   "voice_tutorial": true,
   "propulsion_mode": "cruise",
   "flight_assist": false,
@@ -915,7 +1033,19 @@ func _physics_process(dt: float):
    elif absf(ty) < 0.14 and absf(tx) > 0.22:
     ty = 0.0
   thrust += Vector3(tx,_button_value("up")-_button_value("down"),ty)
-  rotation += Vector3(touch_rotation.y,touch_rotation.x,_button_value("roll_right")-_button_value("roll_left"))
+  var r_vec := touch_rotation
+  var r_mag := r_vec.length()
+  if r_mag <= ROTATION_DEADZONE:
+   r_vec = Vector2.ZERO
+  else:
+   var norm_mag := clampf((r_mag - ROTATION_DEADZONE) / (1.0 - ROTATION_DEADZONE), 0.0, 1.0)
+   r_vec = (r_vec / r_mag) * pow(norm_mag, ROTATION_EXPO)
+   if prop_mode != "newtonian":
+    if absf(r_vec.x) < 0.10 and absf(r_vec.y) > 0.24:
+     r_vec.x = 0.0
+    elif absf(r_vec.y) < 0.10 and absf(r_vec.x) > 0.24:
+     r_vec.y = 0.0
+  rotation += Vector3(r_vec.y,r_vec.x,_button_value("roll_right")-_button_value("roll_left"))
   # Apply adjustable control sense (direction & propulsion) before clamping.
   thrust.x *= -1.0 if bool(control_prefs.invert_strafe) else 1.0
   thrust.y *= -1.0 if bool(control_prefs.invert_vertical) else 1.0
@@ -950,11 +1080,25 @@ func _physics_process(dt: float):
    linear_velocity = b_ortho * local_vel
   elif tutorial_limiter and thrust.length_squared()<0.001:
    linear_velocity = linear_velocity.move_toward(Vector3.ZERO,0.85*dt)
-  var rot_accel := ANGULAR_ACCEL*float(control_prefs.rotation_scale)*(0.62 if tutorial_limiter else 1.0)
-  var max_spin := TUTORIAL_MAX_SPIN if tutorial_limiter else MAX_ANGULAR_SPEED
-  angular_velocity = (angular_velocity+global_basis.orthonormalized()*rotation*rot_accel*dt).limit_length(max_spin)
-  if (flight_assist or tutorial_limiter) and not braking and rotation.length_squared()<0.001:
-   angular_velocity = angular_velocity.move_toward(Vector3.ZERO,ANGULAR_ACCEL*2.2*dt)
+  var rot_scale: float = clampf(float(control_prefs.get("rotation_scale", 1.0)), 0.20, 1.50)
+  var rot_damp: float = clampf(float(control_prefs.get("rotation_damping", 0.5)), 0.0, 1.0)
+  var rot_accel := ANGULAR_ACCEL * rot_scale * (0.68 if tutorial_limiter else 1.0)
+  var max_spin := minf((TUTORIAL_MAX_SPIN if tutorial_limiter else BASE_MAX_ANGULAR_SPEED) * clampf(0.40 + 0.60 * rot_scale, 0.40, 1.20), MAX_ANGULAR_SPEED)
+  var b_rot: Basis = global_basis.orthonormalized()
+  var local_ang: Vector3 = b_rot.inverse() * angular_velocity
+  local_ang += rotation * rot_accel * dt
+  var eff_damp: float = maxf(rot_damp, 0.70) if (flight_assist or tutorial_limiter) else rot_damp
+  if not braking and eff_damp > 0.001:
+   var active_viscous: float = eff_damp * 0.90
+   var release_viscous: float = eff_damp * 3.60
+   var release_brake: float = eff_damp * 1.80
+   for axis in 3:
+    if absf(rotation[axis]) >= 0.04:
+     local_ang[axis] *= exp(-active_viscous * dt)
+    elif absf(local_ang[axis]) > 0.0001:
+     local_ang[axis] *= exp(-release_viscous * dt)
+     local_ang[axis] = move_toward(local_ang[axis], 0.0, release_brake * dt)
+  angular_velocity = (b_rot * local_ang).limit_length(max_spin)
   var speed_cap := (TUTORIAL_BOOST_MAX_SPEED if boost else TUTORIAL_MAX_SPEED) if tutorial_limiter else MAX_SPEED
   if linear_velocity.length()>speed_cap:
    linear_velocity = linear_velocity.limit_length(speed_cap)
@@ -1063,6 +1207,7 @@ func toggle_flight_assist() -> bool:
  flight_assist = not flight_assist
  control_prefs["flight_assist"] = flight_assist
  save_control_prefs()
+ _refresh_controls_panel()
  _refresh_readout()
  return flight_assist
 
@@ -1091,9 +1236,22 @@ func toggle_controls_panel(force_state := -1) -> bool:
  else:
   controls_panel.visible = not controls_panel.visible
  if controls_panel.visible:
+  var s := _view_size()
+  var w := minf(780.0, maxf(s.x - 32.0, 560.0))
+  var h := minf(610.0, maxf(s.y - 32.0, 440.0))
+  controls_panel.offset_left = -w * 0.5
+  controls_panel.offset_right = w * 0.5
+  controls_panel.offset_top = -h * 0.5
+  controls_panel.offset_bottom = h * 0.5
   clear_touch_inputs()
  _refresh_controls_panel()
  return controls_panel.visible
+
+func select_controls_tab(tab_id: String):
+ if not controls_tab_pages.has(tab_id):
+  return
+ controls_tab = tab_id
+ _refresh_controls_panel()
 
 func _unhandled_input(event):
  if layout_edit_mode:
@@ -1185,13 +1343,23 @@ func _set_button_style(button: Button, border: Color, fill: Color):
   return
  var normal := StyleBoxFlat.new()
  normal.bg_color = fill
- normal.set_corner_radius_all(12)
+ normal.set_corner_radius_all(10)
  normal.set_border_width_all(1)
  normal.border_color = border
- button.add_theme_stylebox_override("normal",normal)
+ button.add_theme_stylebox_override("normal", normal)
+ var hover := normal.duplicate() as StyleBoxFlat
+ hover.bg_color = Color(minf(1.0, fill.r + 0.08), minf(1.0, fill.g + 0.14), minf(1.0, fill.b + 0.16), minf(1.0, fill.a + 0.05))
+ hover.border_color = Color(minf(1.0, border.r + 0.12), minf(1.0, border.g + 0.12), minf(1.0, border.b + 0.12), 1.0)
+ button.add_theme_stylebox_override("hover", hover)
  var pressed := normal.duplicate() as StyleBoxFlat
- pressed.bg_color = Color(minf(1.0,fill.r+0.14),minf(1.0,fill.g+0.24),minf(1.0,fill.b+0.24),0.92)
- button.add_theme_stylebox_override("pressed",pressed)
+ pressed.bg_color = Color(minf(1.0, fill.r + 0.14), minf(1.0, fill.g + 0.24), minf(1.0, fill.b + 0.24), 0.94)
+ button.add_theme_stylebox_override("pressed", pressed)
+ var disabled := normal.duplicate() as StyleBoxFlat
+ disabled.bg_color = Color(0.04, 0.10, 0.14, 0.55)
+ disabled.border_color = Color(0.20, 0.30, 0.36, 0.60)
+ button.add_theme_stylebox_override("disabled", disabled)
+ button.add_theme_color_override("font_color", Color("eefaff"))
+ button.add_theme_color_override("font_disabled_color", Color("668491"))
 
 func _refresh_readout():
  if not is_instance_valid(readout_label):
@@ -1278,7 +1446,8 @@ func _build_touch_controls():
  fire_button.button_down.connect(_button_down.bind("fire",true))
  fire_button.button_up.connect(_button_down.bind("fire",false))
  _set_button_style(fire_button,Color("ff8243"),Color(0.32,0.11,0.06,0.88))
- controls_button = _make_button("CONTROLS",Vector2.ZERO,Vector2(96,44))
+ controls_button = _make_button("SETTINGS",Vector2.ZERO,Vector2(96,44))
+ controls_button.name = "CONTROLS"
  controls_button.pressed.connect(func(): toggle_controls_panel())
  course_button = _make_button("COURSE",Vector2.ZERO,Vector2(88,44))
  course_button.pressed.connect(request_course_toggle)
@@ -1300,6 +1469,31 @@ func _build_touch_controls():
  if vp and not vp.size_changed.is_connected(_layout_touch_controls):
   vp.size_changed.connect(_layout_touch_controls)
 
+func _make_settings_card(parent: Node, title_text: String, border := Color("244c5c")) -> VBoxContainer:
+ var card := PanelContainer.new()
+ card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ var style := StyleBoxFlat.new()
+ style.bg_color = Color(0.045, 0.125, 0.18, 0.92)
+ style.border_color = border
+ style.set_border_width_all(1)
+ style.set_corner_radius_all(12)
+ style.content_margin_left = 18
+ style.content_margin_right = 18
+ style.content_margin_top = 10
+ style.content_margin_bottom = 11
+ card.add_theme_stylebox_override("panel", style)
+ var box := VBoxContainer.new()
+ box.add_theme_constant_override("separation", 8)
+ card.add_child(box)
+ if not title_text.is_empty():
+  var hdr := Label.new()
+  hdr.text = title_text
+  hdr.add_theme_font_size_override("font_size", 12)
+  hdr.add_theme_color_override("font_color", Color("7ee6f5"))
+  box.add_child(hdr)
+ parent.add_child(card)
+ return box
+
 func _build_controls_panel():
  controls_panel = PanelContainer.new()
  controls_panel.name = "ControlsPanel"
@@ -1309,134 +1503,264 @@ func _build_controls_panel():
  controls_panel.anchor_right = 0.5
  controls_panel.anchor_top = 0.5
  controls_panel.anchor_bottom = 0.5
- controls_panel.offset_left = -336
- controls_panel.offset_right = 336
- controls_panel.offset_top = -256
- controls_panel.offset_bottom = 256
+ controls_panel.offset_left = -390
+ controls_panel.offset_right = 390
+ controls_panel.offset_top = -305
+ controls_panel.offset_bottom = 305
  var bg := StyleBoxFlat.new()
- bg.bg_color = Color(0.03, 0.09, 0.14, 0.95)
+ bg.bg_color = Color(0.025, 0.08, 0.125, 0.97)
  bg.border_color = Color("5fd9eb")
  bg.set_border_width_all(2)
  bg.set_corner_radius_all(16)
- bg.content_margin_left = 20
- bg.content_margin_right = 20
- bg.content_margin_top = 16
- bg.content_margin_bottom = 16
+ bg.content_margin_left = 22
+ bg.content_margin_right = 22
+ bg.content_margin_top = 14
+ bg.content_margin_bottom = 14
  controls_panel.add_theme_stylebox_override("panel", bg)
 
  var outer := VBoxContainer.new()
- outer.add_theme_constant_override("separation", 12)
+ outer.add_theme_constant_override("separation", 10)
  controls_panel.add_child(outer)
 
+ # Header row
+ var header := HBoxContainer.new()
+ header.add_theme_constant_override("separation", 12)
+ outer.add_child(header)
  var title := Label.new()
- title.text = "FLIGHT CONTROLS  ·  ADJUST SENSE & SENSITIVITY"
- title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- title.add_theme_font_size_override("font_size", 18)
+ title.text = "SHUTTLE SETTINGS"
+ title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ title.add_theme_font_size_override("font_size", 20)
  title.add_theme_color_override("font_color", Color("8ef0ff"))
- outer.add_child(title)
+ header.add_child(title)
+ panel_mode_label = Label.new()
+ panel_mode_label.name = "PanelModeLabel"
+ panel_mode_label.text = "DOCKED"
+ panel_mode_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ panel_mode_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+ panel_mode_label.add_theme_font_size_override("font_size", 13)
+ panel_mode_label.add_theme_color_override("font_color", Color("f4b04c"))
+ header.add_child(panel_mode_label)
+ var close_btn := Button.new()
+ close_btn.text = "CLOSE"
+ close_btn.custom_minimum_size = Vector2(104, 38)
+ close_btn.focus_mode = Control.FOCUS_NONE
+ close_btn.pressed.connect(func(): toggle_controls_panel(0))
+ _set_button_style(close_btn, Color("5fd9eb"), Color(0.06, 0.20, 0.27, 0.90))
+ header.add_child(close_btn)
 
- var cols := HBoxContainer.new()
- cols.add_theme_constant_override("separation", 20)
- cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
- outer.add_child(cols)
+ var divider := ColorRect.new()
+ divider.custom_minimum_size = Vector2(0, 1)
+ divider.color = Color("295363")
+ outer.add_child(divider)
 
- var left_col := VBoxContainer.new()
- left_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- left_col.add_theme_constant_override("separation", 8)
- cols.add_child(left_col)
- var lhead := Label.new()
- lhead.text = "DIRECTION (ROTATION)"
- lhead.add_theme_color_override("font_color", Color("f4b04c"))
- lhead.add_theme_font_size_override("font_size", 14)
- left_col.add_child(lhead)
- _add_toggle_row(left_col, "invert_pitch", "Pitch")
- _add_toggle_row(left_col, "invert_yaw", "Yaw")
- _add_toggle_row(left_col, "invert_roll", "Roll")
- _add_scale_row(left_col, "rotation_scale", "Turn Speed")
+ # 3-tab navigation bar
+ var tab_bar := HBoxContainer.new()
+ tab_bar.add_theme_constant_override("separation", 10)
+ outer.add_child(tab_bar)
+ controls_tab_buttons.clear()
+ controls_tab_pages.clear()
+ for entry in [["handling", "Handling"], ["axes", "Axes"], ["hud", "HUD & Ship"]]:
+  var tid := str(entry[0])
+  var tbtn := Button.new()
+  tbtn.name = "Tab_" + tid
+  tbtn.text = str(entry[1])
+  tbtn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+  tbtn.custom_minimum_size = Vector2(160, 40)
+  tbtn.focus_mode = Control.FOCUS_NONE
+  tbtn.pressed.connect(select_controls_tab.bind(tid))
+  tab_bar.add_child(tbtn)
+  controls_tab_buttons[tid] = tbtn
 
- var right_col := VBoxContainer.new()
- right_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- right_col.add_theme_constant_override("separation", 8)
- cols.add_child(right_col)
- var rhead := Label.new()
- rhead.text = "PROPULSION (THRUST)"
- rhead.add_theme_color_override("font_color", Color("5ef2a8"))
- rhead.add_theme_font_size_override("font_size", 14)
- right_col.add_child(rhead)
- _add_toggle_row(right_col, "invert_forward", "Forward/Back")
- _add_toggle_row(right_col, "invert_strafe", "Strafe L/R")
- _add_toggle_row(right_col, "invert_vertical", "Vertical U/D")
- _add_scale_row(right_col, "thrust_scale", "Thrust Power")
+ # Body container holding all 3 tab pages
+ var body := Control.new()
+ body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ outer.add_child(body)
+
+ # Page 1: Handling (Orientation Sensitivity & Damping + Propulsion & Stabilizer)
+ var handling_page := VBoxContainer.new()
+ handling_page.name = "Page_handling"
+ handling_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ handling_page.add_theme_constant_override("separation", 10)
+ body.add_child(handling_page)
+ controls_tab_pages["handling"] = handling_page
+
+ var orient_card := _make_settings_card(handling_page, "ORIENTATION  (PITCH / YAW / ROLL)")
+ _add_scale_row(orient_card, "rotation_scale", "Turn Sensitivity", 0.20, 1.50, 0.10, Color("f4b04c"))
+ _add_scale_row(orient_card, "rotation_damping", "Turn Damping", 0.00, 1.00, 0.10, Color("5fd9eb"))
+ var orient_hint := Label.new()
+ orient_hint.text = "Lower sensitivity softens stick response. Higher damping steadies spin on release (0% = free)."
+ orient_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ orient_hint.add_theme_font_size_override("font_size", 12)
+ orient_hint.add_theme_color_override("font_color", Color("96b8c4"))
+ orient_card.add_child(orient_hint)
+
+ var prop_card := _make_settings_card(handling_page, "PROPULSION & STABILIZER")
+ _add_scale_row(prop_card, "thrust_scale", "Thrust Power", 0.50, 1.50, 0.10, Color("5ef2a8"))
 
  var prop_row := HBoxContainer.new()
- prop_row.alignment = BoxContainer.ALIGNMENT_CENTER
- prop_row.add_theme_constant_override("separation", 12)
- outer.add_child(prop_row)
+ prop_row.add_theme_constant_override("separation", 10)
+ prop_card.add_child(prop_row)
  var prop_lbl := Label.new()
  prop_lbl.text = "Propulsion Mode"
- prop_lbl.custom_minimum_size = Vector2(140, 42)
+ prop_lbl.custom_minimum_size = Vector2(148, 38)
  prop_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  prop_lbl.add_theme_font_size_override("font_size", 14)
- prop_lbl.add_theme_color_override("font_color", Color("8ef0ff"))
  prop_row.add_child(prop_lbl)
  propulsion_mode_button = Button.new()
  propulsion_mode_button.name = "PropulsionModeButton"
- propulsion_mode_button.custom_minimum_size = Vector2(440, 42)
+ propulsion_mode_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ propulsion_mode_button.custom_minimum_size = Vector2(360, 38)
  propulsion_mode_button.focus_mode = Control.FOCUS_NONE
  propulsion_mode_button.pressed.connect(func(): cycle_propulsion_mode())
  prop_row.add_child(propulsion_mode_button)
 
- var layout_row := HBoxContainer.new()
- layout_row.alignment = BoxContainer.ALIGNMENT_CENTER
- layout_row.add_theme_constant_override("separation", 10)
- outer.add_child(layout_row)
+ propulsion_desc_label = Label.new()
+ propulsion_desc_label.text = ""
+ propulsion_desc_label.add_theme_font_size_override("font_size", 12)
+ propulsion_desc_label.add_theme_color_override("font_color", Color("96b8c4"))
+ prop_card.add_child(propulsion_desc_label)
+
+ var assist_row := HBoxContainer.new()
+ assist_row.add_theme_constant_override("separation", 10)
+ prop_card.add_child(assist_row)
+ var assist_lbl := Label.new()
+ assist_lbl.text = "Flight Assist"
+ assist_lbl.custom_minimum_size = Vector2(148, 38)
+ assist_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ assist_lbl.add_theme_font_size_override("font_size", 14)
+ assist_row.add_child(assist_lbl)
+ assist_panel_button = Button.new()
+ assist_panel_button.name = "FlightAssistButton"
+ assist_panel_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ assist_panel_button.custom_minimum_size = Vector2(360, 38)
+ assist_panel_button.focus_mode = Control.FOCUS_NONE
+ assist_panel_button.pressed.connect(func(): toggle_flight_assist())
+ assist_row.add_child(assist_panel_button)
+
+ # Page 2: Axes (Rotation & Thrust inversions side-by-side)
+ var axes_page := VBoxContainer.new()
+ axes_page.name = "Page_axes"
+ axes_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ axes_page.add_theme_constant_override("separation", 12)
+ axes_page.visible = false
+ body.add_child(axes_page)
+ controls_tab_pages["axes"] = axes_page
+
+ var axes_cols := HBoxContainer.new()
+ axes_cols.add_theme_constant_override("separation", 14)
+ axes_cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+ axes_page.add_child(axes_cols)
+
+ var rot_card := _make_settings_card(axes_cols, "ROTATION AXES", Color("66502b"))
+ _add_toggle_row(rot_card, "invert_pitch", "Pitch")
+ _add_toggle_row(rot_card, "invert_yaw", "Yaw")
+ _add_toggle_row(rot_card, "invert_roll", "Roll")
+
+ var thr_card := _make_settings_card(axes_cols, "THRUST AXES", Color("255d4a"))
+ _add_toggle_row(thr_card, "invert_forward", "Forward / Back")
+ _add_toggle_row(thr_card, "invert_strafe", "Strafe L / R")
+ _add_toggle_row(thr_card, "invert_vertical", "Vertical U / D")
+
+ var axes_hint := Label.new()
+ axes_hint.text = "Axis inversions apply immediately to touch pads and keyboard flight inputs, and save automatically with checkpoints."
+ axes_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ axes_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ axes_hint.add_theme_font_size_override("font_size", 13)
+ axes_hint.add_theme_color_override("font_color", Color("96b8c4"))
+ axes_page.add_child(axes_hint)
+
+ # Page 3: HUD & Ship (Layout, Coach, Emergency Recovery)
+ var hud_page := VBoxContainer.new()
+ hud_page.name = "Page_hud"
+ hud_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ hud_page.add_theme_constant_override("separation", 14)
+ hud_page.visible = false
+ body.add_child(hud_page)
+ controls_tab_pages["hud"] = hud_page
+
+ var hud_card := _make_settings_card(hud_page, "COCKPIT HUD & COACH")
+ var hud_row1 := HBoxContainer.new()
+ hud_row1.add_theme_constant_override("separation", 12)
+ hud_card.add_child(hud_row1)
  swap_pads_button = Button.new()
- swap_pads_button.text = "SWAP PADS (Move ↔ Turn)"
- swap_pads_button.custom_minimum_size = Vector2(205, 42)
+ swap_pads_button.text = "SWAP PADS  (Move ↔ Turn)"
+ swap_pads_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ swap_pads_button.custom_minimum_size = Vector2(220, 44)
  swap_pads_button.focus_mode = Control.FOCUS_NONE
  swap_pads_button.pressed.connect(func(): swap_flight_pads())
- _set_button_style(swap_pads_button, Color("f49e38"), Color(0.22, 0.14, 0.06, 0.88))
- layout_row.add_child(swap_pads_button)
+ hud_row1.add_child(swap_pads_button)
  var arrange_btn := Button.new()
- arrange_btn.text = "ARRANGE & REASSIGN"
- arrange_btn.custom_minimum_size = Vector2(205, 42)
+ arrange_btn.text = "ARRANGE & REASSIGN HUD"
+ arrange_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ arrange_btn.custom_minimum_size = Vector2(220, 44)
  arrange_btn.focus_mode = Control.FOCUS_NONE
  arrange_btn.pressed.connect(enter_layout_edit)
  _set_button_style(arrange_btn, Color("5fd9eb"), Color(0.06, 0.22, 0.30, 0.92))
- layout_row.add_child(arrange_btn)
+ hud_row1.add_child(arrange_btn)
+
+ var hud_row2 := HBoxContainer.new()
+ hud_row2.add_theme_constant_override("separation", 12)
+ hud_card.add_child(hud_row2)
+ var reset_layout_btn := Button.new()
+ reset_layout_btn.text = "RESET HUD LAYOUT"
+ reset_layout_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ reset_layout_btn.custom_minimum_size = Vector2(220, 44)
+ reset_layout_btn.focus_mode = Control.FOCUS_NONE
+ reset_layout_btn.pressed.connect(reset_layout)
+ _set_button_style(reset_layout_btn, Color("68cad8"), Color(0.06, 0.19, 0.26, 0.88))
+ hud_row2.add_child(reset_layout_btn)
  voice_coach_button = Button.new()
  voice_coach_button.text = "VOICE COACH: ON"
- voice_coach_button.custom_minimum_size = Vector2(205, 42)
+ voice_coach_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ voice_coach_button.custom_minimum_size = Vector2(220, 44)
  voice_coach_button.focus_mode = Control.FOCUS_NONE
  voice_coach_button.pressed.connect(func(): toggle_control_pref("voice_tutorial"))
- _set_button_style(voice_coach_button, Color("5ef2a8"), Color(0.06, 0.26, 0.20, 0.90))
- layout_row.add_child(voice_coach_button)
+ hud_row2.add_child(voice_coach_button)
 
- var footer := HBoxContainer.new()
- footer.alignment = BoxContainer.ALIGNMENT_CENTER
- footer.add_theme_constant_override("separation", 16)
- outer.add_child(footer)
- var reset_btn := Button.new()
- reset_btn.text = "RESET DEFAULTS"
- reset_btn.custom_minimum_size = Vector2(180, 44)
- reset_btn.focus_mode = Control.FOCUS_NONE
- reset_btn.pressed.connect(reset_control_prefs)
- _set_button_style(reset_btn, Color("f49e38"), Color(0.20, 0.13, 0.06, 0.88))
- footer.add_child(reset_btn)
+ var rec_card := _make_settings_card(hud_page, "EMERGENCY SHIP RECOVERY", Color("b9772c"))
+ var rec_note := Label.new()
+ rec_note.text = "If the shuttle is wedged or far off course, tow it safely back to Bay 01 and clamp it into the dock."
+ rec_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+ rec_note.add_theme_font_size_override("font_size", 13)
+ rec_note.add_theme_color_override("font_color", Color("d8c4a6"))
+ rec_card.add_child(rec_note)
  var recover_btn := Button.new()
  recover_btn.name = "RecoverBayButton"
  recover_btn.text = "RECOVER TO BAY 01"
- recover_btn.custom_minimum_size = Vector2(200, 44)
+ recover_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ recover_btn.custom_minimum_size = Vector2(260, 44)
  recover_btn.focus_mode = Control.FOCUS_NONE
  recover_btn.pressed.connect(func():
   toggle_controls_panel(0)
   request_recover()
  )
- _set_button_style(recover_btn, Color("5fd9eb"), Color(0.06, 0.22, 0.30, 0.92))
- footer.add_child(recover_btn)
+ _set_button_style(recover_btn, Color("f49e38"), Color(0.26, 0.15, 0.05, 0.92))
+ rec_card.add_child(recover_btn)
+
+ # Persistent footer bar
+ var footer := HBoxContainer.new()
+ footer.add_theme_constant_override("separation", 14)
+ outer.add_child(footer)
+ var reset_btn := Button.new()
+ reset_btn.text = "RESET DEFAULTS"
+ reset_btn.custom_minimum_size = Vector2(180, 42)
+ reset_btn.focus_mode = Control.FOCUS_NONE
+ reset_btn.pressed.connect(reset_control_prefs)
+ _set_button_style(reset_btn, Color("f49e38"), Color(0.20, 0.13, 0.06, 0.88))
+ footer.add_child(reset_btn)
+ var foot_note := Label.new()
+ foot_note.text = "Changes save automatically"
+ foot_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ foot_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ foot_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ foot_note.add_theme_font_size_override("font_size", 12)
+ foot_note.add_theme_color_override("font_color", Color("80a7b5"))
+ footer.add_child(foot_note)
  var done_btn := Button.new()
  done_btn.text = "DONE"
- done_btn.custom_minimum_size = Vector2(160, 44)
+ done_btn.custom_minimum_size = Vector2(160, 42)
  done_btn.focus_mode = Control.FOCUS_NONE
  done_btn.pressed.connect(func(): toggle_controls_panel(0))
  _set_button_style(done_btn, Color("5ef2a8"), Color(0.06, 0.25, 0.18, 0.90))
@@ -1450,52 +1774,74 @@ func _add_toggle_row(parent: VBoxContainer, key: String, label_text: String):
  row.add_theme_constant_override("separation", 8)
  var lbl := Label.new()
  lbl.text = label_text
- lbl.custom_minimum_size = Vector2(110, 36)
+ lbl.custom_minimum_size = Vector2(126, 40)
  lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  lbl.add_theme_font_size_override("font_size", 14)
  row.add_child(lbl)
  var btn := Button.new()
  btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
- btn.custom_minimum_size = Vector2(165, 38)
+ btn.custom_minimum_size = Vector2(165, 40)
  btn.focus_mode = Control.FOCUS_NONE
  btn.pressed.connect(func(): toggle_control_pref(key))
  row.add_child(btn)
  parent.add_child(row)
  pref_buttons[key] = btn
 
-func _add_scale_row(parent: VBoxContainer, key: String, label_text: String):
+func _add_scale_row(parent: VBoxContainer, key: String, label_text: String, lo: float, hi: float, step_btn: float, accent := Color("5fd9eb")):
  var row := HBoxContainer.new()
  row.add_theme_constant_override("separation", 8)
  var lbl := Label.new()
  lbl.text = label_text
- lbl.custom_minimum_size = Vector2(110, 36)
+ lbl.custom_minimum_size = Vector2(148, 36)
  lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
  lbl.add_theme_font_size_override("font_size", 14)
  row.add_child(lbl)
  var minus := Button.new()
  minus.text = "−"
- minus.custom_minimum_size = Vector2(44, 38)
+ minus.custom_minimum_size = Vector2(40, 36)
  minus.focus_mode = Control.FOCUS_NONE
- minus.pressed.connect(func(): step_control_scale(key, -0.25))
- _set_button_style(minus, Color("68cad8"), Color(0.05, 0.18, 0.24, 0.85))
+ minus.pressed.connect(func(): step_control_scale(key, -step_btn))
+ _set_button_style(minus, Color("68cad8"), Color(0.05, 0.18, 0.24, 0.88))
  row.add_child(minus)
- var val := Label.new()
- val.custom_minimum_size = Vector2(68, 38)
- val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- val.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
- val.add_theme_color_override("font_color", Color("d8f9ff"))
- row.add_child(val)
+ var slider := FlightSettingSlider.new()
+ slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ slider.set_range(lo, hi, 0.05, accent)
+ slider.on_change = func(val: float, commit: bool):
+  set_control_pref(key, val, commit)
+ row.add_child(slider)
+ scale_sliders[key] = slider
  var plus := Button.new()
  plus.text = "+"
- plus.custom_minimum_size = Vector2(44, 38)
+ plus.custom_minimum_size = Vector2(40, 36)
  plus.focus_mode = Control.FOCUS_NONE
- plus.pressed.connect(func(): step_control_scale(key, 0.25))
- _set_button_style(plus, Color("68cad8"), Color(0.05, 0.18, 0.24, 0.85))
+ plus.pressed.connect(func(): step_control_scale(key, step_btn))
+ _set_button_style(plus, Color("68cad8"), Color(0.05, 0.18, 0.24, 0.88))
  row.add_child(plus)
+ var val_lbl := Label.new()
+ val_lbl.custom_minimum_size = Vector2(88, 36)
+ val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+ val_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+ val_lbl.add_theme_font_size_override("font_size", 14)
+ val_lbl.add_theme_color_override("font_color", Color("d8f9ff"))
+ row.add_child(val_lbl)
  parent.add_child(row)
- scale_labels[key] = val
+ scale_labels[key] = val_lbl
 
 func _refresh_controls_panel():
+ if is_instance_valid(panel_mode_label):
+  panel_mode_label.text = "DOCKED" if flight_mode == FlightMode.DOCKED else "FREE FLIGHT"
+  panel_mode_label.add_theme_color_override("font_color", Color("f4b04c") if flight_mode == FlightMode.DOCKED else Color("5ef2a8"))
+ for tid in controls_tab_pages:
+  var pg: Control = controls_tab_pages[tid]
+  if is_instance_valid(pg):
+   pg.visible = (tid == controls_tab)
+ for tid in controls_tab_buttons:
+  var tb: Button = controls_tab_buttons[tid]
+  if is_instance_valid(tb):
+   if tid == controls_tab:
+    _set_button_style(tb, Color("f4b04c"), Color(0.28, 0.18, 0.06, 0.94))
+   else:
+    _set_button_style(tb, Color("3c6b7a"), Color(0.05, 0.16, 0.22, 0.85))
  var labels := {
   "invert_pitch": ["Normal (Up = Nose Up)", "Inverted (Yoke)"],
   "invert_yaw": ["Normal (Right = Right)", "Inverted"],
@@ -1517,10 +1863,17 @@ func _refresh_controls_panel():
    _set_button_style(btn, Color("68cad8"), Color(0.06, 0.20, 0.26, 0.86))
  for key in scale_labels:
   var lbl: Label = scale_labels[key]
+  var v := float(control_prefs.get(key, 0.5 if key == "rotation_damping" else 1.0))
   if is_instance_valid(lbl):
-   lbl.text = "%.2f×" % float(control_prefs.get(key, 1.0))
+   if key == "rotation_damping":
+    lbl.text = "0% (Free)" if v < 0.01 else "%d%%" % roundi(v * 100.0)
+   else:
+    lbl.text = "%.2f×" % v
+  var sl = scale_sliders.get(key)
+  if sl != null and is_instance_valid(sl):
+   sl.set_value_silent(v)
  if is_instance_valid(swap_pads_button):
-  swap_pads_button.text = "SWAP PADS  (SWAPPED)" if swap_pads else "SWAP PADS  (Move <-> Turn)"
+  swap_pads_button.text = "SWAP PADS  (SWAPPED)" if swap_pads else "SWAP PADS  (Move ↔ Turn)"
   if swap_pads:
    _set_button_style(swap_pads_button, Color("5ef2a8"), Color(0.06, 0.26, 0.20, 0.90))
   else:
@@ -1528,14 +1881,26 @@ func _refresh_controls_panel():
  if is_instance_valid(propulsion_mode_button):
   var pmode: String = str(control_prefs.get("propulsion_mode", "cruise"))
   if pmode == "cruise":
-   propulsion_mode_button.text = "CRUISE COUPLED  (L/R & U/D Stop · Fwd Coasts)"
+   propulsion_mode_button.text = "CRUISE COUPLED"
    _set_button_style(propulsion_mode_button, Color("5ef2a8"), Color(0.06, 0.26, 0.20, 0.90))
+   if is_instance_valid(propulsion_desc_label):
+    propulsion_desc_label.text = "Strafe & vertical auto-brake on release; forward/back coasts."
   elif pmode == "coupled":
-   propulsion_mode_button.text = "FULL COUPLED  (All Axes Auto-Brake)"
+   propulsion_mode_button.text = "FULL COUPLED"
    _set_button_style(propulsion_mode_button, Color("5fd9eb"), Color(0.06, 0.22, 0.30, 0.92))
+   if is_instance_valid(propulsion_desc_label):
+    propulsion_desc_label.text = "All three thrust axes automatically brake to a stop on release."
   else:
-   propulsion_mode_button.text = "NEWTONIAN  (Pure 6-DOF Drift)"
+   propulsion_mode_button.text = "NEWTONIAN"
    _set_button_style(propulsion_mode_button, Color("f49e38"), Color(0.24, 0.15, 0.06, 0.88))
+   if is_instance_valid(propulsion_desc_label):
+    propulsion_desc_label.text = "Pure 6-DOF inertia with no automatic translational braking."
+ if is_instance_valid(assist_panel_button):
+  assist_panel_button.text = "ON  (Min 70% Stabilizer)" if flight_assist else "OFF  (Uses Turn Damping)"
+  if flight_assist:
+   _set_button_style(assist_panel_button, Color("5ef2a8"), Color(0.06, 0.26, 0.20, 0.90))
+  else:
+   _set_button_style(assist_panel_button, Color("68cad8"), Color(0.06, 0.20, 0.26, 0.86))
  if is_instance_valid(voice_coach_button):
   var vt_on := bool(control_prefs.get("voice_tutorial", true))
   voice_coach_button.text = "VOICE COACH: ON" if vt_on else "VOICE COACH: TEXT ONLY"

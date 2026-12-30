@@ -192,6 +192,8 @@ func run():
 	dock.shuttle.set_control_pref("propulsion_mode", "coupled")
 	dock.shuttle.set_control_pref("invert_forward", true)
 	dock.shuttle.set_control_pref("flight_assist", true)
+	dock.shuttle.set_control_pref("rotation_scale", 0.35)
+	dock.shuttle.set_control_pref("rotation_damping", 0.80)
 	lab.soundscape.levels["Music"] = 35
 	lab.map_enabled = false
 	var had_touch: bool = lab.touch_ui != null
@@ -228,6 +230,8 @@ func run():
 	check(str(lab.shuttle_dock.shuttle.control_prefs.propulsion_mode) == "coupled", "Saved propulsion_mode restored across cold resume")
 	check(bool(lab.shuttle_dock.shuttle.control_prefs.invert_forward), "Saved invert_forward restored across cold resume")
 	check(bool(lab.shuttle_dock.shuttle.flight_assist), "Saved flight_assist restored across cold resume")
+	check(is_equal_approx(float(lab.shuttle_dock.shuttle.control_prefs.rotation_scale), 0.35), "Saved rotation_scale restored across cold resume")
+	check(is_equal_approx(float(lab.shuttle_dock.shuttle.control_prefs.rotation_damping), 0.80), "Saved rotation_damping restored across cold resume")
 	check(int(lab.soundscape.levels["Music"]) == 35, "Saved sound level restored across cold resume")
 	check(not lab.map_enabled, "Saved display map_enabled restored across cold resume")
 	if had_touch and lab.touch_ui:
