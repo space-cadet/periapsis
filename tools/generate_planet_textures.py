@@ -1,4 +1,4 @@
-"""Generate seamless 1024x512 equirectangular Earth & Moon texture maps under art/planets/.
+"""Generate seamless 2048x1024 equirectangular Earth & Moon texture maps under art/planets/.
 
 All heightfields and noise are evaluated on the 3D unit sphere (x, y, z) from (lat, lon)
 so there is ZERO longitude seam and ZERO polar pinching.
@@ -6,14 +6,14 @@ so there is ZERO longitude seam and ZERO polar pinching.
 Run from repository root:
     /opt/homebrew/bin/python3 tools/generate_planet_textures.py
 
-Outputs under art/planets/ (every map < 350 KB):
-    earth_albedo.jpg   (1024x512 RGB JPEG — continents, bathymetry, biomes, polar ice)
-    earth_clouds.png   (1024x512 RGBA PNG — swirling synoptic clouds with alpha)
-    earth_night.jpg    (1024x512 RGB JPEG — coastal & hub city lights masked to land)
-    moon_albedo.jpg    (1024x512 RGB JPEG — lunar maria, highlands, crater rays)
-    moon_bump.jpg      (1024x512 L JPEG   — matched elevation/crater rim bump map)
-    earth_preview.png  (512x512 ray-traced sphere terminator + clouds + night lights)
-    moon_preview.png   (512x512 ray-traced sphere terminator with bump relief)
+Outputs under art/planets/ (target ~300-650 KB per map, budget 650 KB):
+    earth_albedo.jpg   (2048x1024 RGB JPEG — continents, bathymetry, biomes, polar ice)
+    earth_clouds.png   (2048x1024 RGBA PNG — swirling synoptic clouds with alpha)
+    earth_night.jpg    (2048x1024 RGB JPEG — coastal & hub city lights masked to land)
+    moon_albedo.jpg    (2048x1024 RGB JPEG — lunar maria, highlands, crater rays)
+    moon_bump.jpg      (2048x1024 L JPEG   — matched elevation/crater rim bump map)
+    earth_preview.png  (640x640 ray-traced sphere terminator + clouds + night lights)
+    moon_preview.png   (640x640 ray-traced sphere terminator with bump relief)
     audit.json         (dimensions, byte sizes, budget pass/fail, seam RMS checks)
 """
 from __future__ import annotations
@@ -27,8 +27,8 @@ from PIL import Image
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = REPO_ROOT / "art" / "planets"
-W, H = 1024, 512
-BUDGET_KB = 350.0
+W, H = 2048, 1024
+BUDGET_KB = 650.0
 
 
 # ---------------------------------------------------------------------------
@@ -191,13 +191,19 @@ def save_png_quant_or_rgba(arr_u8: np.ndarray, path: Path) -> float:
     img.save(path, "PNG", optimize=True, compress_level=9)
     kb = path.stat().st_size / 1024.0
     if kb >= BUDGET_KB:
-        # Uniform pearl-white RGB keeps lossless 256-level alpha tiny while preserving silky edges.
+        # Uniform pearl-white RGB keeps lossless alpha clean while shrinking size substantially.
         clean = arr_u8.copy()
         clean[..., 0] = 248
         clean[..., 1] = 250
         clean[..., 2] = 255
-        Image.fromarray(clean, mode="RGBA").save(path, "PNG", optimize=True, compress_level=9)
-        kb = path.stat().st_size / 1024.0
+        # Quantize alpha softly in 4-step increments only if still above budget so edges stay silky.
+        for step in (2, 4, 8):
+            c_try = clean.copy()
+            c_try[..., 3] = ((c_try[..., 3] + step // 2) // step * step).clip(0, 255).astype(np.uint8)
+            Image.fromarray(c_try, mode="RGBA").save(path, "PNG", optimize=True, compress_level=9)
+            kb = path.stat().st_size / 1024.0
+            if kb < BUDGET_KB:
+                break
     return round(kb, 1)
 
 
@@ -242,17 +248,17 @@ def build_earth_maps():
     for la, lo, rad, amp, sh in blobs:
         base += spherical_blob(px, py, pz, la, lo, rad * 1.16, amp * 1.08, max(1.25, sh - 0.15))
 
-    # Fine coastline + inland relief detail.
-    continent_n = fbm3(px, py, pz, freq=3.2, octaves=6, gain=0.53, seed=55)
-    fine_n = fbm3(sx, sy, sz, freq=14.0, octaves=4, gain=0.50, seed=77)
-    ridge = ridged3(px, py, pz, freq=5.8, octaves=4, seed=91)
-    elev = base + continent_n * 0.42 + fine_n * 0.095
+    # Fine coastline + inland relief detail (sharpened for 2K orbital altitude clarity).
+    continent_n = fbm3(px, py, pz, freq=3.4, octaves=7, gain=0.54, seed=55)
+    fine_n = fbm3(sx, sy, sz, freq=18.0, octaves=5, gain=0.51, seed=77)
+    ridge = ridged3(px, py, pz, freq=6.8, octaves=5, seed=91)
+    elev = base + continent_n * 0.44 + fine_n * 0.11
     # Raise mountain chains only well inland with sharp ridge definition (no giant white blobs).
-    inland = smoothstep(0.14, 0.44, elev)
-    elev += inland * np.maximum(0.0, ridge - 0.48) * 0.62
+    inland = smoothstep(0.12, 0.40, elev)
+    elev += inland * np.maximum(0.0, ridge - 0.45) * 0.72
 
-    # Sea-level ocean mask & bathymetry.
-    land_mask = smoothstep(-0.014, 0.022, elev)
+    # Sea-level ocean mask & bathymetry (tighter coastline edge at 2K).
+    land_mask = smoothstep(-0.008, 0.014, elev)
     depth = np.clip(-elev / 0.56, 0.0, 1.0)
     abyss_noise = fbm3(sx, sy, sz, freq=7.5, octaves=4, seed=141) * 0.5 + 0.5
 
@@ -316,23 +322,30 @@ def build_earth_maps():
     cz = sx * st + sz * ct
     cy = sy
 
-    # Gentle trade-wind cyclones with smooth swirl (no harsh folding!).
+    # Gentle trade-wind cyclones using unit-sphere Rodrigues' rotation (preserves |c|=1, zero moats!).
     for s_la, s_lo, s_rad, s_dir in [(34, -42, 24, 1.0), (42, 148, 22, 1.0), (-38, 86, 25, -1.0)]:
         bx, by, bz = latlon_vec(s_la, s_lo)
         dot = np.clip(cx * bx + cy * by + cz * bz, -1.0, 1.0)
         ang = np.arccos(dot)
         w_s = np.clip(1.0 - ang / math.radians(s_rad), 0.0, 1.0) ** 2.2
-        rot_a = s_dir * w_s * 1.35
+        rot_a = s_dir * w_s * 0.65 * (0.7 + 0.6 * np.clip(swirl_n + 0.5, 0.0, 1.0))
         ca, sa = np.cos(rot_a), np.sin(rot_a)
-        nx = cx * ca - cz * sa
-        nz = cx * sa + cz * ca
-        cx, cz = mix(cx, nx, w_s), mix(cz, nz, w_s)
+        kx = by * cz - bz * cy
+        ky = bz * cx - bx * cz
+        kz = bx * cy - by * cx
+        kdv = bx * cx + by * cy + bz * cz
+        omc = 1.0 - ca
+        nx = cx * ca + kx * sa + bx * kdv * omc
+        ny = cy * ca + ky * sa + by * kdv * omc
+        nz = cz * ca + kz * sa + bz * kdv * omc
+        nl = np.sqrt(nx * nx + ny * ny + nz * nz) + 1e-6
+        cx, cy, cz = nx / nl, ny / nl, nz / nl
 
-    c_macro = fbm3(cx, cy * 1.45, cz, freq=2.6, octaves=5, gain=0.52, seed=433)
-    c_wisps = fbm3(cx * 1.15, cy * 1.65, cz * 1.15, freq=6.0, octaves=4, gain=0.48, seed=467)
+    c_macro = fbm3(cx, cy * 1.45, cz, freq=2.8, octaves=6, gain=0.53, seed=433)
+    c_wisps = fbm3(cx * 1.18, cy * 1.70, cz * 1.18, freq=7.5, octaves=5, gain=0.49, seed=467)
     band_boost = 0.12 * np.exp(-((abs_lat - 0.05) / 0.12) ** 2) + 0.15 * np.exp(-((abs_lat - 0.50) / 0.19) ** 2)
-    cloud_raw = c_macro * 0.68 + c_wisps * 0.34 + band_boost
-    cloud_alpha = np.clip(smoothstep(-0.02, 0.38, cloud_raw), 0.0, 1.0) ** 1.15
+    cloud_raw = c_macro * 0.66 + c_wisps * 0.36 + band_boost
+    cloud_alpha = np.clip(smoothstep(-0.01, 0.36, cloud_raw), 0.0, 1.0) ** 1.18
     # Uniform bright pure cloud white so PNG compresses silky-smooth alpha cleanly with ZERO dark halo rings!
     clouds_rgba = np.zeros((H, W, 4), dtype=np.uint8)
     clouds_rgba[..., 0] = 248
@@ -348,9 +361,9 @@ def build_earth_maps():
     metro = np.maximum(0.0, fbm3(sx, sy, sz, freq=5.2, octaves=4, seed=521) + 0.18)
     cluster = smoothstep(0.28, 0.78, fbm3(sx + 2.2, sy, sz - 1.3, freq=16.0, octaves=3, seed=563) * 0.5 + 0.5)
     rng = np.random.default_rng(2026)
-    speck_hi = noise3(sx * 92.0, sy * 92.0, sz * 92.0, seed=601)
-    speck_lo = noise3(sx * 36.0, sy * 36.0, sz * 36.0, seed=619)
-    corridor = np.clip((ridged3(sx, sy, sz, freq=15.0, octaves=2, seed=641) - 0.74) * 4.2, 0.0, 1.0)
+    speck_hi = noise3(sx * 138.0, sy * 138.0, sz * 138.0, seed=601)
+    speck_lo = noise3(sx * 48.0, sy * 48.0, sz * 48.0, seed=619)
+    corridor = np.clip((ridged3(sx, sy, sz, freq=20.0, octaves=3, seed=641) - 0.72) * 4.5, 0.0, 1.0)
     region = np.clip((coast_band * 1.45 + metro * 0.92) * habitable, 0.0, 1.6)
     hotspots = [
         (40, -76, 17, 1.15), (34, -118, 12, 0.95), (49, 5, 20, 1.15), (30, 31, 11, 0.95),
@@ -367,13 +380,14 @@ def build_earth_maps():
     glow = smoothstep(0.42, 0.84, speck_lo) * 0.52 * cluster
     roads = corridor * 0.36 * smoothstep(0.18, 0.85, region)
     intensity = np.clip((points * 1.45 + glow + roads) * np.clip(region, 0.0, 1.4), 0.0, 1.0)
-    # Softly mask onto land & outside ice caps so cities hug coastlines naturally.
-    intensity *= smoothstep(0.05, 0.35, land_mask) * (1.0 - ice_mask) * (0.82 + 0.18 * rng.random((H, W), dtype=np.float32))
+    # Softly mask onto land, outside ice caps, and strictly north of ~56°S (no Antarctica dots).
+    lat_norm = lat / (np.pi * 0.5)
+    intensity *= smoothstep(0.05, 0.35, land_mask) * (1.0 - ice_mask) * smoothstep(-0.62, -0.50, lat_norm) * (0.82 + 0.18 * rng.random((H, W), dtype=np.float32))
     night_rgb = np.zeros((H, W, 3), dtype=np.float32)
-    night_rgb[..., 0] = np.clip(intensity * 1.35, 0.0, 1.0)
-    night_rgb[..., 1] = np.clip((intensity ** 1.12) * 0.96, 0.0, 1.0)
-    night_rgb[..., 2] = np.clip((intensity ** 1.55) * 0.50, 0.0, 1.0)
-    night_rgb += (land_mask * 0.012)[..., None] * np.array([0.35, 0.55, 0.95], dtype=np.float32)
+    night_rgb[..., 0] = np.clip(intensity * 1.60, 0.0, 1.0)
+    night_rgb[..., 1] = np.clip((intensity ** 1.12) * 1.12, 0.0, 1.0)
+    night_rgb[..., 2] = np.clip((intensity ** 1.55) * 0.58, 0.0, 1.0)
+    night_rgb += (land_mask * smoothstep(-0.62, -0.50, lat_norm) * 0.012)[..., None] * np.array([0.35, 0.55, 0.95], dtype=np.float32)
     night_u8 = np.clip(night_rgb * 255.0, 0, 255).astype(np.uint8)
     earth_night_path = OUT_DIR / "earth_night.jpg"
     q_ngt, kb_ngt = save_jpeg(night_u8, earth_night_path, start_q=92)
@@ -415,11 +429,11 @@ def build_moon_maps():
     maria_n = fbm3(sx, sy, sz, freq=5.8, octaves=4, seed=733) * 0.24
     maria_mask = smoothstep(0.14, 0.64, maria + maria_n)
 
-    # Rich multi-scale lunar regolith relief.
-    hl_macro = fbm3(sx, sy, sz, freq=3.4, octaves=5, seed=751)
-    hl_med = fbm3(sx, sy, sz, freq=11.0, octaves=4, seed=773)
-    hl_fine = fbm3(sx, sy, sz, freq=28.0, octaves=4, seed=797)
-    rim_jitter = fbm3(sx, sy, sz, freq=16.0, octaves=3, seed=809) * 0.14
+    # Rich multi-scale lunar regolith relief (2K crater rims & ejecta rays).
+    hl_macro = fbm3(sx, sy, sz, freq=3.6, octaves=5, seed=751)
+    hl_med = fbm3(sx, sy, sz, freq=13.0, octaves=5, seed=773)
+    hl_fine = fbm3(sx, sy, sz, freq=38.0, octaves=5, seed=797)
+    rim_jitter = fbm3(sx, sy, sz, freq=20.0, octaves=4, seed=809) * 0.16
 
     height = 0.60 + hl_macro * 0.14 + hl_med * 0.068 + hl_fine * 0.036
     height -= maria_mask * 0.16
@@ -486,13 +500,13 @@ def build_moon_maps():
 
     for cx, cy, cz in zip(*sample_sphere_pts(26)):
         deg = float(rng.uniform(4.2, 9.0))
-        add_crater(float(cx), float(cy), float(cz), math.radians(deg), float(rng.uniform(0.075, 0.118)), False)
-    for cx, cy, cz in zip(*sample_sphere_pts(160)):
+        add_crater(float(cx), float(cy), float(cz), math.radians(deg), float(rng.uniform(0.082, 0.128)), False)
+    for cx, cy, cz in zip(*sample_sphere_pts(190)):
         deg = float(rng.uniform(1.8, 4.3))
-        add_crater(float(cx), float(cy), float(cz), math.radians(deg), float(rng.uniform(0.044, 0.082)), False)
-    for cx, cy, cz in zip(*sample_sphere_pts(640)):
-        deg = float(rng.uniform(0.65, 1.85))
-        add_crater(float(cx), float(cy), float(cz), math.radians(deg), float(rng.uniform(0.022, 0.052)), False)
+        add_crater(float(cx), float(cy), float(cz), math.radians(deg), float(rng.uniform(0.048, 0.090)), False)
+    for cx, cy, cz in zip(*sample_sphere_pts(900)):
+        deg = float(rng.uniform(0.50, 1.80))
+        add_crater(float(cx), float(cy), float(cz), math.radians(deg), float(rng.uniform(0.024, 0.056)), False)
 
     # Smooth normalized heightfield with safe margin so zero crater bowls clip black!
     bump = np.clip((height - 0.16) / 0.80, 0.04, 0.98)
@@ -543,7 +557,7 @@ def render_sphere_preview(
     night: np.ndarray | None = None,
     bump: np.ndarray | None = None,
     atmosphere: bool = False,
-    res: int = 440,
+    res: int = 640,
 ):
     yy, xx = np.mgrid[0:res, 0:res].astype(np.float32)
     px = (xx - res * 0.5) / (res * 0.42)
@@ -559,7 +573,7 @@ def render_sphere_preview(
 
     pz = np.sqrt(np.maximum(0.0, 1.0 - r2))
     # Rotate viewing angle slightly so continents/maria read richly.
-    yaw = math.radians(-26.0 if night is not None else 18.0)
+    yaw = math.radians(-62.0 if night is not None else 18.0)
     cy, sy = math.cos(yaw), math.sin(yaw)
     nx = px * cy + pz * sy
     ny = py
@@ -654,15 +668,16 @@ def _height_to_normal(h: np.ndarray, strength: float = 3.2) -> np.ndarray:
 
 def build_asset_micro_maps():
     res = 256
-    # Gold Kapton crinkled MLI foil micro-maps for comm_satellite.
+    # Gold Kapton crinkled MLI foil micro-maps for comm_satellite (upgraded to 512px for v2 crispness).
+    foil_res = 512
     foil_dir = REPO_ROOT / "art" / "comm_satellite" / "textures"
     foil_dir.mkdir(parents=True, exist_ok=True)
-    h1 = np.abs(_tileable_fbm(res, 91, 4) * 2.0 - 1.0)
-    h2 = np.abs(_tileable_fbm(res, 137, 5) * 2.0 - 1.0)
-    hf = np.clip(1.0 - (h1 * 0.55 + h2 * 0.45) * 1.45, 0.0, 1.0)
-    Image.fromarray(_height_to_normal(hf, 5.2)).save(foil_dir / "foil_norm.png", "PNG", optimize=True)
-    rf = np.clip((0.18 + hf * 0.22) * 255.0, 0, 255).astype(np.uint8)
-    Image.fromarray(np.stack([rf, rf, rf], axis=-1)).save(foil_dir / "foil_rough.jpg", "JPEG", quality=82, optimize=True)
+    h1 = np.abs(_tileable_fbm(foil_res, 91, 5) * 2.0 - 1.0)
+    h2 = np.abs(_tileable_fbm(foil_res, 137, 6) * 2.0 - 1.0)
+    hf = np.clip(1.0 - (h1 * 0.52 + h2 * 0.48) * 1.55, 0.0, 1.0)
+    Image.fromarray(_height_to_normal(hf, 6.2)).save(foil_dir / "foil_norm.png", "PNG", optimize=True)
+    rf = np.clip((0.16 + hf * 0.24) * 255.0, 0, 255).astype(np.uint8)
+    Image.fromarray(np.stack([rf, rf, rf], axis=-1)).save(foil_dir / "foil_rough.jpg", "JPEG", quality=84, optimize=True)
 
     # Pitted porous asteroid regolith micro-maps for asteroid_cluster.
     rock_dir = REPO_ROOT / "art" / "asteroid_cluster" / "textures"
@@ -739,7 +754,7 @@ def main():
     }
     (OUT_DIR / "audit.json").write_text(json.dumps(audit, indent=2) + "\n", encoding="utf-8")
     if not audit["all_ok"]:
-        raise SystemExit("One or more planetary textures exceeded the 350 KB budget!")
+        raise SystemExit(f"One or more planetary textures exceeded the {BUDGET_KB:.0f} KB budget!")
 
 
 if __name__ == "__main__":

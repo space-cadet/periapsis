@@ -95,6 +95,61 @@ def apply_micro_pbr_maps(mat, style: str = "brushed", scale: float = 1.0, normal
     nt.links.new(n_node.outputs["Normal"], bsdf.inputs["Normal"])
 
 
+def apply_orbital_hull_maps(mat, scale: float = 1.0, normal_strength: float = 0.34, use_albedo: bool = True, albedo_mix: float = 1.0):
+    """Attach the shared 1024x1024 orbital hull trim sheet (albedo/norm/rough) for glTF-clean PBR detail."""
+    alb_file = TEX_DIR / "orbital_hull_albedo.jpg"
+    rough_file = TEX_DIR / "orbital_hull_rough.png"
+    if not rough_file.exists():
+        rough_file = TEX_DIR / "orbital_hull_rough.jpg"
+    norm_file = TEX_DIR / "orbital_hull_norm.png"
+    if not (rough_file.exists() and norm_file.exists()):
+        apply_micro_pbr_maps(mat, style="panel", scale=scale, normal_strength=normal_strength)
+        return
+    if not mat.use_nodes:
+        return
+    nt = mat.node_tree
+    bsdf = nt.nodes.get("Principled BSDF")
+    if bsdf is None:
+        return
+
+    tex_coord = nt.nodes.new("ShaderNodeTexCoord")
+    mapping = nt.nodes.new("ShaderNodeMapping")
+    mapping.inputs["Scale"].default_value = (scale, scale, scale)
+    nt.links.new(tex_coord.outputs["UV"], mapping.inputs["Vector"])
+
+    if use_albedo and alb_file.exists():
+        base_col = tuple(bsdf.inputs["Base Color"].default_value)
+        a_tex = nt.nodes.new("ShaderNodeTexImage")
+        a_img = bpy.data.images.load(str(alb_file), check_existing=True)
+        a_img.colorspace_settings.name = "sRGB"
+        a_tex.image = a_img
+        nt.links.new(mapping.outputs["Vector"], a_tex.inputs["Vector"])
+        mix_node = nt.nodes.new("ShaderNodeMix")
+        mix_node.data_type = "RGBA"
+        mix_node.blend_type = "MULTIPLY"
+        mix_node.inputs["Factor"].default_value = 1.0
+        nt.links.new(a_tex.outputs["Color"], mix_node.inputs["A"])
+        mix_node.inputs["B"].default_value = base_col
+        nt.links.new(mix_node.outputs["Result"], bsdf.inputs["Base Color"])
+
+    r_tex = nt.nodes.new("ShaderNodeTexImage")
+    r_img = bpy.data.images.load(str(rough_file), check_existing=True)
+    r_img.colorspace_settings.name = "Non-Color"
+    r_tex.image = r_img
+    nt.links.new(mapping.outputs["Vector"], r_tex.inputs["Vector"])
+    nt.links.new(r_tex.outputs["Color"], bsdf.inputs["Roughness"])
+
+    n_tex = nt.nodes.new("ShaderNodeTexImage")
+    n_img = bpy.data.images.load(str(norm_file), check_existing=True)
+    n_img.colorspace_settings.name = "Non-Color"
+    n_tex.image = n_img
+    n_node = nt.nodes.new("ShaderNodeNormalMap")
+    n_node.inputs["Strength"].default_value = normal_strength
+    nt.links.new(mapping.outputs["Vector"], n_tex.inputs["Vector"])
+    nt.links.new(n_tex.outputs["Color"], n_node.inputs["Color"])
+    nt.links.new(n_node.outputs["Normal"], bsdf.inputs["Normal"])
+
+
 def collect_scene_metrics(objects):
     """Return metric bounding box, vert/tri counts, material count, and armature bone count."""
     verts = 0

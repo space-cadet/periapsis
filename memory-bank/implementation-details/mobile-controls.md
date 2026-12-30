@@ -39,10 +39,15 @@ MORE → Settings → AI & voice opens masked key entry, provider selection, sea
 
 Asterion `0.8.3` adds a 6-wedge radial action wheel (`game/touch.gd`), 3-slot weapon cycling (`rifle`, `pistol`, `mag_tool`), and a contextual `Y`/`H` world prompt (`game/world_prompt.gd`) for supply lockers and dropped packs.
 
-## Flight controls & checkpoint sync (0.8.8)
+## Unified Settings & Graphics Controls (0.8.8-9)
 
-Inside the Shuttle cockpit (`game/shuttle_flight.gd`), `SETTINGS` (node `CONTROLS`, `KEY_O`) opens the 3-tab `ControlsPanel` (**Handling**: `Turn Sensitivity` `0.20–1.50×`, `Turn Damping` `0–100%` with `8%` deadzone/`1.65` expo curve, `Thrust Power` `0.50–1.50×`, `PropulsionModeButton` [`CRUISE COUPLED` / `FULL COUPLED` / `NEWTONIAN`], and `FlightAssistButton`; **Axes**: 6 axis inversions; **HUD & Ship**: `SWAP PADS`, `ARRANGE & REASSIGN HUD`, `RESET HUD LAYOUT`, `VOICE COACH`, and `RECOVER TO BAY 01`). Preferences persist in `user://flight-controls-v1.cfg` (`user://test-flight-controls.cfg` under `--script`/`--test-controls`) and sync live with the main terminal's **`Settings → Shuttle flight`** section.
+`game/station_terminal.gd` (`layer = 24`, `api_settings.gd` `layer = 30`) is the **single unified Settings UI** for both on-foot station and Shuttle cockpit (`external_settings_handler = true`, opens as `Unified Settings · Shuttle Cockpit` and closes on `Resume`/`Esc`/`Tab`/`O`). Sidebar sections (preserving `Touch controls` at index `2`, `y=340..394`):
+- **`Graphics`**: `Performance`/`Balanced`/`High` presets, `MSAA` (`Off`/`2×`/`4×`), `Render scale` (`75–100%`), `Shadows` (`Off`/`Standard`/`Orbital 4-Split`), `Reset graphics`, plus `HUD & MINIMAP` (`Hide/Show map`). Stored via `atrium.gd` `graphics_prefs` (`user://test-station-display.cfg` in tests) and applied live to `Viewport` and `DockSun`.
+- **`Sound`**: Per-channel sliders/mutes plus `Mute all` / `Reset audio`.
+- **`Touch controls`**: On-foot layout/sensitivity/opacity editor.
+- **`Shuttle flight`**: 3 sub-tabs (`Handling`, `Axes`, `HUD & Ship`) including `Turn Sensitivity` (`0.20–1.50×`), `Turn Damping` (`0–100%`), `Propulsion Mode`, `Flight Assist`, `HUD view` (`TACTICAL`/`CLASSIC`/`MINIMAL`), `Camera` (`COCKPIT`/`CHASE`), and `Reset flight defaults`.
+- **`AI & voice`**: Opens `api_settings.gd` masked provider/key/voice configuration.
 
-The main station terminal (`game/station_terminal.gd`) uses framed cards across `Start`, `Profile` (with health bar and loadout grid), `Map`, `Residents`, `Journal`, `Actions` (5-item Equipment row including `Mag-boots`, Station/Simulation, Manual checkpoint), and `Settings` (`Display`, `Sound` with `Mute all` / `Reset audio`, `Touch controls`, `Shuttle flight`, and `AI & voice`). `touch.gd` also releases held inputs on `_exit_tree()` and when `api_settings.open()` runs.
+`touch.gd` releases held inputs on `_exit_tree()` and when `api_settings.open()` runs. Standalone `ShuttleDock` retains the 3-tab `ControlsPanel` fallback.
 
-As of Asterion `0.8.8` build `35`, `checkpoint.gd` also stores a synchronized `settings` snapshot (`flight`, `touch`, `sound`, `display`) inside checkpoints alongside the standalone `user://*.cfg` files so `Continue` and `Load manual save` restore control settings with the game state. Isolated `--script` tests keep `persist_to_cfg = false` so live player `.cfg` files remain untouched.
+As of Asterion `0.8.8-9` (`versionCode=38`), `checkpoint.gd` stores a synchronized `settings` snapshot (`flight`, `touch`, `sound`, `display` including `graphics_prefs`, `hud_view`, `camera_view`) inside checkpoints alongside standalone `user://*.cfg` files. Isolated `--script` tests keep `persist_to_cfg = false`.

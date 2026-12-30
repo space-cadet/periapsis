@@ -20,7 +20,8 @@ var message_offset := 0
 var return_to := ""
 var startup := false
 var refresh_at := 0
-var section := "Display"
+var section := "Graphics"
+var shuttle_subtab := "handling"
 var slider := -1
 var drag_key := ""
 var bars := {}
@@ -29,7 +30,7 @@ var readouts := {}
 func _ready():
  game = get_parent()
  state = game.station
- layer = 8
+ layer = 24
  process_mode = Node.PROCESS_MODE_ALWAYS
  health_hud.game = game
  add_child(health_hud)
@@ -145,6 +146,8 @@ func button(title: String,x: int,y: int,w: int,action: Callable,accent := false,
  return b
 
 func open(tab := "Profile"):
+ visible = true
+ var in_cockpit: bool = game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded
  if page=="":
   previous_mouse = Input.mouse_mode
   Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -210,6 +213,10 @@ func open(tab := "Profile"):
  button("Back" if startup else "Resume",906,15,158,back,false,52)
  if startup:
   label("Settings",44,104,540,30,ICE)
+  settings()
+  return
+ if in_cockpit and tab=="Settings":
+  label("Unified Settings   ·   Shuttle Cockpit",44,104,680,26,ICE)
   settings()
   return
  for i in TABS.size():
@@ -463,28 +470,41 @@ func perform(code: Key):
  game._unhandled_input(event)
 
 func settings():
- var sections := ["Display","Sound"]
+ var sections := ["Graphics","Sound"]
  if game.touch_mode:
   sections.append("Touch controls")
  sections.append("Shuttle flight")
+ if section=="Display":
+  section = "Graphics"
  if section not in sections:
-  section = "Display"
+  section = "Graphics"
  card(24,172,264,444)
  for i in sections.size():
   var title: String = sections[i]
   button(title,34,188+i*76,244,select_section.bind(title),section==title,54)
  button("AI & voice",34,188+sections.size()*76,244,provider,false,54)
+ var in_cockpit: bool = game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded
  match section:
-  "Display":
-   card(304,172,756,202,"HUD & MINIMAP")
-   label("Tap the minimap to open the full station map." if game.touch_mode else "Click the minimap with the cursor released to open the map.",328,214,708,19)
-   label("Terminal remains accessible via MORE (touch) or Tab / F2 (desktop) when hidden.",328,248,708,16,Color("96b8c4"))
-   button("Hide map" if game.map_enabled else "Show map",328,294,240,toggle_map,false,54)
-   label("Map is currently "+("VISIBLE" if game.map_enabled else "HIDDEN"),590,308,420,18,ICE if game.map_enabled else AMBER)
-   card(304,388,756,228,"CONTROLS & ACCESS")
-   label("On foot:  WASD Move  ·  Space Jump  ·  E Interact  ·  Tab Terminal" if not game.touch_mode else "On foot:  Left pad Move  ·  Drag right Look  ·  MORE Settings",328,434,708,17,Color("d8f0f2"))
-   label("Shuttle:  O / SETTINGS opens Orientation Sensitivity, Damping & Axes",328,476,708,17,Color("d8f0f2"))
-   label("Preferences save automatically and sync with checkpoints.",328,530,708,16,Color("96b8c4"))
+  "Graphics":
+   var gp: Dictionary = game.graphics_prefs if game.get("graphics_prefs") is Dictionary else {"preset":"balanced","msaa":1,"render_scale":0.9,"shadows":"orbital"}
+   var preset: String = str(gp.get("preset","balanced"))
+   var msaa := int(gp.get("msaa",1))
+   var msaa_txt := "Off" if msaa==0 else ("2×" if msaa==1 else "4×")
+   var rscale := roundi(float(gp.get("render_scale",0.9))*100.0)
+   var sh: String = str(gp.get("shadows","orbital"))
+   var sh_txt := "Off" if sh=="off" else ("Standard" if sh=="standard" else "Orbital 4-Split")
+   card(304,172,756,276,"GRAPHICS QUALITY")
+   button("Performance",326,210,228,set_gfx_preset.bind("performance"),preset=="performance",48)
+   button("Balanced",568,210,228,set_gfx_preset.bind("balanced"),preset=="balanced",48)
+   button("High",810,210,228,set_gfx_preset.bind("high"),preset=="high",48)
+   button("MSAA: "+msaa_txt,326,274,348,cycle_msaa,false,50)
+   button("Render scale: %d%%"%rscale,690,274,348,cycle_render_scale,false,50)
+   button("Shadows: "+sh_txt,326,340,348,cycle_shadows,false,50)
+   button("Reset graphics",690,340,348,set_gfx_preset.bind("balanced"),false,50)
+   label("2×/4× MSAA and Orbital 4-Split shadows sharpen external trusses, bays, and ships.",326,404,708,15,Color("96b8c4"))
+   card(304,460,756,156,"HUD & MINIMAP")
+   button("Hide map" if game.map_enabled else "Show map",326,506,240,toggle_map,false,52)
+   label("Map is "+("VISIBLE" if game.map_enabled else "HIDDEN")+"  ·  Open Settings via MORE / Tab / F2 / O",588,520,452,16,ICE if game.map_enabled else AMBER)
   "Sound":
    card(304,172,756,444,"AUDIO MIXER")
    label("Tap a channel to mute or restore  ·  Drag bars to adjust",510,182,530,15,Color("96b8c4"))
@@ -516,26 +536,161 @@ func settings():
    label(ui.error_text,330,540,682,18,AMBER)
   "Shuttle flight":
    var fp: Dictionary = game.flight_settings_dict() if game.has_method("flight_settings_dict") else {}
-   var pmode: String = str(fp.get("propulsion_mode","cruise"))
-   var pmode_label := "Mode: CRUISE COUPLED" if pmode=="cruise" else ("Mode: FULL COUPLED" if pmode=="coupled" else "Mode: NEWTONIAN")
-   var assist_on := bool(fp.get("flight_assist",false))
-   var voice_on := bool(fp.get("voice_tutorial",true))
-   card(304,172,756,236,"ORIENTATION & THRUST")
-   label("Turn sensitivity",326,224,228,19)
-   add_bar("FlightTurnSens",572,206,456)
-   label("Turn damping",326,288,228,19)
-   add_bar("FlightTurnDamp",572,270,456)
-   label("Thrust power",326,352,228,19)
-   add_bar("FlightThrust",572,334,456)
-   card(304,420,756,196,"FLIGHT MODE & ASSISTANCE")
-   button(pmode_label,326,462,432,cycle_flight_mode,pmode=="cruise",52)
-   button("Flight assist: "+("ON" if assist_on else "OFF"),774,462,264,toggle_flight_assist_setting,assist_on,52)
-   button("Voice coach: "+("ON" if voice_on else "TEXT ONLY"),326,532,352,toggle_flight_voice_setting,voice_on,52)
-   button("Reset flight defaults",694,532,344,reset_flight_defaults,false,52)
+   button("Handling",304,172,244,select_shuttle_subtab.bind("handling"),shuttle_subtab=="handling",44)
+   button("Axes",560,172,244,select_shuttle_subtab.bind("axes"),shuttle_subtab=="axes",44)
+   button("HUD & Ship",816,172,244,select_shuttle_subtab.bind("hud"),shuttle_subtab=="hud",44)
+   if shuttle_subtab=="handling":
+    var pmode: String = str(fp.get("propulsion_mode","cruise"))
+    var pmode_label := "Mode: CRUISE COUPLED" if pmode=="cruise" else ("Mode: FULL COUPLED" if pmode=="coupled" else "Mode: NEWTONIAN")
+    var assist_on := bool(fp.get("flight_assist",false))
+    var hv: String = str(fp.get("hud_view","tactical"))
+    var hv_label := "HUD view: "+("TACTICAL" if hv=="tactical" else ("CLASSIC" if hv=="classic" else "MINIMAL"))
+    var cv: String = str(fp.get("camera_view","cockpit"))
+    var cv_label := "Camera: "+("CHASE" if cv=="chase" else "COCKPIT")
+    card(304,228,756,208,"ORIENTATION & THRUST")
+    label("Turn sensitivity",326,274,228,19)
+    add_bar("FlightTurnSens",572,256,456)
+    label("Turn damping",326,330,228,19)
+    add_bar("FlightTurnDamp",572,312,456)
+    label("Thrust power",326,386,228,19)
+    add_bar("FlightThrust",572,368,456)
+    card(304,448,756,168,"MODE, HUD VIEW & CAMERA")
+    button(pmode_label,324,486,352,cycle_flight_mode,pmode=="cruise",48)
+    button("Flight assist: "+("ON" if assist_on else "OFF"),690,486,348,toggle_flight_assist_setting,assist_on,48)
+    button(hv_label,324,548,352,cycle_flight_hud_setting,hv=="tactical",48)
+    button(cv_label,690,548,348,cycle_flight_cam_setting,cv=="chase",48)
+   elif shuttle_subtab=="axes":
+    card(304,228,370,304,"ROTATION AXES",Color("66502b"))
+    var r_axes := [["invert_pitch","Pitch"],["invert_yaw","Yaw"],["invert_roll","Roll"]]
+    for ai in r_axes.size():
+     var key: String = r_axes[ai][0]
+     var inv := bool(fp.get(key,false))
+     button("%s: %s"%[r_axes[ai][1],"Inverted" if inv else "Normal"],324,276+ai*76,330,toggle_flight_axis.bind(key),inv,52)
+    card(690,228,370,304,"THRUST AXES",Color("255d4a"))
+    var t_axes := [["invert_forward","Forward / Back"],["invert_strafe","Strafe L / R"],["invert_vertical","Vertical U / D"]]
+    for ai in t_axes.size():
+     var key: String = t_axes[ai][0]
+     var inv := bool(fp.get(key,false))
+     button("%s: %s"%[t_axes[ai][1],"Inverted" if inv else "Normal"],710,276+ai*76,330,toggle_flight_axis.bind(key),inv,52)
+    button("Reset flight defaults",304,552,340,reset_flight_defaults,false,52)
+    label("Changes apply immediately and sync with checkpoints.",662,566,398,15,Color("96b8c4"))
+   else:
+    var voice_on := bool(fp.get("voice_tutorial",true))
+    var swapped := false
+    if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.shuttle != null:
+     swapped = bool(game.shuttle_dock.shuttle.swap_pads)
+    else:
+     var fcfg := ConfigFile.new()
+     if fcfg.load(game._flight_prefs_path()) == OK:
+      swapped = bool(fcfg.get_value("flight","swap_pads",false))
+    card(304,228,756,184,"COCKPIT HUD & COACH")
+    button("Swap flight pads (SWAPPED)" if swapped else "Swap flight pads",324,268,348,swap_shuttle_pads,swapped,50)
+    button("Arrange flight HUD",688,268,350,arrange_shuttle_hud,false,50).disabled = not (in_cockpit and game.touch_mode)
+    button("Reset flight layout",324,336,348,reset_shuttle_layout,false,50)
+    button("Voice coach: "+("ON" if voice_on else "TEXT ONLY"),688,336,350,toggle_flight_voice_setting,voice_on,50)
+    card(304,426,756,190,"SHIP RECOVERY & DEFAULTS",Color("b9772c"))
+    label("Tow the shuttle safely back to Bay 01 if wedged or far off course. Reset restores default flight prefs.",324,464,714,16,Color("d8c4a6"))
+    var can_rec: bool = game.has_method("in_shuttle_dock") and game.in_shuttle_dock()
+    button("Recover to Bay 01",324,520,348,recover_shuttle_from_panel,can_rec,52).disabled = not can_rec
+    button("Reset flight defaults",688,520,350,reset_flight_defaults,false,52)
 
 func select_section(title: String):
  section = title
  open("Settings")
+
+func select_shuttle_subtab(tab_id: String):
+ shuttle_subtab = tab_id
+ open("Settings")
+
+func set_gfx_preset(preset: String):
+ if game.has_method("set_graphics_preset"):
+  game.set_graphics_preset(preset,true)
+ open("Settings")
+
+func cycle_msaa():
+ if not game.has_method("set_graphics_option"):
+  return
+ var cur := int(game.graphics_prefs.get("msaa",1))
+ game.set_graphics_option("msaa",(cur+1)%3,true)
+ open("Settings")
+
+func cycle_render_scale():
+ if not game.has_method("set_graphics_option"):
+  return
+ var steps := [0.75,0.85,0.90,1.00]
+ var cur := float(game.graphics_prefs.get("render_scale",0.90))
+ var nxt := 0.75
+ for i in steps.size():
+  if absf(cur-steps[i])<0.03:
+   nxt = steps[(i+1)%steps.size()]
+   break
+ game.set_graphics_option("render_scale",nxt,true)
+ open("Settings")
+
+func cycle_shadows():
+ if not game.has_method("set_graphics_option"):
+  return
+ var cur: String = str(game.graphics_prefs.get("shadows","orbital"))
+ var nxt := "standard" if cur=="off" else ("orbital" if cur=="standard" else "off")
+ game.set_graphics_option("shadows",nxt,true)
+ open("Settings")
+
+func cycle_flight_hud_setting():
+ if not game.has_method("flight_settings_dict"):
+  return
+ var cur: String = str(game.flight_settings_dict().get("hud_view","tactical"))
+ var nxt := "classic" if cur=="tactical" else ("minimal" if cur=="classic" else "tactical")
+ game.set_flight_setting("hud_view",nxt,true)
+ open("Settings")
+
+func cycle_flight_cam_setting():
+ if not game.has_method("flight_settings_dict"):
+  return
+ var cur: String = str(game.flight_settings_dict().get("camera_view","cockpit"))
+ var nxt := "chase" if cur=="cockpit" else "cockpit"
+ game.set_flight_setting("camera_view",nxt,true)
+ open("Settings")
+
+func toggle_flight_axis(key: String):
+ if not game.has_method("flight_settings_dict"):
+  return
+ var cur := bool(game.flight_settings_dict().get(key,false))
+ game.set_flight_setting(key,not cur,true)
+ open("Settings")
+
+func swap_shuttle_pads():
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.shuttle != null:
+  game.shuttle_dock.shuttle.swap_flight_pads()
+ else:
+  var cfg := ConfigFile.new()
+  var path: String = game._flight_prefs_path()
+  cfg.load(path)
+  cfg.set_value("flight","swap_pads",not bool(cfg.get_value("flight","swap_pads",false)))
+  cfg.save(path)
+ open("Settings")
+
+func arrange_shuttle_hud():
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.shuttle != null:
+  close()
+  game.shuttle_dock.shuttle.enter_layout_edit()
+
+func reset_shuttle_layout():
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.shuttle != null:
+  game.shuttle_dock.shuttle.reset_layout()
+ else:
+  var cfg := ConfigFile.new()
+  var path: String = game._flight_prefs_path()
+  cfg.load(path)
+  cfg.set_value("flight","swap_pads",false)
+  if cfg.has_section("layout"):
+   cfg.erase_section("layout")
+  cfg.save(path)
+ open("Settings")
+
+func recover_shuttle_from_panel():
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock():
+  close()
+  game.shuttle_dock.recover_to_bay()
 
 var unmuted := {}
 
@@ -684,9 +839,12 @@ func reset_controls():
 
 func toggle_map():
  game.map_enabled = not game.map_enabled
- var cfg := ConfigFile.new()
- cfg.set_value("hud","map",game.map_enabled)
- cfg.save("user://station-display.cfg")
+ if game.has_method("save_display_prefs"):
+  game.save_display_prefs()
+ else:
+  var cfg := ConfigFile.new()
+  cfg.set_value("hud","map",game.map_enabled)
+  cfg.save("user://station-display.cfg")
  open("Settings")
 
 func controls():
@@ -713,7 +871,8 @@ func _input(event):
    open("Map")
   return
  if event is InputEventKey and event.pressed and not event.echo:
-  if event.keycode in [KEY_ESCAPE,KEY_TAB]:
+  var in_cockpit_settings: bool = page=="Settings" and game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded
+  if event.keycode in [KEY_ESCAPE,KEY_TAB] or (in_cockpit_settings and event.keycode==KEY_O):
    if page!="Start":
     back()
   elif event.keycode==KEY_ENTER and page=="Start":

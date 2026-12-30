@@ -1,0 +1,53 @@
+{
+  "verts": 1824,
+  "tris": 3132,
+  "materials": 11,
+  "bones": 0,
+  "size_m": [
+    22.9,
+    6.03,
+    8.551
+  ],
+  "min_m": [
+    -11.45,
+    -3.962,
+    -4.001
+  ],
+  "max_m": [
+    11.45,
+    2.068,
+    4.55
+  ],
+  "center_m": [
+    0.0,
+    -0.947,
+    0.274
+  ],
+  "asset_id": "hangar_collar",
+  "godot_size_m": [
+    22.9,
+    8.551,
+    6.03
+  ],
+  "nodes": [
+    "HangarCollar",
+    "CollarLights"
+  ],
+  "root_node": "HangarCollar",
+  "version": 1,
+  "bay_nominal_m": [
+    18.0,
+    5.8
+  ],
+  "clear_aperture_width_m": 12.6,
+  "clear_aperture_height_m": 5.8,
+  "clear_aperture_center_z_m": 0.0,
+  "aperture_clearance_ok": true,
+  "articulated_nodes": [
+    "CollarLights"
+  ],
+  "orientation": "Overhead gantry on Godot +Y (Blender +Z), floor apron lip on Godot -Y (Blender -Z), depth centered at z=0",
+  "glb_kb": 462.9,
+  "budget_kb": 1200.0,
+  "budget_ok": true
+}

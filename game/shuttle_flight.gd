@@ -8,6 +8,9 @@ signal fire_requested
 signal course_toggle_requested
 signal voice_tutorial_changed(enabled: bool)
 signal flight_mode_changed(mode: int)
+signal settings_requested(force_state: int)
+signal camera_view_changed(view_mode: String)
+signal auto_dock_changed(active: bool)
 
 enum FlightMode { DOCKED, FREE }
 
@@ -29,6 +32,8 @@ const DOCK_DISTANCE := 18.0
 const DOCK_SPEED := 2.2
 const DOCK_SPIN := 0.45
 const DOCK_ALIGNMENT_RAD := 0.61
+const AUTO_DOCK_DISTANCE := 65.0
+const AUTO_DOCK_LATERAL := 32.0
 
 var flight_mode := FlightMode.DOCKED
 var home_transform := Transform3D.IDENTITY
@@ -36,6 +41,8 @@ var hull_health := 100.0
 var launch_enabled := false
 var flight_assist := false
 var tutorial_limiter := false
+var external_settings_handler := false
+var auto_dock_active := false
 var last_thrust_level := 0.0
 var controls_prefs_path := CONTROLS_PREFS_PATH
 var control_prefs := {
@@ -51,6 +58,8 @@ var control_prefs := {
  "voice_tutorial": true,
  "propulsion_mode": "cruise",
  "flight_assist": false,
+ "hud_view": "tactical",
+ "camera_view": "cockpit",
 }
 var control_layout := {}
 var swap_pads := false
@@ -82,6 +91,8 @@ var translation_pad: Control
 var rotation_pad: Control
 var readout_label: Label
 var controls_button: Button
+var hud_button: Button
+var auto_dock_button: Button
 var course_button: Button
 var fire_button: Button
 var assist_button: Button
@@ -275,7 +286,7 @@ class FlightReticle extends Control:
      draw_line(center + Vector2(sx * 7.0, sy * 7.0), center + Vector2(sx * 16.0, sy * 16.0), hm_col, 2.4, true)
 
   if cam != null and is_instance_valid(cam):
-   # Subtle station-plane artificial horizon / roll ladder in FREE flight.
+   # Artificial horizon / roll ladder with explicit Bay 01 "UP" marker in FREE flight.
    if ship.flight_mode == 1:
     var rel_basis: Basis = ship.home_transform.basis.orthonormalized().inverse() * ship.global_basis.orthonormalized()
     var fwd_r: Vector3 = -rel_basis.z
@@ -283,18 +294,24 @@ class FlightReticle extends Control:
     var up_r: Vector3 = rel_basis.y
     var pitch_rad := asin(clampf(fwd_r.y, -1.0, 1.0))
     var roll_rad := atan2(right_r.y, up_r.y)
-    var h_col := Color(cyan.r, cyan.g, cyan.b, 0.36)
+    var roll_deg := rad_to_deg(roll_rad)
+    var up_aligned := absf(roll_deg) < 12.0 and up_r.y > 0.5
+    var h_col := Color(green.r, green.g, green.b, 0.55) if up_aligned else Color(cyan.r, cyan.g, cyan.b, 0.42)
     var r_axis := Vector2(cos(-roll_rad), sin(-roll_rad))
     var u_axis := Vector2(-sin(-roll_rad), cos(-roll_rad))
     var h_center: Vector2 = center + u_axis * clampf(pitch_rad * 120.0, -90.0, 90.0)
     for side: float in [-1.0, 1.0]:
      var p0: Vector2 = h_center + r_axis * (side * 58.0)
      var p1: Vector2 = h_center + r_axis * (side * 106.0)
-     draw_line(p0, p1, h_col, 1.6, true)
-     draw_line(p0, p0 + u_axis * 10.0, h_col, 1.6, true)
-    # Zenith roll caret at top of subtle roll arc
+     draw_line(p0, p1, h_col, 2.0, true)
+     draw_line(p0, p0 + u_axis * 10.0, h_col, 2.0, true)
+    # Prominent zenith "▲ BAY UP" indicator pointing toward Bay 01 +Y.
     var caret_base := center + u_axis * -96.0
-    draw_colored_polygon(PackedVector2Array([caret_base, caret_base + r_axis * 5.0 + u_axis * -7.0, caret_base - r_axis * 5.0 + u_axis * -7.0]), Color(cyan.r, cyan.g, cyan.b, 0.48))
+    var up_col := green if up_aligned else Color("7ef2ff")
+    draw_colored_polygon(PackedVector2Array([caret_base, caret_base + r_axis * 6.0 + u_axis * -9.0, caret_base - r_axis * 6.0 + u_axis * -9.0]), up_col)
+    if str(ship.control_prefs.get("hud_view", "tactical")) != "minimal":
+     var up_lbl_pt := center + u_axis * -118.0 + Vector2(-46.0, 4.0)
+     draw_string(font, up_lbl_pt, "▲ BAY UP  %+03.0f°" % roll_deg, HORIZONTAL_ALIGNMENT_CENTER, 92.0, 11, up_col)
 
    # Prograde / retrograde velocity markers + drift tether line
    var speed: float = ship.linear_velocity.length()
@@ -421,34 +438,112 @@ class FlightReticle extends Control:
       var lbl_pt: Vector2 = center + s_dir * (steer_radius + 28.0) + Vector2(-46.0, 4.0)
       draw_string(font, lbl_pt, steer_label, HORIZONTAL_ALIGNMENT_CENTER, 92.0, 12, steer_col)
 
-  # Subtle throttle / speed bar on left edge below readout
-  var bar_x := 26.0
-  var bar_y := 104.0
-  var bar_w := 148.0
-  var bar_h := 6.0
+  # HUD view-specific telemetry layout: tactical (center-ring), classic (larger top-left), minimal (clean boresight).
+  var hud_view: String = str(ship.control_prefs.get("hud_view", "tactical"))
   var thrust_frac := clampf(float(ship.last_thrust_level) / 1.5, 0.0, 1.0)
-  draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.06, 0.16, 0.22, 0.72))
+  var speed_val: float = ship.linear_velocity.length()
+  var pmode: String = str(ship.control_prefs.get("propulsion_mode", "cruise"))
+  var pmode_txt: String = "CRUISE" if pmode == "cruise" else ("COUPLED" if pmode == "coupled" else "NEWTONIAN")
+  var pmode_col: Color = green if pmode == "cruise" else (cyan if pmode == "coupled" else amber)
+  var damp_pct: int = roundi(float(ship.control_prefs.get("rotation_damping", 0.5)) * 100.0)
+  var cs2: Dictionary = ship.hud_course_state
+  var auto_on: bool = bool(ship.auto_dock_active)
+  var auto_ok: bool = ship.can_auto_dock(ship.home_transform)
+
+  if hud_view == "minimal":
+   if auto_on:
+    draw_string(font, Vector2(center.x - 110.0, 62.0), "AUTO-DOCK ACTIVE", HORIZONTAL_ALIGNMENT_CENTER, 220.0, 15, green)
+   elif auto_ok:
+    draw_string(font, Vector2(center.x - 110.0, 62.0), "AUTO-DOCK READY", HORIZONTAL_ALIGNMENT_CENTER, 220.0, 13, Color("7ef2ff"))
+   return
+
+  if hud_view == "tactical":
+   # Left center-ring telemetry chip: bold Speed, vertical Throttle bar, signed local drift bars.
+   var lw := 136.0
+   var lh := 142.0
+   var lrect := Rect2(center.x - 286.0, center.y - lh * 0.5, lw, lh)
+   draw_rect(lrect, Color(0.025, 0.085, 0.13, 0.62))
+   draw_rect(lrect, Color(cyan.r, cyan.g, cyan.b, 0.42), false, 1.4)
+   draw_string(font, lrect.position + Vector2(10, 20), "SPEED", HORIZONTAL_ALIGNMENT_LEFT, 90, 11, Color("8fd8e3"))
+   draw_string(font, lrect.position + Vector2(10, 50), "%.1f" % speed_val, HORIZONTAL_ALIGNMENT_LEFT, 82, 28, Color("eefaff"))
+   draw_string(font, lrect.position + Vector2(82, 50), "m/s", HORIZONTAL_ALIGNMENT_LEFT, 36, 12, Color("99ced6"))
+   # Vertical throttle gauge along right edge of left chip
+   var thr_bar := Rect2(lrect.end.x - 16.0, lrect.position.y + 14.0, 8.0, lh - 28.0)
+   draw_rect(thr_bar, Color(0.06, 0.17, 0.24, 0.90))
+   if thrust_frac > 0.01:
+    var fh := thr_bar.size.y * thrust_frac
+    draw_rect(Rect2(thr_bar.position.x, thr_bar.end.y - fh, thr_bar.size.x, fh), amber if float(ship.last_thrust_level) > 1.02 else cyan)
+   var lvel: Vector3 = ship.global_basis.orthonormalized().inverse() * ship.linear_velocity
+   var axis_rows := [["FWD", -lvel.z], ["LAT", lvel.x], ["VRT", lvel.y]]
+   for i in 3:
+    var ay: float = lrect.position.y + 72.0 + float(i) * 21.0
+    var av: float = float(axis_rows[i][1])
+    draw_string(font, Vector2(lrect.position.x + 10.0, ay + 10.0), str(axis_rows[i][0]), HORIZONTAL_ALIGNMENT_LEFT, 34.0, 11, Color("99ced6"))
+    var bar_mid := lrect.position.x + 76.0
+    draw_rect(Rect2(bar_mid - 30.0, ay + 3.0, 60.0, 6.0), Color(0.07, 0.18, 0.24, 0.90))
+    var norm_a := clampf(av / 18.0, -1.0, 1.0)
+    if absf(norm_a) > 0.02:
+     var aw := norm_a * 28.0
+     var acol := green if absf(av) < 2.2 else cyan
+     draw_rect(Rect2(bar_mid if aw >= 0.0 else bar_mid + aw, ay + 3.0, absf(aw), 6.0), acol)
+
+   # Right center-ring docking chip: Bay 01 distance, DIST / SPD / ALIGN ticks, AUTO-DOCK status.
+   var rw := 136.0
+   var rh := 142.0
+   var rrect := Rect2(center.x + 150.0, center.y - rh * 0.5, rw, rh)
+   var rdist: float = ship.global_position.distance_to(ship.home_transform.origin)
+   var align_deg: float = rad_to_deg(ship._dock_alignment_rad(ship.home_transform))
+   var dist_ok: bool = rdist <= float(ship.DOCK_DISTANCE)
+   var spd_ok: bool = speed_val <= float(ship.DOCK_SPEED)
+   var align_ok: bool = ship._dock_alignment_rad(ship.home_transform) <= float(ship.DOCK_ALIGNMENT_RAD)
+   draw_rect(rrect, Color(0.025, 0.085, 0.13, 0.62))
+   draw_rect(rrect, green if dock_ready else (amber if auto_on else Color(cyan.r, cyan.g, cyan.b, 0.42)), false, 1.6 if dock_ready or auto_on else 1.4)
+   draw_string(font, rrect.position + Vector2(10, 20), "BAY 01", HORIZONTAL_ALIGNMENT_LEFT, 90, 11, green if dock_ready else amber)
+   draw_string(font, rrect.position + Vector2(10, 48), "%.0f m" % rdist, HORIZONTAL_ALIGNMENT_LEFT, 116, 24, Color("eefaff"))
+   var ticks_info := [["DST", dist_ok, "%.0fm" % rdist], ["SPD", spd_ok, "%.1f" % speed_val], ["ALN", align_ok, "%.0f°" % align_deg]]
+   for i in 3:
+    var ty: float = rrect.position.y + 68.0 + float(i) * 18.0
+    var ok_i := bool(ticks_info[i][1])
+    var tc := green if ok_i else amber
+    draw_circle(Vector2(rrect.position.x + 16.0, ty + 4.0), 4.0, tc)
+    draw_string(font, Vector2(rrect.position.x + 26.0, ty + 8.0), "%s  %s" % [ticks_info[i][0], ticks_info[i][2]], HORIZONTAL_ALIGNMENT_LEFT, 98.0, 11, tc)
+   var badge_txt := "AUTO ACTIVE" if auto_on else ("DOCK READY" if dock_ready else ("AUTO READY" if auto_ok else "OUT OF CONE"))
+   var badge_col := green if (auto_on or dock_ready) else (cyan if auto_ok else Color("86a8b2"))
+   draw_string(font, rrect.position + Vector2(6, 130), badge_txt, HORIZONTAL_ALIGNMENT_CENTER, rw - 12.0, 11, badge_col)
+
+   # Subtle top-left compact status pill beneath FlightReadout
+   var status_txt := "THR %3.0f%%  ·  %s  ·  DAMP %d%%%s" % [thrust_frac * 100.0, pmode_txt, damp_pct, "  ·  ASSIST" if bool(ship.flight_assist) else ""]
+   draw_string(font, Vector2(24.0, 52.0), status_txt, HORIZONTAL_ALIGNMENT_LEFT, 480.0, 13, pmode_col)
+   if not cs2.is_empty():
+    var g_done: int = int(cs2.get("gate_index", 0))
+    var g_tot: int = int(cs2.get("gate_total", 6))
+    var r_done: int = int(cs2.get("range_cleared", 0))
+    var r_tot: int = int(cs2.get("range_total", 6))
+    draw_string(font, Vector2(24.0, 72.0), "COURSE %d/%d  ·  RANGE %d/%d" % [g_done, g_tot, r_done, r_tot], HORIZONTAL_ALIGNMENT_LEFT, 320.0, 13, Color("b8eff5"))
+   return
+
+  # Classic view: enlarged top-left telemetry block.
+  var bar_x := 26.0
+  var bar_y := 102.0
+  var bar_w := 230.0
+  var bar_h := 9.0
+  draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.06, 0.16, 0.22, 0.78))
   if thrust_frac > 0.01:
    draw_rect(Rect2(bar_x, bar_y, bar_w * thrust_frac, bar_h), amber if float(ship.last_thrust_level) > 1.02 else cyan)
-  var spd_text := "THR %3.0f%%   SPD %.1f m/s" % [thrust_frac * 100.0, ship.linear_velocity.length()]
-  draw_string(font, Vector2(bar_x, bar_y + 20), spd_text, HORIZONTAL_ALIGNMENT_LEFT, 220, 12, Color("d8f9ff"))
-  var row_y := bar_y + 38.0
+  var spd_text := "THR %3.0f%%   SPD %.1f m/s" % [thrust_frac * 100.0, speed_val]
+  draw_string(font, Vector2(bar_x, bar_y + 26), spd_text, HORIZONTAL_ALIGNMENT_LEFT, 290, 16, Color("d8f9ff"))
+  var row_y := bar_y + 48.0
   if bool(ship.flight_assist):
-   draw_string(font, Vector2(bar_x, row_y), "ASSIST ON", HORIZONTAL_ALIGNMENT_LEFT, 120, 12, green)
-   row_y += 17.0
-  var pmode: String = str(ship.control_prefs.get("propulsion_mode", "cruise"))
-  var pmode_txt: String = "PROP: CRUISE" if pmode == "cruise" else ("PROP: COUPLED" if pmode == "coupled" else "PROP: NEWTONIAN")
-  pmode_txt += "  ·  DAMP %d%%" % roundi(float(ship.control_prefs.get("rotation_damping", 0.5)) * 100.0)
-  var pmode_col: Color = green if pmode == "cruise" else (cyan if pmode == "coupled" else amber)
-  draw_string(font, Vector2(bar_x, row_y), pmode_txt, HORIZONTAL_ALIGNMENT_LEFT, 280, 12, pmode_col)
-  row_y += 17.0
-  var cs2: Dictionary = ship.hud_course_state
+   draw_string(font, Vector2(bar_x, row_y), "ASSIST ON", HORIZONTAL_ALIGNMENT_LEFT, 160, 14, green)
+   row_y += 20.0
+  draw_string(font, Vector2(bar_x, row_y), "PROP: %s  ·  DAMP %d%%" % [pmode_txt, damp_pct], HORIZONTAL_ALIGNMENT_LEFT, 340, 14, pmode_col)
+  row_y += 20.0
   if not cs2.is_empty():
    var g_done: int = int(cs2.get("gate_index", 0))
    var g_tot: int = int(cs2.get("gate_total", 6))
    var r_done: int = int(cs2.get("range_cleared", 0))
    var r_tot: int = int(cs2.get("range_total", 6))
-   draw_string(font, Vector2(bar_x, row_y), "COURSE %d/%d  ·  RANGE %d/%d" % [g_done, g_tot, r_done, r_tot], HORIZONTAL_ALIGNMENT_LEFT, 260, 12, Color("b8eff5"))
+   draw_string(font, Vector2(bar_x, row_y), "COURSE %d/%d  ·  RANGE %d/%d" % [g_done, g_tot, r_done, r_tot], HORIZONTAL_ALIGNMENT_LEFT, 320, 14, Color("b8eff5"))
 
 class FlightLayoutEditor extends Control:
  var ship
@@ -680,6 +775,10 @@ func load_control_prefs():
  control_prefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
  var pmode: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
  control_prefs["propulsion_mode"] = pmode if pmode in ["cruise", "coupled", "newtonian"] else "cruise"
+ var hview: String = str(cfg.get_value("flight", "hud_view", "tactical"))
+ control_prefs["hud_view"] = hview if hview in ["tactical", "classic", "minimal"] else "tactical"
+ var cview: String = str(cfg.get_value("flight", "camera_view", "cockpit"))
+ control_prefs["camera_view"] = cview if cview in ["cockpit", "chase"] else "cockpit"
  control_prefs["flight_assist"] = bool(cfg.get_value("flight", "flight_assist", false))
  flight_assist = bool(control_prefs["flight_assist"])
  swap_pads = bool(cfg.get_value("flight", "swap_pads", false))
@@ -717,6 +816,13 @@ func apply_control_settings(data: Dictionary, persist := true) -> void:
   if incoming.has("propulsion_mode"):
    var pmode: String = str(incoming["propulsion_mode"])
    control_prefs["propulsion_mode"] = pmode if pmode in ["cruise", "coupled", "newtonian"] else "cruise"
+  if incoming.has("hud_view"):
+   var hview: String = str(incoming["hud_view"])
+   control_prefs["hud_view"] = hview if hview in ["tactical", "classic", "minimal"] else "tactical"
+  if incoming.has("camera_view"):
+   var cview: String = str(incoming["camera_view"])
+   control_prefs["camera_view"] = cview if cview in ["cockpit", "chase"] else "cockpit"
+   camera_view_changed.emit(str(control_prefs["camera_view"]))
   if incoming.has("flight_assist"):
    control_prefs["flight_assist"] = bool(incoming["flight_assist"])
    flight_assist = bool(control_prefs["flight_assist"])
@@ -740,6 +846,18 @@ func cycle_propulsion_mode() -> String:
  var current: String = str(control_prefs.get("propulsion_mode", "cruise"))
  var next: String = "coupled" if current == "cruise" else ("newtonian" if current == "coupled" else "cruise")
  set_control_pref("propulsion_mode", next)
+ return next
+
+func cycle_hud_view() -> String:
+ var current: String = str(control_prefs.get("hud_view", "tactical"))
+ var next: String = "classic" if current == "tactical" else ("minimal" if current == "classic" else "tactical")
+ set_control_pref("hud_view", next)
+ return next
+
+func cycle_camera_view() -> String:
+ var current: String = str(control_prefs.get("camera_view", "cockpit"))
+ var next: String = "chase" if current == "cockpit" else "cockpit"
+ set_control_pref("camera_view", next)
  return next
 
 func save_control_prefs() -> bool:
@@ -788,7 +906,7 @@ func _movable_controls() -> Array[Control]:
  var list: Array[Control] = []
  if not is_instance_valid(touch_root):
   return list
- for cname in ["TranslationPad", "RotationPad", "FIRE", "BOOST", "UP", "DOWN", "ROLL−", "ROLL+", "BRAKE", "CONTROLS", "COURSE", "ASSIST", "LAUNCH", "DOCK", "SAVEFLIGHT"]:
+ for cname in ["TranslationPad", "RotationPad", "FIRE", "BOOST", "UP", "DOWN", "ROLL−", "ROLL+", "BRAKE", "HUDVIEW", "AUTODOCK", "CONTROLS", "COURSE", "ASSIST", "LAUNCH", "DOCK", "SAVEFLIGHT"]:
   var ctrl := touch_root.get_node_or_null(cname) as Control
   if ctrl != null and ctrl.visible:
    list.append(ctrl)
@@ -808,8 +926,9 @@ func _default_control_positions(s: Vector2) -> Dictionary:
  pos["ROLL−"] = Vector2(cx - 156.0, s.y - 106.0)
  pos["ROLL+"] = Vector2(cx + 58.0, s.y - 106.0)
  pos["BRAKE"] = Vector2(cx - 52.0, s.y - 54.0)
+ pos["AUTODOCK"] = Vector2(cx - 73.0, s.y - 324.0)
  var x := s.x - 20.0
- for btn in [save_button, dock_button, launch_button, assist_button, course_button, controls_button]:
+ for btn in [save_button, dock_button, launch_button, assist_button, course_button, hud_button, controls_button]:
   if is_instance_valid(btn):
    x -= btn.size.x
    pos[String(btn.name)] = Vector2(x, 20.0)
@@ -908,7 +1027,10 @@ func cancel_layout_edit():
  if is_instance_valid(layout_editor):
   layout_editor.visible = false
  _layout_touch_controls()
- toggle_controls_panel(1)
+ if external_settings_handler:
+  settings_requested.emit(1)
+ else:
+  toggle_controls_panel(1)
 
 func finish_layout_edit() -> bool:
  layout_edit_mode = false
@@ -931,6 +1053,12 @@ func set_control_pref(key: String, value: Variant, persist := true):
  elif key == "propulsion_mode":
   var pmode: String = str(value)
   control_prefs[key] = pmode if pmode in ["cruise", "coupled", "newtonian"] else "cruise"
+ elif key == "hud_view":
+  var hview: String = str(value)
+  control_prefs[key] = hview if hview in ["tactical", "classic", "minimal"] else "tactical"
+ elif key == "camera_view":
+  var cview: String = str(value)
+  control_prefs[key] = cview if cview in ["cockpit", "chase"] else "cockpit"
  else:
   control_prefs[key] = bool(value)
   if key == "flight_assist":
@@ -941,9 +1069,11 @@ func set_control_pref(key: String, value: Variant, persist := true):
  _refresh_readout()
  if key == "voice_tutorial":
   voice_tutorial_changed.emit(bool(control_prefs[key]))
+ elif key == "camera_view":
+  camera_view_changed.emit(str(control_prefs[key]))
 
 func toggle_control_pref(key: String) -> bool:
- if not control_prefs.has(key) or key in ["thrust_scale", "rotation_scale", "rotation_damping", "propulsion_mode"]:
+ if not control_prefs.has(key) or key in ["thrust_scale", "rotation_scale", "rotation_damping", "propulsion_mode", "hud_view", "camera_view"]:
   return false
  var next := not bool(control_prefs[key])
  set_control_pref(key, next)
@@ -978,12 +1108,15 @@ func reset_control_prefs():
   "voice_tutorial": true,
   "propulsion_mode": "cruise",
   "flight_assist": false,
+  "hud_view": "tactical",
+  "camera_view": "cockpit",
  }
  flight_assist = false
  save_control_prefs()
  _refresh_controls_panel()
  _refresh_readout()
  voice_tutorial_changed.emit(true)
+ camera_view_changed.emit("cockpit")
 
 func show_hit_marker():
  hit_marker_timer = 0.22
@@ -1024,6 +1157,47 @@ func _physics_process(dt: float):
   var panel_open: bool = is_instance_valid(controls_panel) and controls_panel.visible
   var thrust := control_thrust+_keyboard_thrust()
   var rotation := control_rotation+_keyboard_rotation()
+  var manual_braking := control_brake or _button_value("brake")>0.0 or Input.is_key_pressed(KEY_X)
+  if auto_dock_active:
+   var raw_t := thrust + Vector3(touch_translation.x, _button_value("up") - _button_value("down"), touch_translation.y)
+   var raw_r := rotation + Vector3(touch_rotation.y, touch_rotation.x, _button_value("roll_right") - _button_value("roll_left"))
+   if raw_t.length() > 0.20 or raw_r.length() > 0.20 or manual_braking:
+    cancel_auto_dock()
+   else:
+    var b_home: Basis = home_transform.basis.orthonormalized()
+    var lp: Vector3 = b_home.inverse() * (global_position - home_transform.origin)
+    var target_local := Vector3.ZERO
+    if lp.z < -26.0 and (absf(lp.x) > 2.4 or absf(lp.y - 0.5) > 1.2):
+     target_local = Vector3(0.0, 0.5, minf(lp.z + 3.5, -28.0))
+    var target_world: Vector3 = home_transform.origin + b_home * target_local
+    var to_tgt: Vector3 = target_world - global_position
+    var dist_home: float = (home_transform.origin - global_position).length()
+    var desired_spd: float = clampf(dist_home * 0.24, 1.35, 7.5)
+    var desired_vel: Vector3 = to_tgt.normalized() * desired_spd if to_tgt.length() > 0.25 else Vector3.ZERO
+    var acc := ((desired_vel - linear_velocity) * 2.4).limit_length(10.0)
+    apply_central_force(acc * mass)
+    last_thrust_level = clampf(acc.length() / MAX_THRUST_ACCEL, 0.0, 1.0)
+    # Orient smoothly to closest nose-out (-Z) or nose-in (+Z) heading with exact Bay 01 +Y UP.
+    var q_ship := global_basis.orthonormalized().get_rotation_quaternion()
+    var q_out := b_home.get_rotation_quaternion()
+    var q_in := (b_home * Basis(Vector3.UP, PI)).get_rotation_quaternion()
+    var q_target := q_out if q_ship.angle_to(q_out) <= q_ship.angle_to(q_in) else q_in
+    var q_err := q_target * q_ship.inverse()
+    if q_err.w < 0.0:
+     q_err = -q_err
+    var err_ang := q_err.get_angle()
+    var desired_ang := Vector3.ZERO
+    if err_ang > 0.004:
+     desired_ang = q_err.get_axis() * clampf(err_ang * 2.8, 0.0, 1.35)
+    angular_velocity = angular_velocity.move_toward(desired_ang, 3.6 * dt)
+    if can_dock(home_transform) and lp.length() <= 4.5:
+     auto_dock_active = false
+     auto_dock_changed.emit(false)
+     dock_requested.emit()
+    _refresh_readout()
+    if is_instance_valid(hud_reticle) and is_instance_valid(touch_layer) and touch_layer.visible:
+     hud_reticle.queue_redraw()
+    return
   var prop_mode: String = str(control_prefs.get("propulsion_mode", "cruise"))
   var tx: float = touch_translation.x
   var ty: float = touch_translation.y
@@ -1162,12 +1336,42 @@ func flight_readout(home: Transform3D) -> Dictionary:
   "dock_ready": can_dock(home)
  }
 
+func can_auto_dock(home: Transform3D) -> bool:
+ if flight_mode != FlightMode.FREE:
+  return false
+ var b_home: Basis = home.basis.orthonormalized()
+ var lp: Vector3 = b_home.inverse() * (global_position - home.origin)
+ var dist: float = global_position.distance_to(home.origin)
+ return dist <= AUTO_DOCK_DISTANCE and lp.z < 12.0 and Vector2(lp.x, lp.y).length() <= AUTO_DOCK_LATERAL
+
+func start_auto_dock() -> bool:
+ if not can_auto_dock(home_transform):
+  return false
+ if not auto_dock_active:
+  auto_dock_active = true
+  auto_dock_changed.emit(true)
+  _refresh_readout()
+ return true
+
+func cancel_auto_dock() -> void:
+ if auto_dock_active:
+  auto_dock_active = false
+  auto_dock_changed.emit(false)
+  _refresh_readout()
+
+func toggle_auto_dock() -> bool:
+ if auto_dock_active:
+  cancel_auto_dock()
+  return false
+ return start_auto_dock()
+
 func can_dock(home: Transform3D) -> bool:
  return flight_mode==FlightMode.FREE and global_position.distance_to(home.origin)<=DOCK_DISTANCE and linear_velocity.length()<=DOCK_SPEED and angular_velocity.length()<=DOCK_SPIN and _dock_alignment_rad(home)<=DOCK_ALIGNMENT_RAD
 
 func dock(home: Transform3D) -> bool:
  if not can_dock(home):
   return false
+ auto_dock_active = false
  global_transform = Transform3D(home.basis.orthonormalized(),home.origin)
  linear_velocity = Vector3.ZERO
  angular_velocity = Vector3.ZERO
@@ -1227,6 +1431,11 @@ func request_course_toggle():
  course_toggle_requested.emit()
 
 func toggle_controls_panel(force_state := -1) -> bool:
+ if external_settings_handler:
+  if force_state != 0:
+   clear_touch_inputs()
+  settings_requested.emit(force_state)
+  return force_state != 0
  if not is_instance_valid(controls_panel):
   return false
  if force_state == 0:
@@ -1284,6 +1493,15 @@ func _unhandled_input(event):
    get_viewport().set_input_as_handled()
   KEY_G:
    request_course_toggle()
+   get_viewport().set_input_as_handled()
+  KEY_H:
+   cycle_hud_view()
+   get_viewport().set_input_as_handled()
+  KEY_P:
+   cycle_camera_view()
+   get_viewport().set_input_as_handled()
+  KEY_E:
+   toggle_auto_dock()
    get_viewport().set_input_as_handled()
 
 func snapshot() -> Dictionary:
@@ -1364,14 +1582,35 @@ func _set_button_style(button: Button, border: Color, fill: Color):
 func _refresh_readout():
  if not is_instance_valid(readout_label):
   return
+ var hud_view: String = str(control_prefs.get("hud_view", "tactical"))
  var state := flight_readout(home_transform)
  var mode_label := "DOCKED" if flight_mode==FlightMode.DOCKED else "FREE FLIGHT"
  var tutorial_tag := "   ·   TUTORIAL" if tutorial_limiter else ""
  var assist_tag := "   ·   ASSIST ON" if flight_assist else ""
- var bearing := "%s%s%s   HOME %3.0f m   BEARING %+03.0f° / %+03.0f°" % [mode_label,tutorial_tag,assist_tag,float(state.home_distance_m),float(state.bearing_yaw_deg),float(state.bearing_pitch_deg)]
- var velocity := "RELATIVE VEL   %+05.1f  %+05.1f  %+05.1f m/s" % [float(state.relative_velocity.x),float(state.relative_velocity.y),float(state.relative_velocity.z)]
- var docking := "   DOCK READY" if bool(state.dock_ready) else ""
- readout_label.text = bearing+"\n"+velocity+docking
+ var auto_tag := "   ·   AUTO-DOCK" if auto_dock_active else ""
+ if hud_view == "minimal":
+  readout_label.visible = false
+ elif hud_view == "tactical":
+  readout_label.visible = true
+  readout_label.add_theme_font_size_override("font_size", 16)
+  readout_label.text = "%s%s%s%s" % [mode_label, tutorial_tag, assist_tag, auto_tag]
+ else:
+  readout_label.visible = true
+  readout_label.add_theme_font_size_override("font_size", 18)
+  var bearing := "%s%s%s   HOME %3.0f m   BEARING %+03.0f° / %+03.0f°" % [mode_label,tutorial_tag,assist_tag,float(state.home_distance_m),float(state.bearing_yaw_deg),float(state.bearing_pitch_deg)]
+  var velocity := "RELATIVE VEL   %+05.1f  %+05.1f  %+05.1f m/s" % [float(state.relative_velocity.x),float(state.relative_velocity.y),float(state.relative_velocity.z)]
+  var docking := "   DOCK READY" if bool(state.dock_ready) else ""
+  readout_label.text = bearing+"\n"+velocity+docking
+ if is_instance_valid(hud_button):
+  hud_button.text = "HUD: " + ("TAC" if hud_view == "tactical" else ("CLS" if hud_view == "classic" else "MIN"))
+ if is_instance_valid(auto_dock_button):
+  var show_auto: bool = flight_mode == FlightMode.FREE and (can_auto_dock(home_transform) or auto_dock_active)
+  auto_dock_button.visible = show_auto
+  auto_dock_button.text = "CANCEL AUTO" if auto_dock_active else "AUTO-DOCK"
+  if auto_dock_active:
+   _set_button_style(auto_dock_button, Color("f49e38"), Color(0.28, 0.16, 0.05, 0.92))
+  else:
+   _set_button_style(auto_dock_button, Color("5ef2a8"), Color(0.06, 0.28, 0.20, 0.92))
  if is_instance_valid(launch_button):
   launch_button.visible = launch_enabled
   launch_button.disabled = not launch_enabled or flight_mode!=FlightMode.DOCKED
@@ -1449,6 +1688,13 @@ func _build_touch_controls():
  controls_button = _make_button("SETTINGS",Vector2.ZERO,Vector2(96,44))
  controls_button.name = "CONTROLS"
  controls_button.pressed.connect(func(): toggle_controls_panel())
+ hud_button = _make_button("HUD: TAC",Vector2.ZERO,Vector2(86,44))
+ hud_button.name = "HUDVIEW"
+ hud_button.pressed.connect(func(): cycle_hud_view())
+ auto_dock_button = _make_button("AUTO-DOCK",Vector2.ZERO,Vector2(146,46))
+ auto_dock_button.name = "AUTODOCK"
+ auto_dock_button.visible = false
+ auto_dock_button.pressed.connect(func(): toggle_auto_dock())
  course_button = _make_button("COURSE",Vector2.ZERO,Vector2(88,44))
  course_button.pressed.connect(request_course_toggle)
  assist_button = _make_button("ASSIST",Vector2.ZERO,Vector2(92,44))

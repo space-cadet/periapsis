@@ -33,7 +33,7 @@ Changing a model alone will not move its collision shapes. Match origin, dimensi
 
 ## Packaging and checks
 
-Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. As of Asterion `0.8.8` build `36`, the build verifies **34 model entries** (4 `game/` hold GLBs: `hold`, `oxygen`, `locker`, `spar`; plus 30 `art/` GLBs), **5 equirectangular planetary maps** staged from `art/planets/` as `planet_<stem>.bytes` (`earth_albedo`, `earth_clouds`, `earth_night`, `moon_albedo`, `moon_bump`), and the arm64 library.
+Mac launches use the checked-in GLBs directly. `build-android.sh` stages the same bytes with a .bytes extension, includes them in the Android preset and selects atrium.tscn at startup. The loader reads the buffer to avoid a second editor import path. As of Asterion `0.8.8-9` (`versionCode=38`), the build verifies **35 model entries** (4 `game/` hold GLBs: `hold`, `oxygen`, `locker`, `spar`; plus 31 `art/` GLBs including `hangar_collar`), **5 equirectangular 2K planetary maps** staged from `art/planets/` as `planet_<stem>.bytes` (`earth_albedo`, `earth_clouds`, `earth_night`, `moon_albedo`, `moon_bump`), and the arm64 library.
 
 The Android station build also stages seven sound assets from `game/audio/` (`air`, `breath`, `step`, `lift`, `clank`, `scuttle` and `score`) as raw `.bytes` and verifies each APK entry. They are 24 kHz PCM16; only the score is stereo. Audio preferences are runtime settings, not exported project configuration.
 
@@ -107,19 +107,25 @@ Lookdev and hero PBR quality were upgraded with `AgX - Punchy` studio lighting i
 - Shared helper `tools/blender_audit.py` provides metric bounding/poly/bone audits, embedded texture downscaling + JPEG re-encoding, and fast EEVEE multi-view orbit rendering.
 - Reusable Godot 4 controller `game/humanoid_body.gd` wraps any 53-bone MPFB2 `game_engine` GLB with `AnimationPlayer` clip switching (`Idle`, `Walk`, `Talk`, `Float`), procedural `neck_01`/`head` gaze overlay, CoM pivot & tilt physics modes, and `BoneAttachment3D` prop sockets. Verified headless with `/Users/deepak/Applications/Godot.app/Contents/MacOS/Godot --headless --path game -s res://tests/humanoid_body_test.gd` (`HUMANOID_BODY failures 0 bones 53 clips 4`).
 
-## Orbital, Hero Cockpit & Teleport Assets (2026-12-30)
+## Phase B Hero Orbital Assets, Hangar Collar & 2K Planets (2026-12-30)
 
-All 9 GLBs and 5 seamless `1024×512` equirectangular planetary maps below were authored via the Blender 4.5.3 LTS `AgX - Punchy` pipeline and are packaged into Asterion `0.8.8` build `36` (**34 model `.bytes` + 5 `planet_*.bytes` total**). Contact sheets: `art/orbital_assets_sheet.png` and `art/hero_orbital_sheet.png`.
+In Asterion `0.8.8-9` (`versionCode=38`), the 3 hero orbital GLBs and 5 planetary maps were upgraded, a new `hangar_collar.glb` was added (**35 model `.bytes` + 5 2K `planet_*.bytes` total**), and a shared decal-free `1024×1024` hull trim sheet was introduced (`art/hero_v3_sheet.png`).
+
+- **glTF `baseColorFactor` contract (`tools/blender_audit.py`)**: `apply_orbital_hull_maps()` wires `ShaderNodeMix` (`RGBA`, `MULTIPLY`) with `Factor = 1.0`, `a_tex -> A`, and `base_col -> B` (Blender's glTF 2.0 exporter drops `baseColorFactor` to `None` if `Factor != 1.0`, washing dark metals out to light gray in Godot). Confirmed present on `CeramicPearl`, `SlateGraphite`, `BrushedTi`, and `ObsidianArmor` across all 3 hull-trimmed GLBs.
+- **Shared 1K hull trim sheet (`tools/generate_hull_trim.py` → `art/_textures/`)**: Decal-free rectilinear plates/seams/rivets (`orbital_hull_albedo.jpg` `66.4 KB`, `seam_rms=0.026`; `orbital_hull_norm.png` `48.7 KB`, `seam_rms=0.0`; `orbital_hull_rough.png` `48.7 KB`, `seam_rms=0.0`; `normal_strength=0.24`), eliminating box-projected hazard stripes.
 
 | Asset | Generator | Output | Size | Geometry / Resolution | Key Nodes / Notes |
 |---|---|---|---|---|---|
-| `orbital_gate` | `tools/orbital_assets.py` | `art/orbital_gate/orbital_gate.glb` | **325.5 KB** | 1,440 v / 2,304 t | `GateFrame`, `GateLight`; `14.22 × 14.22 × 2.49 m` (scaled `1.35×` in course) |
+| `asterion_exterior` (v3) | `tools/orbital_assets.py` | `art/asterion_exterior/asterion_exterior.glb` | **2,087.7 KB** | 15,810 v / 27,260 t | `StationHub`, `StationRing`; `94.2 × 87.18 × 32.95 m`, `36`-vert hub cylinders, cleared Bay 01 gussets, clean solar backplates |
+| `orbital_gate` (v2) | `tools/orbital_assets.py` | `art/orbital_gate/orbital_gate.glb` | **1,007.2 KB** | 6,304 v / 10,880 t | `GateFrame`, `GateLight`; `15.83 × 15.83 × 3.03 m`, `12.08 m` clear opening |
+| `comm_satellite` (v2) | `tools/hero_orbital_assets.py` | `art/comm_satellite/comm_satellite.glb` | **637.8 KB** | 2,852 v / 5,100 t | `SatelliteBus`, `Dish`, `StatusBeacon`; `6.0 m` span, crinkled Kapton foil |
+| `hangar_collar` (v1) | `tools/orbital_assets.py` | `art/hangar_collar/hangar_collar.glb` | **462.9 KB** | 1,824 v / 3,132 t | `HangarCollar`, `CollarLights`; `22.9 × 8.55 × 6.03 m`, `12.6 × 5.8 m` clear aperture; mounted at `rotation.y = PI` (CYAN top gantry UP, AMBER floor apron/chevrons DOWN, RED port / GREEN stbd jambs, 4 rear ribs) |
 | `range_target` | `tools/orbital_assets.py` | `art/range_target/range_target.glb` | **446.7 KB** | 938 v / 1,752 t | `TargetFrame`, `Core`, `HaloRing`; `4.8 × 4.78 × 1.56 m` |
 | `nav_buoy` | `tools/orbital_assets.py` | `art/nav_buoy/nav_buoy.glb` | **501.0 KB** | 1,486 v / 2,792 t | `BuoyBody`, `BeaconOrb`; `2.96 × 3.18 × 2.8 m` |
 | `bay_door` | `tools/orbital_assets.py` | `art/bay_door/bay_door.glb` | **255.9 KB** | 816 v / 1,308 t | `BayDoorLeaf`, `ViewportGlass`; `6.0 × 4.2 × 0.45 m` (scaled `5.8/4.2` vertically) |
-| `asterion_exterior` (v2) | `tools/hero_orbital_assets.py` | `art/asterion_exterior/asterion_exterior.glb` | **594.5 KB** | 3,836 v / 6,496 t | `StationHub`, `StationRing`; `94.2 × 86.82 × 31.6 m`, `84 m` ring OD |
 | `cockpit_interior` | `tools/hero_orbital_assets.py` | `art/cockpit_interior/cockpit_interior.glb` | **438.0 KB** | 2,042 v / 3,604 t | `CockpitDash`, `MFD_Left/Center/Right`, `ControlStick`, `ThrottleLever` |
 | `asteroid_cluster` | `tools/hero_orbital_assets.py` | `art/asteroid_cluster/asteroid_cluster.glb` | **226.8 KB** | 450 v / 880 t | `AsteroidCluster`, `Asteroid_01..05` (`4.3–11.6 m` spans) |
-| `comm_satellite` | `tools/hero_orbital_assets.py` | `art/comm_satellite/comm_satellite.glb` | **274.3 KB** | 1,588 v / 2,808 t | `SatelliteBus`, `Dish`, `StatusBeacon`; `6.0 m` span |
 | `teleport_terminal` | `tools/teleport_terminal.py` | `art/teleport_terminal/teleport_terminal.glb` | **337.0 KB** | 1,504 v / 2,696 t | `TeleportPad`, `PadRing`, `EmitterCore`, `ScreenPanel`; `2.13 × 2.96 × 1.99 m`, open front `+Z` |
-| `planets` (5 maps) | `tools/generate_planet_textures.py` | `art/planets/{earth_albedo,earth_night,moon_albedo,moon_bump}.jpg`, `earth_clouds.png` | **499.1 KB** total | `1024×512` seamless equirectangular | Staged as `planet_<stem>.bytes`; `earth_clouds.png` is RGBA |
+| `planets` (5 maps) | `tools/generate_planet_textures.py` | `art/planets/{earth_albedo,earth_night,moon_albedo,moon_bump}.jpg`, `earth_clouds.png` | **1,322.9 KB** total | `2048×1024` seamless equirectangular | Rodrigues-rotated clouds (`seam_rms=1.681`), Antarctica night-light mask (`~56°S`), `moon_bump` sampled via `textureSize(bump_tex, 0)` |
+
+Minor visual QA follow-ups (non-blocking): `asterion_exterior` hub cylinders remain `smooth=False` up close (`dock_closeup`), EEVEE 24-sample bevel/shoulder stipple noise appears in offline renders, and `earth_preview.png` `yaw=-62°` points the night hemisphere over open ocean (`earth_night.jpg` itself is verified clean).

@@ -56,6 +56,8 @@ func run():
 	check(dock != null and dock.embedded, "ShuttleDock runs in embedded mode")
 	check(dock.shuttle != null and dock.shuttle.get_node_or_null("ShuttleModel") != null, "Shuttle GLB is loaded in dock")
 	check(dock.get_node("BayDoorLeft").find_child("BayDoorLeaf", true, false) != null, "Authored bay_door GLB loaded in integrated dock")
+	var collar := dock.get_node_or_null("BayHangarCollar") as Node3D
+	check(collar != null and collar.find_child("CollarLights", true, false) != null, "Authored hangar_collar GLB with CollarLights loaded in integrated dock")
 	check(dock.get_node("AsterionExteriorRing").find_child("StationRing", true, false) != null, "Authored asterion_exterior GLB loaded in integrated dock")
 	check(dock.get_node("NavBuoy_1").find_child("BeaconOrb", true, false) != null, "Authored nav_buoy GLB loaded in integrated dock")
 	check(dock.course.gates[0].find_child("GateLight", true, false) != null, "Authored orbital_gate GLB loaded in integrated dock")
@@ -150,8 +152,14 @@ func run():
 	check(dock.shuttle.toggle_flight_assist() and dock.shuttle.flight_assist, "Flight assist toggles on")
 	dock.shuttle.toggle_flight_assist()
 
-	# Controls panel, adjustable sense inversion, rearrange/reassign layout, tutorial course gate, and training range cannons.
-	check(dock.shuttle.toggle_controls_panel(1) and dock.shuttle.controls_panel.visible, "ControlsPanel opens inside Atrium-hosted flight")
+	# Unified Settings panel opens from inside Atrium-hosted flight (single Settings UI for station + shuttle).
+	check(dock.shuttle.external_settings_handler, "Integrated shuttle delegates Settings to unified station terminal")
+	dock.shuttle.toggle_controls_panel(1)
+	await ticks(2)
+	check(lab.terminal.visible and lab.terminal.page == "Settings" and lab.terminal.section == "Shuttle flight", "Unified Settings panel opens on Shuttle flight inside cockpit")
+	dock.shuttle.toggle_controls_panel(0)
+	await ticks(2)
+	check(lab.terminal.page == "" and not lab.terminal.visible, "Closing unified Settings returns cleanly to cockpit")
 	dock.shuttle.toggle_control_pref("invert_forward")
 	dock.shuttle.linear_velocity = Vector3.ZERO
 	dock.shuttle.set_control(Vector3(0.0, 0.0, 1.0), Vector3.ZERO)
@@ -166,8 +174,6 @@ func run():
 		check(dock.shuttle.reassign_control_slots("FIRE", "BRAKE"), "Slot reassignment works inside integrated flight")
 		check(dock.shuttle.finish_layout_edit(), "Layout editor saves cleanly")
 		dock.shuttle.reset_layout()
-	else:
-		dock.shuttle.toggle_controls_panel(0)
 
 	dock.shuttle.global_position = dock.course.gates[0].global_position
 	await ticks(3)
@@ -194,6 +200,9 @@ func run():
 	dock.shuttle.set_control_pref("flight_assist", true)
 	dock.shuttle.set_control_pref("rotation_scale", 0.35)
 	dock.shuttle.set_control_pref("rotation_damping", 0.80)
+	dock.shuttle.set_control_pref("hud_view", "classic")
+	dock.shuttle.set_control_pref("camera_view", "chase")
+	lab.set_graphics_preset("high", false)
 	lab.soundscape.levels["Music"] = 35
 	lab.map_enabled = false
 	var had_touch: bool = lab.touch_ui != null
@@ -232,6 +241,10 @@ func run():
 	check(bool(lab.shuttle_dock.shuttle.flight_assist), "Saved flight_assist restored across cold resume")
 	check(is_equal_approx(float(lab.shuttle_dock.shuttle.control_prefs.rotation_scale), 0.35), "Saved rotation_scale restored across cold resume")
 	check(is_equal_approx(float(lab.shuttle_dock.shuttle.control_prefs.rotation_damping), 0.80), "Saved rotation_damping restored across cold resume")
+	check(str(lab.shuttle_dock.shuttle.control_prefs.hud_view) == "classic", "Saved hud_view restored across cold resume")
+	check(str(lab.shuttle_dock.shuttle.control_prefs.camera_view) == "chase" and lab.shuttle_dock.chase_cam.current, "Saved camera_view chase restored across cold resume")
+	check(str(lab.graphics_prefs.preset) == "high" and int(lab.graphics_prefs.msaa) == 2, "Saved graphics preset restored across cold resume")
+	lab.set_graphics_preset("balanced", false)
 	check(int(lab.soundscape.levels["Music"]) == 35, "Saved sound level restored across cold resume")
 	check(not lab.map_enabled, "Saved display map_enabled restored across cold resume")
 	if had_touch and lab.touch_ui:
@@ -248,6 +261,19 @@ func run():
 	dock.shuttle.global_position = dock.home.origin + Vector3(45.0, 20.0, -90.0)
 	check(dock.recover_to_bay() and dock.shuttle.flight_mode == 0 and dock.shuttle.freeze, "Emergency recovery docks shuttle inside integrated Atrium dock")
 	check(dock.launch(), "Re-launch after recovery succeeds")
+
+	# Verify end-to-end Auto-Dock from outside Bay 01 approach cone with roll tilt.
+	dock = lab.shuttle_dock
+	dock.shuttle.global_transform = Transform3D(Basis(Vector3.BACK, 0.7), dock.home.origin + Vector3(10.0, 4.0, -42.0))
+	dock.shuttle.linear_velocity = Vector3.ZERO
+	dock.shuttle.angular_velocity = Vector3.ZERO
+	check(dock.shuttle.start_auto_dock(), "Auto-dock starts from integrated orbital approach")
+	for step_i in 1080:
+		await physics_frame
+		if dock.shuttle.flight_mode == 0:
+			break
+	check(dock.shuttle.flight_mode == 0 and dock.shuttle.freeze, "Auto-dock completes approach and clamps into Bay 01")
+	check(dock.launch(), "Re-launch after auto-dock succeeds")
 
 	# Fly back into docking envelope, dock, close bay doors, exit shuttle, and return to Atrium.
 	dock = lab.shuttle_dock

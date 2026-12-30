@@ -2,29 +2,31 @@
 
 # Session Cache
 
-- **Events Applied**: 998
+- **Events Applied**: 1001
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 249
+- **Edits Recorded**: 250
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-30-night.md](sessions/2026-12-30-night.md)
 - **Current Focus Task**: T22f
-- **Latest Activity**: 2026-12-30 10:19:24 GMT+5:30 [T22f] — Shipped Asterion 0.8.8-8 (Android versionCode 37): calibrated shuttle orientation sensitivity (0.20-1.50x), angular damping (0-100%, 50% default), touch deadzone/expo shaping, reorganized 3-tab 780x610 Shuttle Settings panel, reorganized card-based Main Control Panel with Settings -> Shuttle flight sync and Sound Mute all/Reset audio, relocated shuttle_dock_terminal to (-11.5, 0.0, 13.6) clearing med_bay (supplies_test fixed), and adopted per-version zero-reset build numbering. 20/20 headless suites passing; signed Asterion-0.8.8-8.apk deployed to Nord 4 (1200 ms cold launch, PID 8157).
+- **Latest Activity**: 2026-12-30 11:19:44 GMT+5:30 [T22f] — Ship Asterion 0.8.8-9 (versionCode 38): unified Settings UI with Graphics presets (MSAA/render scale/shadows), 3 Flight HUD views + Chase camera + Approach Auto-Dock, Bay 01 hangar_collar.glb + 42m asymmetric funnel, Phase B hero orbital GLBs (glTF baseColorFactor Factor=1.0 fix + decal-free 1K hull trim), 2K planet maps (Rodrigues clouds, Antarctica night mask, dynamic textureSize moon bump), 14/14 headless tests green, Nord 4 smoke launch (668 ms, PID 30321).
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-30 10:19:24 GMT+5:30
-- **Summary**: Asterion 0.8.8-8 (versionCode 37) verified (20/20 headless suites passing) and deployed to OnePlus Nord 4 (PID 8157). Shuttle orientation sensitivity/damping, reorganized Shuttle Settings & Main Control panels, and med_bay/shuttle_dock_terminal clearance fix are ready for on-device playtest. Build numbering convention updated to reset per-version build suffixes to 0 on version bumps (next: 0.8.9-0).
+- **Recorded**: 2026-12-30 11:19:44 GMT+5:30
+- **Summary**: Asterion 0.8.8-9 (versionCode 38, 42M) built, verified (14/14 headless suites, glTF baseColorFactor verified, Visual QA pass on all critical/high fixes), and cold-launched on OnePlus Nord 4 (668 ms, PID 30321, Vulkan 1.3.128 / Adreno 732, clean logcat).
 
 ### Next
 
-- Playtest Asterion 0.8.8-8 on Nord 4: verify shuttle Turn Sensitivity & Turn Damping feel, 3-tab Shuttle Settings panel, reorganized Main Control Panel (including Settings -> Shuttle flight), and relocated Shuttle Dock teleport terminal.
+- Playtest Asterion 0.8.8-9 on Nord 4: verify unified Settings & Graphics presets, 3 Flight HUD views (TACTICAL/CLASSIC/MINIMAL), Chase camera, Approach Auto-Dock, Bay 01 hangar_collar.glb roll cues (CYAN up / AMBER down / RED port / GREEN stbd), and v3 hull PBR contrast.
+- Optional non-blocking visual polish: enable smooth shading with edge-split on asterion_exterior hub cylinders, tune bevel/shoulder roughness for EEVEE stipple noise, and adjust earth_preview.png yaw to frame continental night lights.
 - Advance to 0.8.9-0 (Outside the shuttle: EVA & orbital motion), T21g Phase 2 stabilization slices (2A-2E), or T25k/T25l Pip voice & reaction WAV integration.
 
 ### References
 
+- `memory-bank/implementation-details/asset-pipeline.md`
 - `memory-bank/implementation-details/shuttle-flight.md`
 - `memory-bank/implementation-details/mobile-controls.md`
-- `memory-bank/implementation-details/station.md`
+- `memory-bank/systemPatterns.md`
 - `memory-bank/techContext.md`
 
 ## Active Tasks

@@ -2,6 +2,32 @@
 
 # Edit History
 
+- **2026-12-30 11:19:44 GMT+5:30** (morning) [T22f]: Ship Asterion 0.8.8-9 (versionCode 38): unified Settings UI with Graphics presets (MSAA/render scale/shadows), 3 Flight HUD views + Chase camera + Approach Auto-Dock, Bay 01 hangar_collar.glb + 42m asymmetric funnel, Phase B hero orbital GLBs (glTF baseColorFactor Factor=1.0 fix + decal-free 1K hull trim), 2K planet maps (Rodrigues clouds, Antarctica night mask, dynamic textureSize moon bump), 14/14 headless tests green, Nord 4 smoke launch (668 ms, PID 30321).
+  - Modified: `game/api_settings.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/export_presets.cfg`
+  - Modified: `game/project.godot`
+  - Modified: `game/shuttle_dock.gd`
+  - Modified: `game/shuttle_flight.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `game/tests/shuttle_dock_integration_test.gd`
+  - Modified: `game/tests/shuttle_dock_test.gd`
+  - Modified: `game/tests/shuttle_flight_test.gd`
+  - Modified: `game/tests/terminal_test.gd`
+  - Modified: `build-android.sh`
+  - Modified: `tools/blender_audit.py`
+  - Modified: `tools/generate_planet_textures.py`
+  - Modified: `tools/hero_orbital_assets.py`
+  - Modified: `tools/orbital_assets.py`
+  - Created: `tools/generate_hull_trim.py`
+  - Created: `tools/build_hero_v3_sheet.py`
+  - Created: `art/hangar_collar/hangar_collar.glb`
+  - Modified: `art/asterion_exterior/asterion_exterior.glb`
+  - Modified: `art/comm_satellite/comm_satellite.glb`
+  - Modified: `art/orbital_gate/orbital_gate.glb`
+  - Modified: `art/planets/audit.json`
+  - Created: `art/_textures/orbital_hull_audit.json`
+  - Created: `art/hero_v3_sheet.png`
 - **2026-12-30 10:19:24 GMT+5:30** (morning) [T22f]: Shipped Asterion 0.8.8-8 (Android versionCode 37): calibrated shuttle orientation sensitivity (0.20-1.50x), angular damping (0-100%, 50% default), touch deadzone/expo shaping, reorganized 3-tab 780x610 Shuttle Settings panel, reorganized card-based Main Control Panel with Settings -> Shuttle flight sync and Sound Mute all/Reset audio, relocated shuttle_dock_terminal to (-11.5, 0.0, 13.6) clearing med_bay (supplies_test fixed), and adopted per-version zero-reset build numbering. 20/20 headless suites passing; signed Asterion-0.8.8-8.apk deployed to Nord 4 (1200 ms cold launch, PID 8157).
   - Modified: `build-android.sh`
   - Modified: `game/api_settings.gd`

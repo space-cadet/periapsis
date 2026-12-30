@@ -108,7 +108,7 @@ func persist():
 
 func _ready():
  process_mode = Node.PROCESS_MODE_ALWAYS
- layer = 12
+ layer = 30
  hide()
  var shade := ColorRect.new()
  add_child(shade)

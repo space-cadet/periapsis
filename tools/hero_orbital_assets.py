@@ -41,7 +41,7 @@ ART_DIR = REPO_ROOT / "art"
 BUDGETS_KB = {
     "cockpit_interior": 450.0,
     "asteroid_cluster": 400.0,
-    "comm_satellite": 350.0,
+    "comm_satellite": 1000.0,
 }
 
 # Material palette: (BaseColorRGBA, Metallic, Roughness, EmissionRGBA, EmitStrength, MicroMap)
@@ -811,101 +811,148 @@ def build_parabolic_dish_shell(name: str, radius: float, depth: float, thickness
     return obj
 
 
+def add_hollow_nozzle(name, loc, r_throat, r_exit, length, thickness, mat_name, rot=(0.0, 0.0, 0.0), verts=14, pbr_scale=2.0):
+    profile = [
+        (r_throat, 0.0),
+        (r_exit, length),
+        (r_exit - thickness, length),
+        (r_throat - thickness, 0.0),
+    ]
+    mesh = bpy.data.meshes.new(name)
+    obj = bpy.data.objects.new(name, mesh)
+    bpy.context.scene.collection.objects.link(obj)
+    bm = bmesh.new()
+    rings = [[bm.verts.new(Vector((r * cos(2 * pi * i / verts), r * sin(2 * pi * i / verts), z))) for i in range(verts)] for r, z in profile]
+    m = len(rings)
+    for k in range(m):
+        r0, r1 = rings[k], rings[(k + 1) % m]
+        for i in range(verts):
+            inext = (i + 1) % verts
+            bm.faces.new((r0[i], r0[inext], r1[inext], r1[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(mesh)
+    bm.free()
+    obj.location = loc
+    obj.rotation_euler = rot
+    obj.data.materials.append(get_mat(mat_name, pbr_scale))
+    set_smooth(obj, True)
+    return obj
+
+
 def build_comm_satellite():
+    """comm_satellite v2: ribbed parabolic high-gain dish with tripod feed struts,
+    crinkled 512px Kapton gold foil detail, detailed solar wing bus/grid, RCS thruster quads."""
     clear_scene()
     ensure_foil_maps()
     bus_parts = []
 
-    # Octagonal gold Kapton MLI spacecraft bus core (~1.16 x 1.08 x 1.38 m).
-    bus_parts.append(add_cyl("GoldBusCore", (0.0, 0.0, 0.0), 0.62, 1.34, "GoldFoil", verts=8, bevel=0.025, smooth=False, pbr_scale=2.2))
-    # Top and bottom chamfered structural titanium decks framing foil blanket cleanly.
-    bus_parts.append(add_cyl("BusDeckTop", (0.0, 0.0, 0.70), 0.66, 0.09, "SatTitanium", verts=8, bevel=0.015, smooth=False))
-    bus_parts.append(add_cyl("BusDeckBot", (0.0, 0.0, -0.70), 0.66, 0.09, "SatTitanium", verts=8, bevel=0.015, smooth=False))
-    # Copper thermal trim bands around bus shoulders.
-    for z_b in (-0.42, 0.42):
-        bus_parts.append(add_cyl(f"BusTrim_{z_b:.2f}", (0.0, 0.0, z_b), 0.64, 0.06, "CopperTrim", verts=8, bevel=0.0, smooth=False))
+    # Octagonal gold Kapton MLI spacecraft bus core (~1.16 x 1.08 x 1.38 m) with bevelled foil seams
+    bus_parts.append(add_cyl("GoldBusCore", (0.0, 0.0, 0.0), 0.62, 1.34, "GoldFoil", verts=8, bevel=0.028, smooth=False, pbr_scale=2.4))
+    # Faceted thermal foil blanket seam strips & vertical corner tape
+    for k in range(8):
+        ang = radians(k * 45.0 + 22.5)
+        ca, sa = cos(ang), sin(ang)
+        bus_parts.append(add_box(f"FoilCornerTape_{k}", (0.60 * ca, 0.60 * sa, 0.0), (0.045, 0.045, 1.32), "CopperTrim", rot=(0.0, 0.0, ang)))
+    # Top and bottom chamfered structural titanium decks framing foil blanket cleanly
+    bus_parts.append(add_cyl("BusDeckTop", (0.0, 0.0, 0.70), 0.68, 0.10, "SatTitanium", verts=8, bevel=0.018, smooth=False))
+    bus_parts.append(add_cyl("BusDeckBot", (0.0, 0.0, -0.70), 0.68, 0.10, "SatTitanium", verts=8, bevel=0.018, smooth=False))
+    for z_b in (-0.42, 0.0, 0.42):
+        bus_parts.append(add_cyl(f"BusTrim_{z_b:.2f}", (0.0, 0.0, z_b), 0.645, 0.052, "CopperTrim", verts=8, smooth=False))
 
-    # Aft/front louvered radiator & optical star-tracker baffle.
-    bus_parts.append(add_box("RadiatorPlate", (0.0, -0.60, 0.0), (0.56, 0.06, 0.76), "CeramicWhite", bevel=0.008))
-    for k in range(4):
-        zr = -0.24 + k * 0.16
-        bus_parts.append(add_box(f"RadLouver_{k}", (0.0, -0.64, zr), (0.48, 0.03, 0.032), "SatTitanium"))
-    bus_parts.append(add_cyl("StarTrackerHood", (-0.34, 0.60, 0.24), 0.12, 0.28, "SatGraphite", rot=(radians(-65), 0, radians(-20)), verts=12, smooth=True))
-    bus_parts.append(add_cyl("OpticalAperture", (0.30, 0.58, -0.18), 0.15, 0.16, "SatGraphite", rot=(radians(90), 0, 0), verts=14, smooth=True))
-    bus_parts.append(add_cyl("OpticalLens", (0.30, 0.66, -0.18), 0.11, 0.02, "SolarBlue", rot=(radians(90), 0, 0), verts=14, smooth=True))
+    # Aft/front louvered radiator & optical star-tracker baffle
+    bus_parts.append(add_box("RadiatorPlate", (0.0, -0.60, 0.0), (0.58, 0.06, 0.78), "CeramicWhite", bevel=0.008))
+    for k in range(5):
+        zr = -0.28 + k * 0.14
+        bus_parts.append(add_box(f"RadLouver_{k}", (0.0, -0.645, zr), (0.50, 0.032, 0.030), "SatTitanium"))
+    bus_parts.append(add_cyl("StarTrackerHood", (-0.34, 0.60, 0.24), 0.125, 0.30, "SatGraphite", rot=(radians(-65), 0, radians(-20)), verts=16, smooth=True))
+    bus_parts.append(add_cyl("OpticalAperture", (0.30, 0.58, -0.18), 0.16, 0.18, "SatGraphite", rot=(radians(90), 0, 0), verts=16, smooth=True))
+    bus_parts.append(add_cyl("OpticalLens", (0.30, 0.67, -0.18), 0.115, 0.025, "SolarBlue", rot=(radians(90), 0, 0), verts=16, smooth=True))
 
-    # Lower maneuvering thruster bell + 4 corner RCS pods.
-    bus_parts.append(add_cyl("PropRing", (0.0, 0.0, -0.80), 0.26, 0.10, "SatGraphite", verts=12, smooth=True))
-    bus_parts.append(add_cone("ThrusterBell", (0.0, 0.0, -0.98), 0.24, 0.11, 0.28, "SatTitanium", verts=14, smooth=True))
+    # Lower maneuvering apogee engine bell + 4 corner RCS thruster quads (twin hollow nozzles each!)
+    bus_parts.append(add_cyl("PropRing", (0.0, 0.0, -0.80), 0.28, 0.12, "SatGraphite", verts=16, smooth=True))
+    bus_parts.append(add_hollow_nozzle("ThrusterBell", (0.0, 0.0, -0.84), 0.11, 0.26, 0.30, 0.022, "SatTitanium", rot=(radians(180), 0.0, 0.0), verts=18))
     for i in range(4):
         ang = radians(i * 90 + 45)
         ca, sa = cos(ang), sin(ang)
-        bus_parts.append(add_box(f"RCSPod_{i}", (0.56 * ca, 0.56 * sa, -0.58), (0.14, 0.14, 0.16), "SatGraphite", rot=(0, 0, ang)))
-        bus_parts.append(add_cone(f"RCSJet_{i}", (0.66 * ca, 0.66 * sa, -0.58), 0.045, 0.022, 0.08, "SatTitanium", rot=(0, radians(-90), ang), verts=8))
+        pod_c = Vector((0.58 * ca, 0.58 * sa, -0.56))
+        bus_parts.append(add_box(f"RCSPod_{i}", pod_c, (0.16, 0.16, 0.18), "SatGraphite", rot=(0, 0, ang), bevel=0.012))
+        # Radial nozzle + vertical attitude control hollow nozzle per corner quad
+        bus_parts.append(add_hollow_nozzle(
+            f"RCSRad_{i}", pod_c + Vector((0.08 * ca, 0.08 * sa, 0.0)),
+            0.022, 0.048, 0.095, 0.008, "SatTitanium", rot=(0.0, radians(90), ang), verts=10,
+        ))
+        bus_parts.append(add_hollow_nozzle(
+            f"RCSVert_{i}", pod_c + Vector((0.0, 0.0, -0.09)),
+            0.020, 0.044, 0.085, 0.008, "SatTitanium", rot=(radians(180), 0.0, ang), verts=10,
+        ))
 
-    # Twin swept 3-panel articulated solar wings spanning EXACTLY 6.00 m (X in [-3.00, +3.00]).
+    # Twin swept 3-panel articulated solar wings spanning EXACTLY 6.00 m (X in [-3.00, +3.00])
     for sx in (-1, 1):
-        # Rotary solar drive drum + triangular deployment yoke truss.
-        bus_parts.append(add_cyl(f"SolarDrive_{sx}", (sx * 0.68, 0.0, 0.0), 0.12, 0.24, "SatTitanium", rot=(0, radians(90), 0), verts=12))
-        bus_parts.append(add_strut(f"YokeTop_{sx}", (sx * 0.72, 0.0, 0.06), (sx * 1.06, 0.0, 0.34), 0.036, 0.036, "SatTitanium"))
-        bus_parts.append(add_strut(f"YokeBot_{sx}", (sx * 0.72, 0.0, -0.06), (sx * 1.06, 0.0, -0.34), 0.036, 0.036, "SatTitanium"))
-        # Center spine boom running behind photovoltaic face (-Y) to tip at |X| = 2.98 m.
-        bus_parts.append(add_box(f"WingSpine_{sx}", (sx * 2.00, -0.042, 0.0), (1.92, 0.035, 0.055), "SatTitanium"))
+        bus_parts.append(add_cyl(f"SolarDrive_{sx}", (sx * 0.68, 0.0, 0.0), 0.13, 0.26, "SatTitanium", rot=(0, radians(90), 0), verts=16))
+        bus_parts.append(add_strut(f"YokeTop_{sx}", (sx * 0.72, 0.0, 0.06), (sx * 1.06, 0.0, 0.36), 0.040, 0.040, "SatTitanium"))
+        bus_parts.append(add_strut(f"YokeBot_{sx}", (sx * 0.72, 0.0, -0.06), (sx * 1.06, 0.0, -0.36), 0.040, 0.040, "SatTitanium"))
+        bus_parts.append(add_box(f"YokeHarness_{sx}", (sx * 0.90, -0.02, 0.0), (0.34, 0.032, 0.032), "CopperTrim"))
+        bus_parts.append(add_box(f"WingSpine_{sx}", (sx * 2.00, -0.044, 0.0), (1.94, 0.038, 0.062), "SatTitanium"))
         for p_idx in range(3):
             px = sx * (1.36 + p_idx * 0.64)
-            # Back structural frame offset cleanly behind photovoltaic face (-Y back, +Y hero face!) -> ZERO Z-fighting!
-            bus_parts.append(add_box(f"WingFrame_{sx}_{p_idx}", (px, -0.025, 0.0), (0.60, 0.026, 0.94), "SatGraphite", bevel=0.004))
-            bus_parts.append(add_box(f"WingCell_{sx}_{p_idx}", (px, -0.002, 0.0), (0.55, 0.018, 0.87), "SolarBlue"))
-            # Raised silver cell divider busbars facing +Y (same hero front side as Dish & OpticalSensor!).
-            for bz in (-0.28, 0.0, 0.28):
-                bus_parts.append(add_box(f"CellBus_{sx}_{p_idx}_{bz:.2f}", (px, 0.009, bz), (0.55, 0.006, 0.012), "SolarGrid"))
-            # Hinge knuckles connecting adjacent panels.
+            bus_parts.append(add_box(f"WingFrame_{sx}_{p_idx}", (px, -0.026, 0.0), (0.60, 0.026, 0.96), "SatGraphite", bevel=0.005))
+            bus_parts.append(add_box(f"WingCell_{sx}_{p_idx}", (px, -0.002, 0.0), (0.55, 0.018, 0.89), "SolarBlue"))
+            # Detailed 2x4 photovoltaic cell sub-grid silver busbars facing +Y (hero front side!)
+            for bx in (-0.14, 0.0, 0.14):
+                bus_parts.append(add_box(f"CellGridX_{sx}_{p_idx}_{bx:.2f}", (px + bx, 0.009, 0.0), (0.009, 0.006, 0.88), "SolarGrid"))
+            for bz in (-0.30, -0.10, 0.10, 0.30):
+                bus_parts.append(add_box(f"CellGridZ_{sx}_{p_idx}_{bz:.2f}", (px, 0.009, bz), (0.55, 0.006, 0.010), "SolarGrid"))
             if p_idx < 2:
                 hx = sx * (1.68 + p_idx * 0.64)
-                for hz in (-0.34, 0.34):
-                    bus_parts.append(add_cyl(f"Hinge_{sx}_{p_idx}_{hz:.2f}", (hx, -0.022, hz), 0.024, 0.08, "CopperTrim", rot=(radians(90), 0, 0), verts=8))
-        # Outer tip alignment cap at exact ±3.00 m span.
-        bus_parts.append(add_box(f"WingTip_{sx}", (sx * 2.98, -0.010, 0.0), (0.04, 0.045, 0.72), "CopperTrim"))
+                for hz in (-0.35, 0.0, 0.35):
+                    bus_parts.append(add_cyl(f"Hinge_{sx}_{p_idx}_{hz:.2f}", (hx, -0.022, hz), 0.026, 0.088, "CopperTrim", rot=(radians(90), 0, 0), verts=10))
+        bus_parts.append(add_box(f"WingTip_{sx}", (sx * 2.98, -0.010, 0.0), (0.04, 0.048, 0.76), "CopperTrim", bevel=0.004))
 
-    # Upper gimbal pedestal supporting separate articulated Dish node cleanly clear of bus rim!
-    bus_parts.append(add_cyl("DishPedestal", (0.0, 0.14, 0.90), 0.09, 0.38, "SatTitanium", verts=10))
-    bus_parts.append(add_box("DishGimbalFork", (0.0, 0.16, 1.12), (0.28, 0.14, 0.14), "SatGraphite", bevel=0.008))
+    # Upper gimbal pedestal supporting separate articulated Dish node cleanly clear of bus rim
+    bus_parts.append(add_cyl("DishPedestal", (0.0, 0.14, 0.90), 0.095, 0.38, "SatTitanium", verts=14))
+    bus_parts.append(add_box("DishGimbalFork", (0.0, 0.16, 1.12), (0.30, 0.15, 0.15), "SatGraphite", bevel=0.010))
 
-    # Secondary telemetry mast aft-top (-Y) holding StatusBeacon orb clear of dish sweep.
-    bus_parts.append(add_cyl("BeaconMast", (-0.32, -0.34, 1.12), 0.030, 0.84, "SatTitanium", verts=8))
-    bus_parts.append(add_cyl("OmniWhip", (0.38, -0.30, 1.06), 0.014, 0.72, "CeramicWhite", verts=8))
-    bus_parts.append(add_box("SbandBox", (0.38, -0.30, 0.76), (0.16, 0.16, 0.12), "GoldFoil"))
+    # Secondary telemetry mast aft-top (-Y) holding StatusBeacon orb clear of dish sweep
+    bus_parts.append(add_cyl("BeaconMast", (-0.32, -0.34, 1.12), 0.032, 0.84, "SatTitanium", verts=10))
+    bus_parts.append(add_cyl("OmniWhip", (0.38, -0.30, 1.06), 0.015, 0.74, "CeramicWhite", verts=8))
+    bus_parts.append(add_box("SbandBox", (0.38, -0.30, 0.76), (0.17, 0.17, 0.13), "GoldFoil", bevel=0.008))
 
     sat_root = join_group("SatelliteBus", bus_parts, origin=(0.0, 0.0, 0.0))
 
-    # Separate articulated Dish node centered at its gimbal pivot (0.0, 0.26, 1.08), tilted forward-up.
+    # Separate articulated Dish node: 32-seg ribbed parabolic dish + 10 radial ribs + tripod feed struts
     dish_parts = []
-    dish_parts.append(build_parabolic_dish_shell("ParabolicBowl", radius=0.68, depth=0.23, thickness=0.032, segs=24, rings=5, mat_name="CeramicWhite"))
-    # Backing ring & 6 radial stiffener ribs on convex side.
-    dish_parts.append(add_cyl("DishBackHub", (0.0, 0.0, -0.06), 0.18, 0.10, "SatGraphite", verts=12))
-    for i in range(6):
-        ang = radians(i * 60)
+    dish_parts.append(build_parabolic_dish_shell("ParabolicBowl", radius=0.70, depth=0.24, thickness=0.034, segs=32, rings=6, mat_name="CeramicWhite"))
+    dish_parts.append(add_cyl("DishBackHub", (0.0, 0.0, -0.06), 0.20, 0.11, "SatGraphite", verts=16))
+    for i in range(10):
+        ang = radians(i * 36.0)
         ca, sa = cos(ang), sin(ang)
-        dish_parts.append(add_strut(f"DishRib_{i}", (0.14 * ca, 0.14 * sa, -0.05), (0.62 * ca, 0.62 * sa, 0.16), 0.025, 0.028, "SatTitanium"))
-    # Tripod RF feed horn struts converging cleanly on focal cap.
-    focal = Vector((0.0, 0.0, 0.56))
+        dish_parts.append(add_strut(f"DishRib_{i}", (0.15 * ca, 0.15 * sa, -0.055), (0.66 * ca, 0.66 * sa, 0.18), 0.024, 0.028, "SatTitanium"))
+    # Outer stiffening hoop segments around convex rim
+    for i in range(16):
+        a0, a1 = radians(i * 22.5), radians((i + 1) * 22.5)
+        dish_parts.append(add_strut(
+            f"DishRim_{i}", (0.68 * cos(a0), 0.68 * sin(a0), 0.20),
+            (0.68 * cos(a1), 0.68 * sin(a1), 0.20), 0.022, 0.026, "SatGraphite",
+        ))
+    # Tripod RF feed horn struts with corner brackets converging on coaxial feed horn + subreflector
+    focal = Vector((0.0, 0.0, 0.58))
     for i in range(3):
         ang = radians(i * 120 + 90)
-        rim = (0.58 * cos(ang), 0.58 * sin(ang), 0.16)
-        dish_parts.append(add_strut(f"FeedLeg_{i}", rim, focal, 0.018, 0.018, "SatTitanium"))
-    dish_parts.append(add_cyl("FeedHorn", (0.0, 0.0, 0.56), 0.075, 0.12, "CopperTrim", verts=12))
-    dish_parts.append(add_cyl("FeedEmitter", (0.0, 0.0, 0.49), 0.052, 0.03, "DishFeedGlow", verts=12))
+        rim = Vector((0.60 * cos(ang), 0.60 * sin(ang), 0.16))
+        dish_parts.append(add_strut(f"FeedLeg_{i}", rim, focal, 0.020, 0.020, "SatTitanium"))
+        dish_parts.append(add_box(f"FeedBracket_{i}", rim + Vector((0.0, 0.0, 0.01)), (0.055, 0.055, 0.045), "SatGraphite"))
+    dish_parts.append(add_cyl("FeedHorn", (0.0, 0.0, 0.58), 0.082, 0.13, "CopperTrim", verts=16))
+    dish_parts.append(add_cyl("FeedEmitter", (0.0, 0.0, 0.50), 0.056, 0.032, "DishFeedGlow", verts=16))
+    dish_parts.append(add_cyl("FeedSubCap", (0.0, 0.0, 0.65), 0.068, 0.024, "CeramicWhite", verts=16))
     dish_node = join_group("Dish", dish_parts, origin=(0.0, 0.0, 0.0))
-    # Mount cleanly above and slightly forward of gimbal fork so zero parts poke through concave bowl!
     dish_node.location = Vector((0.0, 0.28, 1.38))
-    # Aim dish toward Blender +Y / slight +Z (Godot -Z forward-up!).
     dish_node.rotation_euler = Euler((radians(-70.0), 0.0, 0.0), "XYZ")
 
-    # Separate articulated StatusBeacon node atop telemetry mast.
+    # Separate articulated StatusBeacon node atop telemetry mast
     beacon_parts = [
-        add_cyl("BeaconBase", (0.0, 0.0, -0.05), 0.068, 0.06, "SatGraphite", verts=10),
-        add_icosphere("BeaconGlowOrb", (0.0, 0.0, 0.03), 0.072, "SatBeaconMat", subdivisions=2, smooth=True),
-        add_cyl("BeaconCrown", (0.0, 0.0, 0.10), 0.048, 0.022, "SatTitanium", verts=10),
+        add_cyl("BeaconBase", (0.0, 0.0, -0.05), 0.072, 0.06, "SatGraphite", verts=12),
+        add_icosphere("BeaconGlowOrb", (0.0, 0.0, 0.03), 0.075, "SatBeaconMat", subdivisions=2, smooth=True),
+        add_cyl("BeaconCrown", (0.0, 0.0, 0.10), 0.050, 0.024, "SatTitanium", verts=12),
     ]
     beacon_node = join_group("StatusBeacon", beacon_parts, origin=(0.0, 0.0, 0.0))
     beacon_node.location = Vector((-0.32, -0.34, 1.56))
@@ -921,10 +968,11 @@ def build_comm_satellite():
             ("back_three_quarter", 34, 18, 2.80),
         ],
         extra_meta={
+            "version": 2,
             "span_m": 6.00,
             "articulated_nodes": ["Dish", "StatusBeacon"],
         },
-        exposure=0.28,
+        exposure=0.30,
     )
 
 

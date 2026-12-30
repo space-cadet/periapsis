@@ -314,6 +314,110 @@ func show_recovery():
   residents.cancel()
  terminal.open("Recovery")
 
+func _display_prefs_path() -> String:
+ return "user://test-station-display.cfg" if ("--test-controls" in OS.get_cmdline_user_args() or OS.get_cmdline_args().has("--script")) else "user://station-display.cfg"
+
+func _default_graphics_prefs() -> Dictionary:
+ return {
+  "preset": "balanced",
+  "msaa": 1,
+  "render_scale": 0.90,
+  "shadows": "orbital",
+ }
+
+var graphics_prefs := {
+ "preset": "balanced",
+ "msaa": 1,
+ "render_scale": 0.90,
+ "shadows": "orbital",
+}
+
+func _infer_graphics_preset(gfx: Dictionary) -> String:
+ var msaa := int(gfx.get("msaa", 1))
+ var rscale := float(gfx.get("render_scale", 0.90))
+ var sh: String = str(gfx.get("shadows", "orbital"))
+ if msaa == 0 and absf(rscale - 0.80) < 0.02 and sh == "standard":
+  return "performance"
+ if msaa == 1 and absf(rscale - 0.90) < 0.02 and sh == "orbital":
+  return "balanced"
+ if msaa == 2 and absf(rscale - 1.00) < 0.02 and sh == "orbital":
+  return "high"
+ return "custom"
+
+func load_display_prefs():
+ graphics_prefs = _default_graphics_prefs()
+ var prefs := ConfigFile.new()
+ if prefs.load(_display_prefs_path()) == OK:
+  map_enabled = bool(prefs.get_value("hud", "map", true))
+  graphics_prefs["msaa"] = clampi(int(prefs.get_value("graphics", "msaa", 1)), 0, 2)
+  graphics_prefs["render_scale"] = clampf(float(prefs.get_value("graphics", "render_scale", 0.90)), 0.75, 1.0)
+  var sh: String = str(prefs.get_value("graphics", "shadows", "orbital"))
+  graphics_prefs["shadows"] = sh if sh in ["off", "standard", "orbital"] else "orbital"
+  var pr: String = str(prefs.get_value("graphics", "preset", _infer_graphics_preset(graphics_prefs)))
+  graphics_prefs["preset"] = pr if pr in ["performance", "balanced", "high", "custom"] else _infer_graphics_preset(graphics_prefs)
+ apply_graphics_settings()
+
+func save_display_prefs() -> bool:
+ var cfg := ConfigFile.new()
+ cfg.set_value("hud", "map", map_enabled)
+ for k in graphics_prefs:
+  cfg.set_value("graphics", String(k), graphics_prefs[k])
+ return cfg.save(_display_prefs_path()) == OK
+
+func set_graphics_preset(preset: String, persist := true) -> void:
+ match preset:
+  "performance":
+   graphics_prefs = {"preset": "performance", "msaa": 0, "render_scale": 0.80, "shadows": "standard"}
+  "high":
+   graphics_prefs = {"preset": "high", "msaa": 2, "render_scale": 1.00, "shadows": "orbital"}
+  _:
+   graphics_prefs = {"preset": "balanced", "msaa": 1, "render_scale": 0.90, "shadows": "orbital"}
+ apply_graphics_settings()
+ if persist:
+  save_display_prefs()
+
+func set_graphics_option(key: String, value: Variant, persist := true) -> void:
+ match key:
+  "msaa":
+   graphics_prefs["msaa"] = clampi(int(value), 0, 2)
+  "render_scale":
+   graphics_prefs["render_scale"] = clampf(snappedf(float(value), 0.05), 0.75, 1.0)
+  "shadows":
+   var sh: String = str(value)
+   graphics_prefs["shadows"] = sh if sh in ["off", "standard", "orbital"] else "orbital"
+  _:
+   return
+ graphics_prefs["preset"] = _infer_graphics_preset(graphics_prefs)
+ apply_graphics_settings()
+ if persist:
+  save_display_prefs()
+
+func apply_graphics_settings() -> void:
+ var vp := get_viewport()
+ if vp != null:
+  var msaa_idx := clampi(int(graphics_prefs.get("msaa", 1)), 0, 2)
+  vp.msaa_3d = Viewport.MSAA_DISABLED if msaa_idx == 0 else (Viewport.MSAA_2X if msaa_idx == 1 else Viewport.MSAA_4X)
+  vp.scaling_3d_scale = clampf(float(graphics_prefs.get("render_scale", 0.90)), 0.65, 1.0)
+ var sh: String = str(graphics_prefs.get("shadows", "orbital"))
+ if is_instance_valid(plaza_sun):
+  plaza_sun.shadow_enabled = (sh != "off")
+  plaza_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if sh == "orbital" else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+  plaza_sun.directional_shadow_max_distance = 75.0 if sh == "orbital" else 55.0
+ if in_shuttle_dock() and shuttle_dock.has_method("apply_graphics_settings"):
+  shuttle_dock.apply_graphics_settings(graphics_prefs)
+
+func _on_shuttle_settings_requested(force_state: int) -> void:
+ if not is_instance_valid(terminal):
+  return
+ if force_state == 0:
+  if terminal.page != "":
+   terminal.close()
+ elif force_state == 1 or terminal.page == "":
+  terminal.section = "Shuttle flight"
+  terminal.open("Settings")
+ else:
+  terminal.close()
+
 func _ready():
  station.game = self
  if carried_profile:
@@ -334,9 +438,7 @@ func _ready():
   touch_ui = get_child(-1)
   hud.add_theme_font_size_override("font_size",16)
  hud.position.x = 230
- var prefs := ConfigFile.new()
- if prefs.load("user://station-display.cfg")==OK:
-  map_enabled = prefs.get_value("hud","map",true)
+ load_display_prefs()
  vitality.name = "Vitality"
  vitality.hurt.connect(on_hurt)
  add_child(vitality)
@@ -507,6 +609,11 @@ func enter_shuttle_dock(from_save := false) -> bool:
  get_tree().root.add_child(dock)
  if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed"):
   dock.shuttle.flight_mode_changed.connect(_on_shuttle_flight_mode_changed)
+ if dock.shuttle:
+  dock.shuttle.external_settings_handler = true
+  if dock.shuttle.has_signal("settings_requested"):
+   dock.shuttle.settings_requested.connect(_on_shuttle_settings_requested)
+ dock.apply_graphics_settings(graphics_prefs)
  if is_instance_valid(plaza_env):
   plaza_env.environment = dock.build_space_environment()
  if is_instance_valid(plaza_sun):
@@ -645,6 +752,8 @@ func _default_flight_prefs() -> Dictionary:
   "voice_tutorial": true,
   "propulsion_mode": "cruise",
   "flight_assist": false,
+  "hud_view": "tactical",
+  "camera_view": "cockpit",
  }
 
 func flight_settings_dict() -> Dictionary:
@@ -661,6 +770,10 @@ func flight_settings_dict() -> Dictionary:
   prefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
   var pm: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
   prefs["propulsion_mode"] = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
+  var hv: String = str(cfg.get_value("flight", "hud_view", "tactical"))
+  prefs["hud_view"] = hv if hv in ["tactical", "classic", "minimal"] else "tactical"
+  var cv: String = str(cfg.get_value("flight", "camera_view", "cockpit"))
+  prefs["camera_view"] = cv if cv in ["cockpit", "chase"] else "cockpit"
  for key in _flight_prefs_cache:
   prefs[key] = _flight_prefs_cache[key]
  return prefs
@@ -679,6 +792,12 @@ func set_flight_setting(key: String, value: Variant, persist := true) -> void:
  elif key == "propulsion_mode":
   var pm: String = str(value)
   normalized = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
+ elif key == "hud_view":
+  var hv: String = str(value)
+  normalized = hv if hv in ["tactical", "classic", "minimal"] else "tactical"
+ elif key == "camera_view":
+  var cv: String = str(value)
+  normalized = cv if cv in ["cockpit", "chase"] else "cockpit"
  elif key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll", "voice_tutorial", "flight_assist"]:
   normalized = bool(value)
  else:
@@ -709,7 +828,7 @@ func reset_flight_settings() -> void:
  _flight_prefs_cache.clear()
 
 func settings_snapshot() -> Dictionary:
- var snap := {"display": {"map_enabled": map_enabled}}
+ var snap := {"display": {"map_enabled": map_enabled, "graphics": graphics_prefs.duplicate(true)}}
  if in_shuttle_dock() and shuttle_dock.shuttle != null:
   snap["flight"] = shuttle_dock.shuttle.snapshot_control_settings()
  else:
@@ -726,6 +845,10 @@ func settings_snapshot() -> Dictionary:
    fprefs["voice_tutorial"] = bool(cfg.get_value("flight", "voice_tutorial", true))
    var pm: String = str(cfg.get_value("flight", "propulsion_mode", "cruise"))
    fprefs["propulsion_mode"] = pm if pm in ["cruise", "coupled", "newtonian"] else "cruise"
+   var hv: String = str(cfg.get_value("flight", "hud_view", "tactical"))
+   fprefs["hud_view"] = hv if hv in ["tactical", "classic", "minimal"] else "tactical"
+   var cv: String = str(cfg.get_value("flight", "camera_view", "cockpit"))
+   fprefs["camera_view"] = cv if cv in ["cockpit", "chase"] else "cockpit"
    fswap = bool(cfg.get_value("flight", "swap_pads", false))
    if cfg.has_section("layout"):
     for key in cfg.get_section_keys("layout"):
@@ -749,10 +872,16 @@ func settings_snapshot() -> Dictionary:
 func restore_settings(data: Dictionary, persist_to_cfg := true) -> void:
  if data.has("display") and data.display is Dictionary:
   map_enabled = bool(data.display.get("map_enabled", map_enabled))
+  if data.display.has("graphics") and data.display.graphics is Dictionary:
+   var gd: Dictionary = data.display.graphics
+   graphics_prefs["msaa"] = clampi(int(gd.get("msaa", graphics_prefs.get("msaa", 1))), 0, 2)
+   graphics_prefs["render_scale"] = clampf(float(gd.get("render_scale", graphics_prefs.get("render_scale", 0.90))), 0.75, 1.0)
+   var sh: String = str(gd.get("shadows", graphics_prefs.get("shadows", "orbital")))
+   graphics_prefs["shadows"] = sh if sh in ["off", "standard", "orbital"] else "orbital"
+   graphics_prefs["preset"] = str(gd.get("preset", _infer_graphics_preset(graphics_prefs)))
+   apply_graphics_settings()
   if persist_to_cfg:
-   var dcfg := ConfigFile.new()
-   dcfg.set_value("hud", "map", map_enabled)
-   dcfg.save("user://station-display.cfg")
+   save_display_prefs()
  if data.has("touch") and data.touch is Dictionary and touch_ui != null:
   var td: Dictionary = data.touch
   touch_ui.sensitivity = clampf(float(td.get("sensitivity", touch_ui.sensitivity)), 0.5, 2.0)

@@ -1,0 +1,24 @@
+{
+  "asset_id": "orbital_hull_trim",
+  "resolution": [
+    1024,
+    1024
+  ],
+  "files": {
+    "albedo": {
+      "file": "orbital_hull_albedo.jpg",
+      "kb": 66.4,
+      "seam_rms": 0.026
+    },
+    "norm": {
+      "file": "orbital_hull_norm.png",
+      "kb": 48.7,
+      "seam_rms": 0.0
+    },
+    "rough": {
+      "file": "orbital_hull_rough.png",
+      "kb": 48.7,
+      "seam_rms": 0.0
+    }
+  }
+}

@@ -17,6 +17,18 @@ func run():
 	check(dock.get_node_or_null("AsterionExteriorRing") != null, "Concourse window shows the station exterior")
 	check(dock.get_node_or_null("StarField") != null, "Dock includes a starfield dome")
 	check(dock.get_node_or_null("BayDoorLeft") != null and dock.get_node_or_null("BayDoorRight") != null, "Dock has sliding hangar bay doors")
+	check(dock.get_node_or_null("BayExteriorSign") != null and dock.get_node_or_null("BayHangarCollar") != null, "Exterior Bay 01 sign and hangar_collar GLB exist")
+	var collar := dock.get_node_or_null("BayHangarCollar") as Node3D
+	check(collar != null and collar.find_child("CollarLights", true, false) != null and is_equal_approx(collar.rotation.y, PI) and collar.position.z < -23.0, "BayHangarCollar loads CollarLights oriented outward at bay aperture")
+	var first_runway := dock.get_node_or_null("ApproachRunwayAmber") as Node3D
+	check(first_runway != null and first_runway.position.z < -29.5, "Approach funnel starts cleanly ahead of BayHangarCollar")
+	check(dock.get_node_or_null("ApproachRunwayAmber") != null and dock.get_node_or_null("ApproachArchCyan") != null and dock.get_node_or_null("ApproachNavPort") != null and dock.get_node_or_null("ApproachNavStbd") != null, "Asymmetric UP/DOWN/PORT/STBD approach funnel exists")
+	check(dock.shuttle.get_node_or_null("ChaseView") != null, "Shuttle includes ChaseView external camera")
+	dock.apply_graphics_settings({"preset": "balanced", "msaa": 1, "render_scale": 0.90, "shadows": "orbital"})
+	check(dock.dock_sun.shadow_enabled and dock.dock_sun.directional_shadow_mode == DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS, "Orbital graphics preset enables 4-split shadows on DockSun")
+	dock.apply_graphics_settings({"preset": "performance", "msaa": 0, "render_scale": 0.80, "shadows": "off"})
+	check(not dock.dock_sun.shadow_enabled, "Shadows off disables DockSun shadows")
+	dock.apply_graphics_settings({"preset": "balanced", "msaa": 1, "render_scale": 0.90, "shadows": "orbital"})
 	check(dock.get_node("BayDoorLeft").find_child("BayDoorLeaf", true, false) != null, "Bay doors use authored bay_door GLB")
 	check(dock.get_node("AsterionExteriorRing").find_child("StationRing", true, false) != null, "Exterior station uses authored asterion_exterior GLB")
 	check(dock.get_node("NavBuoy_1").find_child("BeaconOrb", true, false) != null, "Nav buoys use authored nav_buoy GLB")

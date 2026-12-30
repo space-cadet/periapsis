@@ -1,44 +1,46 @@
 {
-  "verts": 1440,
-  "tris": 2304,
-  "materials": 6,
+  "verts": 6304,
+  "tris": 10880,
+  "materials": 7,
   "bones": 0,
   "size_m": [
-    14.217,
-    2.494,
-    14.217
+    15.832,
+    3.026,
+    15.832
   ],
   "min_m": [
-    -7.109,
-    -1.207,
-    -7.109
+    -7.916,
+    -1.483,
+    -7.916
   ],
   "max_m": [
-    7.109,
-    1.287,
-    7.109
+    7.916,
+    1.543,
+    7.916
   ],
   "center_m": [
     0.0,
-    0.04,
+    0.03,
     0.0
   ],
   "asset_id": "orbital_gate",
   "godot_size_m": [
-    14.217,
-    14.217,
-    2.494
+    15.832,
+    15.832,
+    3.026
   ],
   "nodes": [
     "GateFrame",
     "GateLight"
   ],
   "root_node": "GateFrame",
-  "clear_opening_m": 12.04,
+  "version": 2,
+  "clear_opening_m": 12.08,
   "articulated_nodes": [
     "GateLight"
   ],
   "forward_axis": "Blender +Y -> Godot -Z (matches Node3D.look_at)",
-  "glb_kb": 325.5,
+  "glb_kb": 1007.2,
+  "budget_kb": 1200.0,
   "budget_ok": true
 }

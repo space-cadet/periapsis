@@ -52,6 +52,10 @@ var canopy_base_pos := Vector3.ZERO
 var canopy_base_rot := Vector3.ZERO
 var canopy_open := 1.0
 var cockpit_cam: Camera3D
+var chase_cam: Camera3D
+var dock_sun: DirectionalLight3D
+var graphics_prefs := {"preset": "balanced", "msaa": 1, "render_scale": 0.90, "shadows": "orbital"}
+var funnel_mats := {"amber": [], "cyan": [], "port": [], "stbd": []}
 var cockpit_cam_offset := Vector3.ZERO
 var cockpit_cam_roll := 0.0
 var mfd_left: Label3D
@@ -71,6 +75,8 @@ var bay_door_right: StaticBody3D
 var bay_door_open := 0.0
 var bay_doors_target := 0.0
 var beacon_mats: Array[StandardMaterial3D] = []
+var collar_light_mats: Array[StandardMaterial3D] = []
+var collar_light_bases: Array[float] = []
 var beacon_phase := 0.0
 var space_dust: MultiMeshInstance3D
 var dust_offsets: Array[Vector3] = []
@@ -363,7 +369,7 @@ void fragment() {
 	if (use_textures) {
 		vec2 eq_uv = vec2(atan(p.x, p.z) / (2.0 * PI) + 0.5, asin(clamp(p.y, -1.0, 1.0)) / -PI + 0.5);
 		albedo = texture(albedo_tex, eq_uv).rgb;
-		vec2 eps = vec2(1.0 / 1024.0, 1.0 / 512.0);
+		vec2 eps = 1.0 / vec2(textureSize(bump_tex, 0));
 		float hL = texture(bump_tex, eq_uv - vec2(eps.x, 0.0)).r;
 		float hR = texture(bump_tex, eq_uv + vec2(eps.x, 0.0)).r;
 		float hD = texture(bump_tex, eq_uv - vec2(0.0, eps.y)).r;
@@ -385,6 +391,79 @@ void fragment() {
 	METALLIC = 0.0;
 }
 """
+
+const HULL_EXTERIOR_SHADER := """
+shader_type spatial;
+render_mode cull_back;
+uniform vec3 base_tint = vec3(0.20, 0.27, 0.34);
+varying vec3 world_pos;
+varying vec3 world_nrm;
+float hash21(vec2 p) {
+	p = fract(p * vec2(123.34, 456.21));
+	p += dot(p, p + 45.32);
+	return fract(p.x * p.y);
+}
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	world_nrm = normalize((MODEL_MATRIX * vec4(NORMAL, 0.0)).xyz);
+}
+void fragment() {
+	vec3 an = abs(world_nrm);
+	vec2 uv = (an.x > an.y && an.x > an.z) ? world_pos.zy : ((an.y > an.z) ? world_pos.xz : world_pos.xy);
+	vec2 p_big = uv / 3.0;
+	vec2 g_big = abs(fract(p_big - 0.5) - 0.5) / max(fwidth(p_big), vec2(0.002));
+	float seam_big = 1.0 - smoothstep(0.5, 1.8, min(g_big.x, g_big.y));
+	vec2 p_sub = uv / 1.0;
+	vec2 g_sub = abs(fract(p_sub - 0.5) - 0.5) / max(fwidth(p_sub), vec2(0.002));
+	float seam_sub = 1.0 - smoothstep(0.4, 1.5, min(g_sub.x, g_sub.y));
+	float id = hash21(floor(p_big));
+	vec3 col = base_tint * (0.86 + 0.28 * id);
+	col = mix(col, base_tint * 0.42, max(seam_big * 0.85, seam_sub * 0.38));
+	float rivet = 1.0 - smoothstep(0.06, 0.14, length(fract(uv * 2.0) - 0.5));
+	col *= 1.0 - rivet * 0.06;
+	ALBEDO = col;
+	METALLIC = 0.54 + 0.12 * id;
+	ROUGHNESS = clamp(0.42 - 0.12 * id + seam_big * 0.22, 0.24, 0.72);
+}
+"""
+
+func apply_graphics_settings(gfx: Dictionary) -> void:
+	graphics_prefs = gfx.duplicate(true)
+	_sync_dock_sun()
+
+func _sync_dock_sun() -> void:
+	if not is_instance_valid(dock_sun):
+		return
+	var sh: String = str(graphics_prefs.get("shadows", "orbital"))
+	if sh == "off":
+		dock_sun.shadow_enabled = false
+		return
+	dock_sun.shadow_enabled = true
+	var is_free: bool = shuttle != null and shuttle.flight_mode == Flight.FlightMode.FREE
+	if sh == "orbital":
+		dock_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		dock_sun.directional_shadow_max_distance = 380.0 if is_free else 75.0
+	else:
+		dock_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		dock_sun.directional_shadow_max_distance = 70.0
+
+func _hull_mat(tint: Color) -> ShaderMaterial:
+	var sh := Shader.new()
+	sh.code = HULL_EXTERIOR_SHADER
+	var m := ShaderMaterial.new()
+	m.shader = sh
+	m.set_shader_parameter("base_tint", Vector3(tint.r, tint.g, tint.b))
+	return m
+
+func _apply_hull_shader(node: Node, tint: Color):
+	if node == null:
+		return
+	var mat := _hull_mat(tint)
+	if node is MeshInstance3D:
+		(node as MeshInstance3D).material_override = mat
+	for child in node.get_children():
+		if child is MeshInstance3D:
+			(child as MeshInstance3D).material_override = mat
 
 func build_space_environment() -> Environment:
 	var env := Environment.new()
@@ -565,8 +644,10 @@ func _build_environment():
 	sun.light_color = Color("fff6e6")
 	sun.light_energy = 2.65
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 70.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = 75.0
 	add_child(sun)
+	dock_sun = sun
 
 	var earth_fill := DirectionalLight3D.new()
 	earth_fill.name = "EarthshineLight"
@@ -604,14 +685,14 @@ func _build_environment():
 		var fl_mat := ShaderMaterial.new()
 		fl_mat.shader = fl_sh
 		floor_mesh.material_override = fl_mat
-	_box("LeftBulkhead",Vector3(-9,2.9,1),Vector3(.35,5.8,48),STEEL,true)
-	_box("RightBulkhead",Vector3(9,2.9,1),Vector3(.35,5.8,48),STEEL,true)
-	_box("Ceiling",Vector3(0,5.95,1),Vector3(18,.30,48),DEEP,true)
+	_apply_hull_shader(_box("LeftBulkhead",Vector3(-9,2.9,1),Vector3(.35,5.8,48),STEEL,true), Color("243642"))
+	_apply_hull_shader(_box("RightBulkhead",Vector3(9,2.9,1),Vector3(.35,5.8,48),STEEL,true), Color("243642"))
+	_apply_hull_shader(_box("Ceiling",Vector3(0,5.95,1),Vector3(18,.30,48),DEEP,true), Color("162430"))
 	_build_return_terminal()
 
 	# Fixed left/right piers leave a 12 m wide, 5.8 m tall launch aperture at z = -23.
 	for side in [-1,1]:
-		_box("BayPier",Vector3(side*7.5,2.9,-23.0),Vector3(3.0,5.8,0.5),STEEL,true)
+		_apply_hull_shader(_box("BayPier",Vector3(side*7.5,2.9,-23.0),Vector3(3.0,5.8,0.5),STEEL,true), Color("2c414f"))
 		var glass_mat := StandardMaterial3D.new()
 		glass_mat.albedo_color = Color(.16,.65,.78,.16)
 		glass_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -628,6 +709,69 @@ func _build_environment():
 		_box("WindowMullion",Vector3(side*6.05,2.9,-22.65),Vector3(.24,5.8,.56),CYAN,false,true)
 	_box("BayHeader",Vector3(0,5.68,-22.65),Vector3(12.6,.26,.56),CYAN,false,true)
 
+	# Unmistakable exterior docking collar & asymmetric "UP" architecture (authored hangar_collar GLB with procedural fallback).
+	var collar_model: Node3D = Art.load_scene("hangar_collar")
+	collar_light_mats.clear()
+	collar_light_bases.clear()
+	var ext_sign := Label3D.new()
+	ext_sign.name = "BayExteriorSign"
+	ext_sign.text = "BAY 01  ▲  UP"
+	ext_sign.font_size = 140
+	ext_sign.pixel_size = 0.012
+	ext_sign.modulate = Color("86f4ff")
+	ext_sign.rotation.y = PI
+	if collar_model != null:
+		collar_model.name = "BayHangarCollar"
+		collar_model.position = Vector3(0.0, 2.9, -25.15)
+		collar_model.rotation.y = PI
+		add_child(collar_model)
+		ext_sign.position = Vector3(0.0, 7.62, -29.18)
+		add_child(ext_sign)
+		var cl_node := collar_model.find_child("CollarLights", true, false)
+		if cl_node != null:
+			var seen_mats := {}
+			var queue: Array[Node] = [cl_node]
+			while not queue.is_empty():
+				var n: Node = queue.pop_back()
+				if n is MeshInstance3D and (n as MeshInstance3D).mesh != null:
+					var mi := n as MeshInstance3D
+					if mi.material_override is StandardMaterial3D:
+						var src := mi.material_override as StandardMaterial3D
+						if not seen_mats.has(src):
+							var dup := src.duplicate() as StandardMaterial3D
+							seen_mats[src] = dup
+							if dup.emission_enabled:
+								collar_light_mats.append(dup)
+								collar_light_bases.append(dup.emission_energy_multiplier)
+						mi.material_override = seen_mats[src]
+					else:
+						for si in mi.mesh.get_surface_count():
+							var sm := mi.get_active_material(si)
+							if sm is StandardMaterial3D:
+								if not seen_mats.has(sm):
+									var dup := (sm as StandardMaterial3D).duplicate() as StandardMaterial3D
+									seen_mats[sm] = dup
+									if dup.emission_enabled:
+										collar_light_mats.append(dup)
+										collar_light_bases.append(dup.emission_energy_multiplier)
+								mi.set_surface_override_material(si, seen_mats[sm])
+				for ch in n.get_children():
+					queue.append(ch)
+	else:
+		_apply_hull_shader(_box("BayExteriorGantry", Vector3(0.0, 6.78, -23.8), Vector3(19.0, 1.05, 2.2), STEEL, false), Color("2a3e4d"))
+		ext_sign.position = Vector3(0.0, 7.35, -24.95)
+		add_child(ext_sign)
+		for side in [-1, 1]:
+			_box("BayCrownBeacon", Vector3(side * 5.8, 7.15, -24.7), Vector3(0.8, 0.45, 0.45), CYAN, false, true)
+		# Projecting lower floor apron lip breaks top/bottom symmetry from far outside.
+		_apply_hull_shader(_box("BayApronDeck", Vector3(0.0, -0.25, -26.25), Vector3(18.0, 0.35, 6.5), DEEP, false), Color("23303a"))
+		_box("BayApronLip", Vector3(0.0, -0.04, -29.45), Vector3(17.8, 0.14, 0.32), AMBER, false, true)
+	# Color-coded exterior portal frame rim: CYAN top (UP), AMBER floor (DOWN), RED port, GREEN starboard.
+	_box("PortalRimTop", Vector3(0.0, 5.85, -23.38), Vector3(12.6, 0.32, 0.35), CYAN, false, true)
+	_box("PortalRimBottom", Vector3(0.0, 0.08, -23.38), Vector3(12.6, 0.24, 0.35), AMBER, false, true)
+	_box("PortalRimPort", Vector3(-6.18, 2.95, -23.38), Vector3(0.32, 5.9, 0.35), Color("ff4b42"), false, true)
+	_box("PortalRimStbd", Vector3(6.18, 2.95, -23.38), Vector3(0.32, 5.9, 0.35), GREEN, false, true)
+
 	# Sliding armored hangar blast doors with built-in viewports and hazard stripes.
 	bay_door_left = _build_bay_door("BayDoorLeft", -3.0)
 	bay_door_right = _build_bay_door("BayDoorRight", 3.0)
@@ -641,29 +785,88 @@ func _build_environment():
 		_box("RailPost",Vector3(side*4.65,.5,-9.8),Vector3(.10,1.0,.10),STEEL,false,true)
 		_box("RailPost",Vector3(side*4.65,.5,-2.2),Vector3(.10,1.0,.10),STEEL,false,true)
 
-	# Exterior approach guide chevrons / beacons leading out into orbit.
-	for i in 4:
-		var z := -27.5 - float(i) * 5.2
-		var bmat := StandardMaterial3D.new()
-		bmat.albedo_color = CYAN
-		bmat.emission_enabled = true
-		bmat.emission = CYAN
-		bmat.emission_energy_multiplier = 1.4
-		beacon_mats.append(bmat)
-		for side in [-1,1]:
-			var lamp := MeshInstance3D.new()
-			lamp.name = "ApproachBeacon"
-			var lm := BoxMesh.new()
-			lm.size = Vector3(0.28, 0.28, 1.4)
-			lamp.mesh = lm
-			lamp.position = Vector3(side * 4.4, 0.25, z)
-			lamp.material_override = bmat
-			add_child(lamp)
-			var top_lamp := MeshInstance3D.new()
-			top_lamp.mesh = lm
-			top_lamp.position = Vector3(side * 4.4, 5.45, z)
-			top_lamp.material_override = bmat
-			add_child(top_lamp)
+	# Asymmetric 42 m illuminated approach funnel (zero colliders): AMBER floor + arrows, CYAN top arches, RED port / GREEN starboard strobes.
+	funnel_mats = {"amber": [], "cyan": [], "port": [], "stbd": []}
+	for i in 5:
+		var z := -31.0 - float(i) * 9.5
+		var span := 5.6 + float(i) * 0.45
+		var a_mat := StandardMaterial3D.new()
+		a_mat.albedo_color = AMBER
+		a_mat.emission_enabled = true
+		a_mat.emission = AMBER
+		a_mat.emission_energy_multiplier = 1.6
+		funnel_mats.amber.append(a_mat)
+		var c_mat := StandardMaterial3D.new()
+		c_mat.albedo_color = CYAN
+		c_mat.emission_enabled = true
+		c_mat.emission = CYAN
+		c_mat.emission_energy_multiplier = 1.5
+		funnel_mats.cyan.append(c_mat)
+		var p_mat := StandardMaterial3D.new()
+		p_mat.albedo_color = Color("ff4b42")
+		p_mat.emission_enabled = true
+		p_mat.emission = Color("ff4b42")
+		p_mat.emission_energy_multiplier = 1.7
+		funnel_mats.port.append(p_mat)
+		var s_mat := StandardMaterial3D.new()
+		s_mat.albedo_color = GREEN
+		s_mat.emission_enabled = true
+		s_mat.emission = GREEN
+		s_mat.emission_energy_multiplier = 1.7
+		funnel_mats.stbd.append(s_mat)
+
+		# Floor AMBER runway strip + inward chevron pointing toward Bay 01 (+Z).
+		for side in [-1, 1]:
+			var rstrip := MeshInstance3D.new()
+			rstrip.name = "ApproachRunwayAmber"
+			var rm := BoxMesh.new()
+			rm.size = Vector3(1.1, 0.14, 2.2)
+			rstrip.mesh = rm
+			rstrip.position = Vector3(side * (span * 0.68), 0.08, z)
+			rstrip.material_override = a_mat
+			add_child(rstrip)
+			var chev := MeshInstance3D.new()
+			chev.name = "ApproachRunwayChevron"
+			var cm := BoxMesh.new()
+			cm.size = Vector3(2.2, 0.12, 0.30)
+			chev.mesh = cm
+			chev.position = Vector3(side * 0.85, 0.08, z + 0.55)
+			chev.rotation.y = side * -0.58
+			chev.material_override = a_mat
+			add_child(chev)
+		# Ceiling-only CYAN overhead arch (clearly differentiates UP from DOWN).
+		var arch := MeshInstance3D.new()
+		arch.name = "ApproachArchCyan"
+		var am := BoxMesh.new()
+		am.size = Vector3(span * 1.9, 0.24, 0.42)
+		arch.mesh = am
+		arch.position = Vector3(0.0, 6.05 + float(i) * 0.20, z)
+		arch.material_override = c_mat
+		add_child(arch)
+		for side in [-1, 1]:
+			var drop := MeshInstance3D.new()
+			drop.name = "ApproachArchDrop"
+			var dm := BoxMesh.new()
+			dm.size = Vector3(0.22, 1.15, 0.34)
+			drop.mesh = dm
+			drop.position = Vector3(side * span * 0.95, 5.5 + float(i) * 0.20, z)
+			drop.material_override = c_mat
+			add_child(drop)
+		# Port (RED) and Starboard (GREEN) aviation edge strobes.
+		var port_b := MeshInstance3D.new()
+		port_b.name = "ApproachNavPort"
+		var pbm := BoxMesh.new()
+		pbm.size = Vector3(0.38, 0.38, 1.6)
+		port_b.mesh = pbm
+		port_b.position = Vector3(-span - 0.8, 2.95, z)
+		port_b.material_override = p_mat
+		add_child(port_b)
+		var stbd_b := MeshInstance3D.new()
+		stbd_b.name = "ApproachNavStbd"
+		stbd_b.mesh = pbm
+		stbd_b.position = Vector3(span + 0.8, 2.95, z)
+		stbd_b.material_override = s_mat
+		add_child(stbd_b)
 
 	var station_sign := Label3D.new()
 	station_sign.name = "DockSign"
@@ -1204,6 +1407,16 @@ func _build_shuttle():
 	cockpit_cam.current = false
 	shuttle.add_child(cockpit_cam)
 
+	chase_cam = Camera3D.new()
+	chase_cam.name = "ChaseView"
+	chase_cam.position = Vector3(0.0, 3.2, 8.2)
+	chase_cam.look_at_from_position(Vector3(0.0, 3.2, 8.2), Vector3(0.0, 1.0, -8.0), Vector3.UP)
+	chase_cam.fov = 72.0
+	chase_cam.near = 0.05
+	chase_cam.far = 3000.0
+	chase_cam.current = false
+	shuttle.add_child(chase_cam)
+
 	shuttle.set_home_transform(home)
 	shuttle.set_launch_enabled(true)
 	add_child(shuttle)
@@ -1224,6 +1437,10 @@ func _build_shuttle():
 		shuttle.course_toggle_requested.connect(_on_course_toggle_requested)
 	if shuttle.has_signal("voice_tutorial_changed"):
 		shuttle.voice_tutorial_changed.connect(_on_voice_tutorial_changed)
+	if shuttle.has_signal("camera_view_changed"):
+		shuttle.camera_view_changed.connect(_on_camera_view_changed)
+	if shuttle.has_signal("auto_dock_changed"):
+		shuttle.auto_dock_changed.connect(_on_auto_dock_changed)
 	if shuttle.has_signal("body_entered"):
 		shuttle.body_entered.connect(_on_shuttle_impact)
 
@@ -1784,10 +2001,22 @@ func _physics_process(dt: float):
 		bay_door_open = move_toward(bay_door_open, bay_doors_target, dt * 1.0)
 	_apply_bay_doors()
 
-	# Pulse approach beacons & orbital buoys and slowly rotate exterior ring, dish & asteroids.
+	# Pulse approach beacons & orbital buoys and animate chasing inward wave along the Bay 01 funnel.
 	var pulse := 0.55 + 0.95 * (0.5 + 0.5 * sin(beacon_phase * 3.0))
 	for i in beacon_mats.size():
-		beacon_mats[i].emission_energy_multiplier = pulse * (1.2 if i >= 4 else 0.95)
+		beacon_mats[i].emission_energy_multiplier = pulse * 1.15
+	var collar_pulse := 0.85 + 0.35 * (0.5 + 0.5 * sin(beacon_phase * 2.6))
+	for i in collar_light_mats.size():
+		collar_light_mats[i].emission_energy_multiplier = collar_light_bases[i] * collar_pulse
+	for ch_key in ["amber", "cyan", "port", "stbd"]:
+		var arr: Array = funnel_mats.get(ch_key, [])
+		var n := arr.size()
+		for i in n:
+			var wave := 0.45 + 1.85 * pow(0.5 + 0.5 * sin(beacon_phase * 4.5 + float(i) * 1.05), 2.0)
+			(arr[i] as StandardMaterial3D).emission_energy_multiplier = wave
+	if shuttle and bool(shuttle.auto_dock_active):
+		bay_doors_target = 1.0
+	_sync_dock_sun()
 	if is_instance_valid(station_ring_node):
 		station_ring_node.rotation.z += dt * 0.05
 	if is_instance_valid(satellite_dish):
@@ -1943,7 +2172,11 @@ func _enter_cockpit_view():
 		pilot.velocity = Vector3.ZERO
 	if view:
 		view.current = false
-	if is_instance_valid(cockpit_cam):
+	if is_instance_valid(cockpit_cam) and is_instance_valid(chase_cam):
+		var use_chase := shuttle != null and str(shuttle.control_prefs.get("camera_view", "cockpit")) == "chase"
+		cockpit_cam.current = not use_chase
+		chase_cam.current = use_chase
+	elif is_instance_valid(cockpit_cam):
 		cockpit_cam.current = true
 	if shuttle.get("touch_layer"):
 		shuttle.touch_layer.visible = true
@@ -1998,6 +2231,8 @@ func exit_shuttle() -> bool:
 		view.current = true
 	if is_instance_valid(cockpit_cam):
 		cockpit_cam.current = false
+	if is_instance_valid(chase_cam):
+		chase_cam.current = false
 	if not touch_mode:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	if is_instance_valid(voice_coach):
@@ -2072,6 +2307,25 @@ func _on_fire_requested() -> Dictionary:
 	var res: Dictionary = course.fire_cannons()
 	_refresh_ui()
 	return res
+
+func _on_camera_view_changed(view_mode: String):
+	if not boarded:
+		return
+	var use_chase := (view_mode == "chase")
+	if is_instance_valid(cockpit_cam):
+		cockpit_cam.current = not use_chase
+	if is_instance_valid(chase_cam):
+		chase_cam.current = use_chase
+
+func _on_auto_dock_changed(active: bool):
+	if active:
+		bay_doors_target = 1.0
+		input_hint = "Auto-dock engaged — aligning with Bay 01"
+		speak_guide("Auto-dock engaged — guiding to Bay One.", true)
+	else:
+		if shuttle != null and shuttle.flight_mode == Flight.FlightMode.FREE:
+			input_hint = "Manual control active"
+	_refresh_ui()
 
 func _on_course_toggle_requested():
 	if not is_instance_valid(course):

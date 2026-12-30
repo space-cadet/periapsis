@@ -382,6 +382,42 @@ func run():
  ship.reset_control_prefs()
  check(str(ship.control_prefs.propulsion_mode) == "cruise" and not ship.flight_assist,"Reset restores cruise mode and flight_assist default")
 
+ # HUD views, camera view toggle, persistence, and Approach Auto-Dock.
+ check(str(ship.control_prefs.hud_view) == "tactical" and str(ship.control_prefs.camera_view) == "cockpit","Default hud_view is tactical and camera_view is cockpit")
+ check(ship.cycle_hud_view() == "classic","HUD view cycles tactical -> classic")
+ check(ship.cycle_hud_view() == "minimal","HUD view cycles classic -> minimal")
+ check(ship.cycle_hud_view() == "tactical","HUD view cycles minimal -> tactical")
+ check(ship.cycle_camera_view() == "chase","Camera view toggles cockpit -> chase")
+ check(ship.save_control_prefs(),"HUD and camera view prefs save cleanly")
+ ship.control_prefs["hud_view"] = "minimal"
+ ship.control_prefs["camera_view"] = "cockpit"
+ ship.load_control_prefs()
+ check(str(ship.control_prefs.hud_view) == "tactical" and str(ship.control_prefs.camera_view) == "chase","Reload restores hud_view and camera_view")
+ ship.reset_control_prefs()
+ check(str(ship.control_prefs.hud_view) == "tactical" and str(ship.control_prefs.camera_view) == "cockpit","Reset restores tactical HUD and cockpit camera")
+
+ var ad_home := Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.0))
+ ship.set_home_transform(ad_home)
+ ship.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -45.0))
+ check(ship.can_auto_dock(ad_home),"In-range forward approach enables auto-dock")
+ ship.global_position = Vector3(0.0, 0.0, -80.0)
+ check(not ship.can_auto_dock(ad_home),"Beyond 65 m disables auto-dock")
+ ship.global_position = Vector3(0.0, 0.0, 20.0)
+ check(not ship.can_auto_dock(ad_home),"Behind rear bulkhead disables auto-dock")
+ ship.global_transform = Transform3D(Basis(Vector3.BACK, 0.9), Vector3(8.0, 4.0, -38.0))
+ ship.linear_velocity = Vector3.ZERO
+ ship.angular_velocity = Vector3.ZERO
+ var dist_before: float = ship.global_position.distance_to(ad_home.origin)
+ check(ship.start_auto_dock() and ship.auto_dock_active,"Auto-dock engages inside approach cone")
+ var tilt_before: float = ship._dock_alignment_rad(ad_home)
+ await ticks(120)
+ check(ship._dock_alignment_rad(ad_home) < tilt_before * 0.5,"Auto-dock levels tilted roll toward Bay 01 UP")
+ check(ship.global_position.distance_to(ad_home.origin) < dist_before - 2.0,"Auto-dock guides shuttle toward Bay 01")
+ ship.set_control(Vector3(1.0, 0.0, 0.0), Vector3.ZERO)
+ await ticks(4)
+ check(not ship.auto_dock_active,"Manual thrust immediately cancels auto-dock")
+ ship.set_control(Vector3.ZERO, Vector3.ZERO)
+
  ship.queue_free()
  await process_frame
  print("SHUTTLE FLIGHT failures ",failures)

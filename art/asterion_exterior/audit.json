@@ -1,40 +1,40 @@
 {
-  "verts": 3836,
-  "tris": 6496,
-  "materials": 12,
+  "verts": 15810,
+  "tris": 27260,
+  "materials": 13,
   "bones": 0,
   "size_m": [
     94.2,
-    31.599,
-    86.82
+    32.946,
+    87.18
   ],
   "min_m": [
     -47.1,
-    -10.56,
-    -43.41
+    -11.21,
+    -43.59
   ],
   "max_m": [
     47.1,
-    21.039,
-    43.41
+    21.736,
+    43.59
   ],
   "center_m": [
     0.0,
-    5.239,
+    5.263,
     0.0
   ],
   "asset_id": "asterion_exterior",
   "godot_size_m": [
     94.2,
-    86.82,
-    31.599
+    87.18,
+    32.946
   ],
   "nodes": [
     "StationHub",
     "StationRing"
   ],
   "root_node": "StationHub",
-  "version": 2,
+  "version": 3,
   "ring_outer_diameter_m": 84.0,
   "hub_core_height_m": 34.0,
   "habitat_pods": 8,
@@ -43,6 +43,7 @@
     "StationRing"
   ],
   "note": "Ring lies in Godot X-Y plane (matching shuttle_dock.gd); hub runs along Godot Y.",
-  "glb_kb": 594.5,
+  "glb_kb": 2087.7,
+  "budget_kb": 2500.0,
   "budget_ok": true
 }
