@@ -1,0 +1,35 @@
+{
+  "verts": 30610,
+  "tris": 57845,
+  "materials": 8,
+  "bones": 53,
+  "size_m": [
+    1.449,
+    0.657,
+    1.808
+  ],
+  "min_m": [
+    -0.73,
+    -0.388,
+    0.015
+  ],
+  "max_m": [
+    0.718,
+    0.269,
+    1.823
+  ],
+  "center_m": [
+    -0.006,
+    -0.06,
+    0.919
+  ],
+  "glb_kb": 3211.7,
+  "asset_id": "crew_scientist",
+  "animations": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Float"
+  ],
+  "images_optimized": 11
+}

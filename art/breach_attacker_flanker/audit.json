@@ -1,0 +1,39 @@
+{
+  "verts": 6786,
+  "tris": 13392,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    2.003,
+    0.997,
+    2.291
+  ],
+  "min_m": [
+    -1.002,
+    -0.481,
+    -1.274
+  ],
+  "max_m": [
+    1.002,
+    0.516,
+    1.016
+  ],
+  "center_m": [
+    0.0,
+    0.018,
+    -0.129
+  ],
+  "nodes": [
+    "Body",
+    "PlasmaEye",
+    "Mandible_L",
+    "Mandible_R",
+    "WingFin_L",
+    "WingFin_R",
+    "Arm_L",
+    "Arm_R",
+    "TailSegment"
+  ],
+  "glb_kb": 1019.2,
+  "asset_id": "breach_attacker_flanker"
+}

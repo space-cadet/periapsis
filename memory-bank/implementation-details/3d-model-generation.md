@@ -136,3 +136,25 @@ Key visual-critique fixes verified via closed-loop EEVEE renders:
   - SceneCraft (`https://arxiv.org/abs/2403.01248`) — LLM writes modular `bpy` → executes → VLM critiques renders → refines
   - `https://github.com/TheIrumStudio/blender-procedural` — agent-friendly `bpy` hard-surface GLB generation
   - `https://github.com/DIYer22/bpycv` — headless multi-view rendering / annotation helpers
+
+## 8. High-Quality Batches 1–3 & Quality-First Direction (2026-12-31)
+
+User direction: prioritize visual quality over aggressive decimation on the OnePlus Nord 4 (Adreno 732 runs Genshin Impact; APK grew to `63 MB` with all assets staged). Revisit optimization only if live device performance regresses.
+
+New/refined Blender generator scripts under `tools/` (contact sheets: `art/new_figures_sheet.png`, `art/batch2_assets_sheet.png`, `art/batch3_tools_sheet.png`, `art/batch3_world_crew_sheet.png`, `art/batch3_fixes_sheet.png`):
+
+| Script | Generated Asset(s) | Specs / Notes |
+|---|---|---|
+| `tools/generate_station_surfaces.py` | `art/_textures/{atrium_floor,atrium_wall,bulkhead_rib,deck_grate}_{albedo.jpg,norm.png,rough.jpg}` | 12 seamless `1024×1024` PBR maps + `station_surfaces_audit.json` |
+| `tools/breach_attackers_v2.py` | `breach_attacker_{flanker,marksman,prowler}` | 9 articulated nodes each (`Body`, `PlasmaEye`, `Mandible_L/R`, `WingFin_L/R`, `Arm_L/R`, `TailSegment`); `622–1,019 KB`, `6.8–13.4k tris` |
+| `tools/exoskeleton.py` | `exoskeleton` | `1,602.3 KB`, `16,132 tris`, 18 hierarchical nodes, open-front cockpit, dorsal fusion core, `Forearm_R` tool socket |
+| `tools/atrium_kit.py` | `atrium_pillar`, `atrium_light_fixture` | `459.4 KB` / `2,052 tris` & `245.1 KB` / `1,288 tris` |
+| `tools/cargo_props_kit.py` | `exo_dock_rack` (simplified), `cargo_crate_stack`, `pipe_manifold` | `exo_dock_rack` simplified to minimal wall attachment bracket (`403.1 KB`, `1,308 tris`); crate stack `733.6 KB`; manifold `483.8 KB` |
+| `tools/atrium_furniture_kit.py` | `atrium_bench`, `info_kiosk`, `atrium_planter` | `287.4 KB` / `422.2 KB` / `679.6 KB` |
+| `tools/welder_bot.py` | `welder_bot` (refined) | Rebuilt non-boxy rounded aerospace dome chassis, teardrop head, pill battery pod, stadium rubber tracks (`1,194.4 KB`, `21,380 tris`, 6 nodes) |
+| `tools/exo_hand_tools.py` | `exo_tool_{hand,drill,pincer,welder,cutter}` | 5 modular quick-lock wrist tools (collar at `(0,0,0)`, extending `-Y`); `383.6–743.4 KB`, `1.8–5.4k tris`; chained finger joints |
+| `tools/organic_hunter.py` | `organic_hunter` | `843.6 KB`, `13,868 tris`, 10 articulated nodes (`Pelvis`, `Torso`, `Head`, `Mandible_L/R`, `Arm_L/R`, `Leg_L/R`, `Tail`), ~2.4 m tall |
+| `tools/station_props_batch3.py` | `atrium_reception_desk`, `holo_starmap_table`, `cargo_crane_hoist`, `wall_signage_frame`, `med_bay_pod` | `346.0–665.7 KB`, `756–7,164 tris`; fixed reception desk arc tangent & copper rib normal sign |
+| `tools/mpfb_crew_variants.py` | `crew_{engineer,security,scientist}` | 53-bone `game_engine` rig, 4 NLA clips (`Idle`, `Walk`, `Talk`, `Float`), `1024px` skin maps, `0.90` garment ratio (`2.84–3.21 MB`, `49–58k tris`) |
+
+Note: `blender_audit.render_orbit_views()` does **not** accept a `samples=` keyword argument. Run Blender scripts sequentially on the 8 GB M2.

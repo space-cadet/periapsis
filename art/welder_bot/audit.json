@@ -1,0 +1,36 @@
+{
+  "verts": 10802,
+  "tris": 21380,
+  "materials": 9,
+  "bones": 0,
+  "size_m": [
+    0.93,
+    1.066,
+    1.227
+  ],
+  "min_m": [
+    -0.465,
+    -0.626,
+    0.0
+  ],
+  "max_m": [
+    0.465,
+    0.44,
+    1.227
+  ],
+  "center_m": [
+    0.0,
+    -0.093,
+    0.613
+  ],
+  "nodes": [
+    "Chassis",
+    "HeadUnit",
+    "BeaconDome",
+    "BatteryPack",
+    "Arm_L",
+    "Arm_R"
+  ],
+  "glb_kb": 1194.4,
+  "asset_id": "welder_bot"
+}

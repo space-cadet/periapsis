@@ -1,0 +1,39 @@
+{
+  "verts": 3470,
+  "tris": 6784,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    1.066,
+    1.15,
+    2.884
+  ],
+  "min_m": [
+    -0.533,
+    -0.78,
+    -1.54
+  ],
+  "max_m": [
+    0.533,
+    0.37,
+    1.344
+  ],
+  "center_m": [
+    0.0,
+    -0.205,
+    -0.098
+  ],
+  "nodes": [
+    "Body",
+    "PlasmaEye",
+    "Mandible_L",
+    "Mandible_R",
+    "WingFin_L",
+    "WingFin_R",
+    "Arm_R",
+    "Arm_L",
+    "TailSegment"
+  ],
+  "glb_kb": 622.2,
+  "asset_id": "breach_attacker_marksman"
+}

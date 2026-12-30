@@ -71,8 +71,86 @@ func add_prop(at: Vector3, size: Vector3, tint: Color, kg: float, is_cylinder :=
 
 var plaza_sun: DirectionalLight3D
 var plaza_env: WorldEnvironment
+var _surface_tex_cache := {}
+
+func _load_surface_tex(filename: String) -> ImageTexture:
+ if _surface_tex_cache.has(filename):
+  return _surface_tex_cache[filename]
+ var stem := filename.get_basename()
+ var raw := "res://surface_%s.bytes" % stem
+ var buf := PackedByteArray()
+ if FileAccess.file_exists(raw):
+  buf = FileAccess.get_file_as_bytes(raw)
+ else:
+  var disk := ProjectSettings.globalize_path("res://").path_join("../art/_textures/%s" % filename).simplify_path()
+  if FileAccess.file_exists(disk):
+   buf = FileAccess.get_file_as_bytes(disk)
+ if buf.is_empty():
+  return null
+ var img := Image.new()
+ var err := img.load_png_from_buffer(buf) if filename.ends_with(".png") else img.load_jpg_from_buffer(buf)
+ if err!=OK:
+  return null
+ img.generate_mipmaps()
+ var tex := ImageTexture.create_from_image(img)
+ _surface_tex_cache[filename] = tex
+ return tex
+
+func _make_surface_mat(prefix: String, tint: Color, metallic: float, roughness: float, triplanar_scale: float, normal_scale := 0.85) -> StandardMaterial3D:
+ var mat := StandardMaterial3D.new()
+ mat.albedo_color = tint
+ mat.metallic = metallic
+ mat.roughness = roughness
+ var alb := _load_surface_tex(prefix + "_albedo.jpg")
+ var nrm := _load_surface_tex(prefix + "_norm.png")
+ var rgh := _load_surface_tex(prefix + "_rough.jpg")
+ if alb:
+  mat.albedo_texture = alb
+ if nrm:
+  mat.normal_enabled = true
+  mat.normal_texture = nrm
+  mat.normal_scale = normal_scale
+ if rgh:
+  mat.roughness_texture = rgh
+ mat.uv1_triplanar = true
+ mat.uv1_world_triplanar = true
+ mat.uv1_scale = Vector3.ONE * triplanar_scale
+ return mat
+
+func _apply_atrium_surfaces(nodes: Array):
+ var floor_mat := _make_surface_mat("atrium_floor", Color(1,1,1), 0.10, 0.75, 0.24, 0.82)
+ var wall_mat := _make_surface_mat("atrium_wall", Color(1,1,1), 0.12, 0.82, 0.20, 0.90)
+ var rib_mat := _make_surface_mat("bulkhead_rib", Color(0.88,0.94,0.98), 0.56, 0.78, 0.22, 0.95)
+ var dark_mat := _make_surface_mat("deck_grate", Color(0.92,0.94,0.98), 0.50, 0.82, 0.30, 0.92)
+ for n in nodes:
+  if not n is Node3D:
+   continue
+  var meshes: Array = []
+  if n is MeshInstance3D:
+   meshes.append(n)
+  else:
+   for c in n.find_children("*","MeshInstance3D",true,false):
+    meshes.append(c)
+  for mi in meshes:
+   if not (mi is MeshInstance3D) or not mi.visible:
+    continue
+   var mat := mi.material_override as StandardMaterial3D
+   if not mat or mat.emission_enabled or mat.transparency!=BaseMaterial3D.TRANSPARENCY_DISABLED:
+    continue
+   var col := mat.albedo_color
+   if col.is_equal_approx(PEARL):
+    var is_horiz := false
+    if mi.mesh is BoxMesh:
+     var sz: Vector3 = (mi.mesh as BoxMesh).size * mi.scale
+     is_horiz = sz.y < 0.75 and maxf(sz.x, sz.z) > 2.5
+    mi.material_override = floor_mat if is_horiz else wall_mat
+   elif col.is_equal_approx(BLUE):
+    mi.material_override = rib_mat
+   elif col.is_equal_approx(DARK):
+    mi.material_override = dark_mat
 
 func build_plaza():
+ var plaza_start := get_child_count()
  var sun := DirectionalLight3D.new()
  sun.rotation_degrees = Vector3(-38,-32,0)
  sun.light_color = Color("fff2d6")
@@ -180,6 +258,73 @@ func build_plaza():
  add_prop(Vector3(-7.6,0.68,-1.15),Vector3(0.26,0.40,0.26),BLUE,2.5,true,true)
  add_prop(Vector3(-12.2,0.25,5.2),Vector3(0.62,0.50,0.52),BLUE,6.0,false,true)
  build_east_wing()
+ # Apply 1024px seamless PBR surface textures to plain Atrium walls, floors, slabs & bulkheads.
+ var plaza_nodes: Array = []
+ for idx in range(plaza_start, get_child_count()):
+  plaza_nodes.append(get_child(idx))
+ _apply_atrium_surfaces(plaza_nodes)
+ # Dress Atrium perimeter with sculptural columns and suspended ceiling luminaires.
+ var art_kit = preload("res://art_model.gd")
+ for col_pos in [Vector3(-19.2,0.0,12.0),Vector3(-19.2,0.0,-12.0),Vector3(19.2,0.0,12.0),Vector3(19.2,0.0,6.0),Vector3(19.2,0.0,0.0),Vector3(19.2,0.0,-6.0),Vector3(19.2,0.0,-12.0)]:
+  var pillar: Node3D = art_kit.load_scene("atrium_pillar")
+  if pillar:
+   pillar.position = col_pos
+   pillar.rotation.y = PI*0.5
+   add_child(pillar)
+ for fx in [-12.0,0.0,12.0]:
+  for fz in [-6.0,6.0]:
+   var lamp: Node3D = art_kit.load_scene("atrium_light_fixture")
+   if lamp:
+    lamp.position = Vector3(fx,14.3,fz)
+    add_child(lamp)
+ _dress_atrium_props(art_kit)
+
+func _place_art(art_kit, id: String, pos: Vector3, yaw := 0.0, col_size := Vector3.ZERO, col_offset := Vector3.ZERO) -> Node3D:
+ var node: Node3D = art_kit.load_scene(id)
+ if node == null:
+  return null
+ node.position = pos
+ node.rotation.y = yaw
+ add_child(node)
+ if col_size != Vector3.ZERO:
+  _add_col_box(pos + col_offset, col_size)
+ return node
+
+func _play_idle_anim(node: Node3D):
+ if node == null:
+  return
+ var players := node.find_children("*","AnimationPlayer",true,false)
+ if players.is_empty():
+  return
+ var ap := players[0] as AnimationPlayer
+ for candidate in ["Idle","idle","Talk"]:
+  if ap.has_animation(candidate):
+   var anim := ap.get_animation(candidate)
+   if anim:
+    anim.loop_mode = Animation.LOOP_LINEAR
+   ap.play(candidate)
+   return
+
+func _dress_atrium_props(art_kit):
+ # Atrium hero furnishings & landmarks
+ _place_art(art_kit,"holo_starmap_table",Vector3(0.0,0.0,-3.5),0.0,Vector3(2.0,1.0,2.0),Vector3(0.0,0.5,0.0))
+ _place_art(art_kit,"atrium_reception_desk",Vector3(-11.2,0.0,2.2),PI*0.85,Vector3(3.6,1.1,1.2),Vector3(0.0,0.55,0.0))
+ _place_art(art_kit,"atrium_bench",Vector3(-4.2,0.0,-7.4),0.0,Vector3(2.4,0.65,0.6),Vector3(0.0,0.32,0.0))
+ _place_art(art_kit,"atrium_bench",Vector3(3.4,0.0,-7.4),0.0,Vector3(2.4,0.65,0.6),Vector3(0.0,0.32,0.0))
+ _place_art(art_kit,"info_kiosk",Vector3(5.6,0.0,8.2),-PI*0.75,Vector3(0.9,1.9,0.9),Vector3(0.0,0.95,0.0))
+ _place_art(art_kit,"info_kiosk",Vector3(16.6,0.0,6.2),-PI*0.5,Vector3(0.9,1.9,0.9),Vector3(0.0,0.95,0.0))
+ _place_art(art_kit,"atrium_planter",Vector3(-13.8,0.0,-8.6),0.4,Vector3(2.2,1.1,2.2),Vector3(0.0,0.55,0.0))
+ _place_art(art_kit,"atrium_planter",Vector3(-13.8,0.0,9.2),-0.5,Vector3(2.2,1.1,2.2),Vector3(0.0,0.55,0.0))
+ # Sleek wayfinding wall signage frames
+ _place_art(art_kit,"wall_signage_frame",Vector3(19.72,2.85,9.0),-PI*0.5)
+ _place_art(art_kit,"wall_signage_frame",Vector3(0.0,4.65,14.55),PI)
+ # Research Lab medical/cryo pods
+ _place_art(art_kit,"med_bay_pod",Vector3(38.0,0.0,8.2),PI*0.5,Vector3(2.3,1.0,1.2),Vector3(0.0,0.5,0.0))
+ _place_art(art_kit,"med_bay_pod",Vector3(41.6,0.0,8.2),PI*0.5,Vector3(2.3,1.0,1.2),Vector3(0.0,0.5,0.0))
+ # MPFB2 station crew variants playing looping Idle animations
+ _play_idle_anim(_place_art(art_kit,"crew_engineer",Vector3(-4.8,0.0,10.6),PI*0.65))
+ _play_idle_anim(_place_art(art_kit,"crew_security",Vector3(15.2,0.0,8.8),-PI*0.45))
+ _play_idle_anim(_place_art(art_kit,"crew_scientist",Vector3(39.8,0.0,5.8),0.0))
 
 func _add_col_box(at: Vector3, size: Vector3):
  var body := StaticBody3D.new()
@@ -1316,7 +1461,8 @@ func _physics_process(dt):
  drill.counter.visible = not plaza and breach==null
  drill.result.visible = not plaza and breach==null
  if not plaza and breach==null:
-  if not touch_mode and timer<=0 and not held and not hands_busy():
+  var exo_prompt_active: bool = in_exo or (exo_node!=null and pilot.global_position.distance_to(exo_node.global_position)<=3.6)
+  if not touch_mode and timer<=0 and not held and not hands_busy() and not exo_prompt_active:
    notice.text = "Atrium through rear door     M   Atrium shortcut     T   Restart drill     F2   Settings"
   return
  hud.text = hud.text.replace("04   /   CARGO LAB",Rooms.room_header(room_id))

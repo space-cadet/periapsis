@@ -49,7 +49,7 @@ cp "$base/templates/android_debug.apk" "$stage/vault/android_debug.apk"
 sed 's@../Builds/native/templates/android_debug.apk@vault/android_debug.apk@g;s@../Builds/native/templates/@../templates/@g'  game/export_presets.cfg > "$stage/export_presets.cfg"
 # Preserve the original GLBs for the runtime loader, bypassing editor scene import.
 for file in game/*.glb; do cp "$file" "$stage/$(basename "$file" .glb).bytes"; done
-models=(pip skitter window_garden orbital_operative anya mpfb_anya supply_cabinet rifle pistol mag_tool drill_drone breach_attacker ammo_pack_rifle ammo_pack_pistol medkit_pack corridor_bay airlock_door lab_bench containment_pod breaker_panel gravity_console shuttle orbital_gate range_target nav_buoy bay_door asterion_exterior cockpit_interior asteroid_cluster comm_satellite teleport_terminal hangar_collar)
+models=(pip skitter window_garden orbital_operative anya mpfb_anya crew_engineer crew_security crew_scientist supply_cabinet rifle pistol mag_tool drill_drone breach_attacker breach_attacker_flanker breach_attacker_marksman breach_attacker_prowler organic_hunter exoskeleton exo_dock_rack exo_tool_hand exo_tool_drill exo_tool_pincer exo_tool_welder exo_tool_cutter cargo_crate_stack pipe_manifold atrium_pillar atrium_light_fixture atrium_bench info_kiosk atrium_planter atrium_reception_desk holo_starmap_table cargo_crane_hoist wall_signage_frame med_bay_pod welder_bot ammo_pack_rifle ammo_pack_pistol medkit_pack corridor_bay airlock_door lab_bench containment_pod breaker_panel gravity_console shuttle orbital_gate range_target nav_buoy bay_door asterion_exterior cockpit_interior asteroid_cluster comm_satellite teleport_terminal hangar_collar)
 for asset in "${models[@]}"; do
  cp "art/$asset/$asset.glb" "$stage/$asset.bytes"
 done
@@ -57,6 +57,11 @@ planets=(earth_albedo.jpg earth_clouds.png earth_night.jpg moon_albedo.jpg moon_
 for p in "${planets[@]}"; do
  stem="${p%.*}"
  cp "art/planets/$p" "$stage/planet_$stem.bytes"
+done
+surfaces=(atrium_floor_albedo.jpg atrium_floor_norm.png atrium_floor_rough.jpg atrium_wall_albedo.jpg atrium_wall_norm.png atrium_wall_rough.jpg bulkhead_rib_albedo.jpg bulkhead_rib_norm.png bulkhead_rib_rough.jpg deck_grate_albedo.jpg deck_grate_norm.png deck_grate_rough.jpg)
+for s in "${surfaces[@]}"; do
+ stem="${s%.*}"
+ cp "art/_textures/$s" "$stage/surface_$stem.bytes"
 done
 "$editor" --headless --path "$stage" --import
 "$editor" --headless --path "$stage" --export-debug Android "$stage/Asterion.apk"
@@ -74,6 +79,10 @@ done
 for p in "${planets[@]}"; do
  stem="${p%.*}"
  grep -Fx "assets/planet_$stem.bytes" "$stage/entries"
+done
+for s in "${surfaces[@]}"; do
+ stem="${s%.*}"
+ grep -Fx "assets/surface_$stem.bytes" "$stage/entries"
 done
 mv "$stage/Asterion.apk" "$apk"
 ls -lh "$apk"

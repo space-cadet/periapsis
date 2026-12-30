@@ -1,0 +1,35 @@
+{
+  "verts": 26843,
+  "tris": 51130,
+  "materials": 7,
+  "bones": 53,
+  "size_m": [
+    1.563,
+    0.726,
+    2.003
+  ],
+  "min_m": [
+    -0.788,
+    -0.417,
+    -0.01
+  ],
+  "max_m": [
+    0.775,
+    0.309,
+    1.993
+  ],
+  "center_m": [
+    -0.007,
+    -0.054,
+    0.992
+  ],
+  "glb_kb": 2844.1,
+  "asset_id": "crew_engineer",
+  "animations": [
+    "Idle",
+    "Walk",
+    "Talk",
+    "Float"
+  ],
+  "images_optimized": 9
+}

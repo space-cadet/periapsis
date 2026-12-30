@@ -49,3 +49,15 @@ A possible home between expeditions lets the player deliver a specimen to a scie
 ## Designing around a daily activity
 
 The Window Garden combines glazing, planting, seats and architectural lights in a repeatable side-wall section. Its watering routes give the player a way to see a resource cycle at work. Keep the refill point, routes and root zones legible from the seating area. When refining foliage and lighting, check that a passing keeper remains visible and that player collision still matches the wall and planters. Fixed lanes simplify this first experiment. A shared reservoir alone demonstrates no negotiation between keepers.
+
+## Atrium, Research Lab & Cargo Hold Dressing + Exoskeleton Dock (2026-12-31)
+
+- **Atrium & Research Lab (`game/atrium.gd`)**:
+  - Applies world-triplanar `1024px` PBR surface textures (`atrium_floor`, `atrium_wall`, `bulkhead_rib`, `deck_grate`) to plain `PEARL`, `BLUE`, and `DARK` architectural meshes.
+  - Mounts 7 `atrium_pillar` columns and 6 `atrium_light_fixture` ceiling luminaires.
+  - `_dress_atrium_props()` places `holo_starmap_table` (`(0, 0, -3.5)`), `atrium_reception_desk` (`(-11.2, 0, 2.2)`, shifted clear of Arrivals desk), `atrium_bench` (×2), `info_kiosk` (×2), `atrium_planter` (×2), `wall_signage_frame` (×2), `med_bay_pod` (×2 in Research Lab), and static `Idle`-looping `crew_{engineer,security,scientist}`.
+- **Cargo Hold & Exoskeleton Wall Dock (`game/hold.gd`)**:
+  - Mounts minimal `exo_dock_rack` on the port wall (`(-8.22, 0, 2.5)`) with `exoskeleton` docked at `(-7.68, 0, 2.5)` and all 5 modular tools (`exo_tool_{hand,drill,pincer,welder,cutter}`) attached to `Forearm_R`.
+  - Places `cargo_crate_stack` (×2), `pipe_manifold` (×2), `cargo_crane_hoist`, and rounded `welder_bot` (`(6.8, 0, -0.2)`, clear of loose cargo) with animated `HeadUnit` scan and rotating `BeaconDome`.
+  - **Input contract:** `KEY_X` remains reserved for **`SWAP`** (Rifle / Pistol / Scanner in `lab.gd` / `touch.gd`). Exoskeleton controls use **`KEY_H`** (enter/exit), **`KEY_U`** (cycle tool), and **`KEY_J`** (use tool). Entering the exo holsters `equipment`, raises `Forearm_R` forward (`-0.62 rad`), shifts the frame slightly back (`+0.18 m`) in first-person, and displays a bottom-center touch **Exo HUD** (`ENTER EXO`, `USE`, `TOOL`, `GRAB`, `EXIT`). `atrium.gd` suppresses its Cargo Hold `notice.text` override when near/in the exo.
+  - **Remaining work:** Bind/pose the player's 3D arms and legs inside the exo limbs (third-person) and fine-tune `Forearm_R` tool offsets on device.

@@ -1,0 +1,39 @@
+{
+  "verts": 4269,
+  "tris": 8386,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    1.632,
+    1.046,
+    1.944
+  ],
+  "min_m": [
+    -0.816,
+    -0.555,
+    -0.857
+  ],
+  "max_m": [
+    0.816,
+    0.491,
+    1.087
+  ],
+  "center_m": [
+    0.0,
+    -0.032,
+    0.115
+  ],
+  "nodes": [
+    "Body",
+    "PlasmaEye",
+    "Mandible_L",
+    "Mandible_R",
+    "WingFin_L",
+    "WingFin_R",
+    "Arm_L",
+    "Arm_R",
+    "TailSegment"
+  ],
+  "glb_kb": 884.4,
+  "asset_id": "breach_attacker_prowler"
+}

@@ -1,0 +1,40 @@
+{
+  "verts": 7080,
+  "tris": 13868,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    1.119,
+    2.42,
+    2.355
+  ],
+  "min_m": [
+    -0.559,
+    -1.16,
+    0.0
+  ],
+  "max_m": [
+    0.559,
+    1.26,
+    2.355
+  ],
+  "center_m": [
+    0.0,
+    0.05,
+    1.178
+  ],
+  "nodes": [
+    "Pelvis",
+    "Torso",
+    "Head",
+    "Mandible_L",
+    "Mandible_R",
+    "Arm_L",
+    "Arm_R",
+    "Leg_L",
+    "Leg_R",
+    "Tail"
+  ],
+  "glb_kb": 843.6,
+  "asset_id": "organic_hunter"
+}

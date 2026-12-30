@@ -20,6 +20,7 @@ var minds := {}
 var prop_positions := {}
 var prop_hit_at := {}
 var attacker_meshes: Array = []
+var archetype_meshes := {}
 var last_gravity := 0
 var rift_positions: Array[Vector3] = []
 
@@ -47,10 +48,10 @@ func describe_choices() -> String:
   lines.append("Alien %d (%s)    %s"%[state.index+1,state.mind.archetype,state.mind.action])
  return "\n"+"\n".join(lines)
 
-func _load_attacker_meshes():
- var scene := preload("res://art_model.gd").load_scene("breach_attacker")
+func _extract_scene_meshes(scene: Node) -> Array:
+ var entries: Array = []
  if not scene:
-  return
+  return entries
  var turn := Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
  for node in scene.find_children("*","MeshInstance3D",true,false):
   var mi := node as MeshInstance3D
@@ -62,8 +63,20 @@ func _load_attacker_meshes():
    if cur is Node3D:
     rel = (cur as Node3D).transform*rel
    cur = cur.get_parent()
-  attacker_meshes.append({"mesh":mi.mesh,"transform":turn*rel,"material":mi.material_override})
+  entries.append({"mesh":mi.mesh,"transform":turn*rel,"material":mi.material_override})
  scene.free()
+ return entries
+
+func _load_attacker_meshes():
+ var art = preload("res://art_model.gd")
+ attacker_meshes = _extract_scene_meshes(art.load_scene("breach_attacker"))
+ for kind in ARCHETYPE_ORDER:
+  var entries := _extract_scene_meshes(art.load_scene("breach_attacker_"+kind))
+  if not entries.is_empty():
+   archetype_meshes[kind] = entries
+ var hunter_entries := _extract_scene_meshes(art.load_scene("organic_hunter"))
+ if not hunter_entries.is_empty():
+  archetype_meshes["hunter"] = hunter_entries
 
 func _ready():
  residents = get_parent()
@@ -150,16 +163,21 @@ func spawn(i: int):
  col.shape.radius = .63
  alien.add_child(col)
  var fx = game.drill
+ var kind: String = ARCHETYPE_ORDER[i%ARCHETYPE_ORDER.size()]
+ var mesh_list: Array = archetype_meshes.get(kind, attacker_meshes)
  var eye
- if not attacker_meshes.is_empty():
-  for entry in attacker_meshes:
+ if not mesh_list.is_empty():
+  for entry in mesh_list:
    var mi := MeshInstance3D.new()
    mi.mesh = entry.mesh
    mi.transform = entry.transform
    if entry.material:
     mi.material_override = entry.material
    alien.add_child(mi)
-  eye = fx.orb(alien,Vector3(0,.24,-.27),Vector3(.22,.16,.08),PLASMA)
+  var eye_z := -0.34 if kind=="prowler" else (-0.28 if kind=="flanker" else -0.25)
+  var eye_y := 0.54 if kind=="marksman" else 0.34
+  var eye_col := Color("ff9428") if kind=="prowler" else (Color("2aeaff") if kind=="marksman" else PLASMA)
+  eye = fx.orb(alien,Vector3(0,eye_y,eye_z),Vector3(.22,.16,.08),eye_col)
  else:
   fx.orb(alien,Vector3.ZERO,Vector3(1.05,1.32,.88),SHELL,false)
   eye = fx.orb(alien,Vector3(0,.11,-.41),Vector3(.57,.39,.18),PLASMA)
@@ -169,7 +187,6 @@ func spawn(i: int):
     var fin = fx.orb(alien,Vector3(side*(.46+j*.075),.37-j*.37,.12),Vector3(.19,.83,.31),Color("9866bd"),false)
     fin.rotation.z = side*(-.55+j*.55)
    game.part(alien,Vector3(.29*side,-.55,0),Vector3(.07,.67,.09),PLASMA,true).rotation.z = side*.35
- var kind: String = ARCHETYPE_ORDER[i%ARCHETYPE_ORDER.size()]
  var ai = preload("res://intruder_mind.gd").new(kind,i)
  attackers[alien] = {"hp":4,"index":i,"fire":elapsed+1.4+i*.55,"eye":eye,"mind":ai}
  fx.sound("blast",alien.global_position,-13)

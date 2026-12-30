@@ -3,6 +3,27 @@ extends "res://lab.gd"
 var assets := {}
 var hull := StaticBody3D.new()
 var push_direction := Vector3.ZERO
+const EXO_TOOLS := ["exo_tool_hand","exo_tool_drill","exo_tool_pincer","exo_tool_welder","exo_tool_cutter"]
+const EXO_TOOL_LABELS := ["HAND","DRILL","PINCER","WELDER","CUTTER"]
+const EXO_DOCK_POS := Vector3(-8.22,0.0,2.5)
+const EXO_STAND_POS := Vector3(-7.68,0.0,2.5)
+var exo_node: Node3D
+var exo_forearm_r: Node3D
+var exo_tool_nodes: Array[Node3D] = []
+var exo_tool_index := 0
+var in_exo := false
+var exo_tool_pulse := 0.0
+var exo_hud: PanelContainer
+var exo_hud_label: Label
+var exo_hud_enter_btn: Button
+var exo_hud_use_btn: Button
+var exo_hud_tool_btn: Button
+var exo_hud_grab_btn: Button
+var exo_hud_exit_btn: Button
+var welder_bot_node: Node3D
+var welder_head_node: Node3D
+var welder_beacon_node: Node3D
+var prop_clock := 0.0
 
 # Read the Blender exports directly so a fresh checkout can start without the editor.
 func model(id: String, parent: Node3D):
@@ -147,6 +168,177 @@ func bay():
  beacon.light_color = Color("43ffd0")
  beacon.light_energy = 3
  beacon.omni_range = 5
+ _dress_cargo_hold()
+
+func _place_hold_prop(id: String, pos: Vector3, yaw := 0.0, col_size := Vector3.ZERO, col_offset := Vector3.ZERO) -> Node3D:
+ var node: Node3D = preload("res://art_model.gd").load_scene(id)
+ if node == null:
+  return null
+ node.position = pos
+ node.rotation.y = yaw
+ add_child(node)
+ if col_size != Vector3.ZERO:
+  block(pos + col_offset, col_size)
+ return node
+
+func _dress_cargo_hold():
+ # Minimal wall-mounted dorsal attachment rack + articulated player exoskeleton on port wall
+ _place_hold_prop("exo_dock_rack",EXO_DOCK_POS,PI*0.5)
+ exo_node = _place_hold_prop("exoskeleton",EXO_STAND_POS,PI*0.5)
+ if exo_node:
+  _attach_exo_tools()
+ # Industrial Cargo Hold props along clear perimeter zones
+ _place_hold_prop("cargo_crate_stack",Vector3(-6.4,0.0,8.2),0.22,Vector3(2.0,1.0,1.1),Vector3(0.0,0.5,0.0))
+ _place_hold_prop("cargo_crate_stack",Vector3(6.6,0.0,8.4),-0.35,Vector3(2.0,1.0,1.1),Vector3(0.0,0.5,0.0))
+ _place_hold_prop("pipe_manifold",Vector3(-8.22,1.65,-3.5),PI*0.5)
+ _place_hold_prop("pipe_manifold",Vector3(8.22,1.65,3.5),-PI*0.5)
+ _place_hold_prop("cargo_crane_hoist",Vector3(0.0,3.85,-2.5),0.0)
+ # Sleek rounded welding service robot parked clear of loose cargo boxes
+ welder_bot_node = _place_hold_prop("welder_bot",Vector3(6.8,0.0,-0.2),-PI*0.75,Vector3(0.9,1.05,1.1),Vector3(0.0,0.52,0.0))
+ if welder_bot_node:
+  welder_head_node = welder_bot_node.find_child("HeadUnit",true,false) as Node3D
+  welder_beacon_node = welder_bot_node.find_child("BeaconDome",true,false) as Node3D
+ _build_exo_hud()
+
+func _attach_exo_tools():
+ exo_tool_nodes.clear()
+ exo_forearm_r = exo_node.find_child("Forearm_R",true,false) as Node3D
+ var mount := exo_forearm_r if exo_forearm_r != null else exo_node
+ for tool_id in EXO_TOOLS:
+  var tool_scene: Node3D = preload("res://art_model.gd").load_scene(tool_id)
+  if tool_scene:
+   # Snap quick-lock wrist collar onto right forearm tip
+   tool_scene.position = Vector3(0.02,-0.26,0.19)
+   tool_scene.rotation.x = 0.52
+   mount.add_child(tool_scene)
+   exo_tool_nodes.append(tool_scene)
+ _update_exo_tool_visibility()
+
+func _build_exo_hud():
+ if exo_hud != null:
+  return
+ var layer := CanvasLayer.new()
+ layer.layer = 12
+ add_child(layer)
+ exo_hud = PanelContainer.new()
+ exo_hud.anchor_left = 0.5
+ exo_hud.anchor_right = 0.5
+ exo_hud.anchor_top = 1.0
+ exo_hud.anchor_bottom = 1.0
+ exo_hud.offset_left = -260
+ exo_hud.offset_right = 260
+ exo_hud.offset_top = -126
+ exo_hud.offset_bottom = -64
+ var style := StyleBoxFlat.new()
+ style.bg_color = Color(0.04,0.09,0.14,0.86)
+ style.border_color = Color(0.32,0.82,0.92,0.85)
+ style.set_border_width_all(2)
+ style.set_corner_radius_all(10)
+ style.content_margin_left = 10
+ style.content_margin_right = 10
+ style.content_margin_top = 6
+ style.content_margin_bottom = 6
+ exo_hud.add_theme_stylebox_override("panel",style)
+ layer.add_child(exo_hud)
+ var row := HBoxContainer.new()
+ row.add_theme_constant_override("separation",8)
+ exo_hud.add_child(row)
+ exo_hud_label = Label.new()
+ exo_hud_label.text = "EXO • HAND"
+ exo_hud_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+ row.add_child(exo_hud_label)
+ exo_hud_enter_btn = Button.new()
+ exo_hud_enter_btn.text = "ENTER EXO"
+ exo_hud_enter_btn.focus_mode = Control.FOCUS_NONE
+ exo_hud_enter_btn.pressed.connect(toggle_exo)
+ row.add_child(exo_hud_enter_btn)
+ exo_hud_use_btn = Button.new()
+ exo_hud_use_btn.text = "USE"
+ exo_hud_use_btn.focus_mode = Control.FOCUS_NONE
+ exo_hud_use_btn.pressed.connect(use_exo_tool)
+ row.add_child(exo_hud_use_btn)
+ exo_hud_tool_btn = Button.new()
+ exo_hud_tool_btn.text = "TOOL"
+ exo_hud_tool_btn.focus_mode = Control.FOCUS_NONE
+ exo_hud_tool_btn.pressed.connect(cycle_exo_tool)
+ row.add_child(exo_hud_tool_btn)
+ exo_hud_grab_btn = Button.new()
+ exo_hud_grab_btn.text = "GRAB"
+ exo_hud_grab_btn.focus_mode = Control.FOCUS_NONE
+ exo_hud_grab_btn.pressed.connect(func(): grab())
+ row.add_child(exo_hud_grab_btn)
+ exo_hud_exit_btn = Button.new()
+ exo_hud_exit_btn.text = "EXIT"
+ exo_hud_exit_btn.focus_mode = Control.FOCUS_NONE
+ exo_hud_exit_btn.pressed.connect(toggle_exo)
+ row.add_child(exo_hud_exit_btn)
+ exo_hud.visible = false
+
+func _update_exo_hud():
+ if exo_hud == null:
+  return
+ var near := exo_node != null and pilot.global_position.distance_to(exo_node.global_position) <= 3.6
+ exo_hud.visible = in_exo or near
+ if not exo_hud.visible:
+  return
+ var tool_name: String = EXO_TOOL_LABELS[exo_tool_index]
+ exo_hud_label.text = ("EXO ACTIVE • " if in_exo else "EXO DOCK • ") + tool_name
+ exo_hud_enter_btn.visible = not in_exo
+ exo_hud_use_btn.visible = in_exo
+ exo_hud_tool_btn.visible = true
+ exo_hud_grab_btn.visible = in_exo
+ exo_hud_exit_btn.visible = in_exo
+
+func use_exo_tool():
+ if not in_exo:
+  return
+ exo_tool_pulse = 0.28
+ var label: String = EXO_TOOL_LABELS[exo_tool_index]
+ if label == "HAND" or label == "PINCER":
+  grab()
+  info("EXO " + label + "   /   " + ("Holding object" if held else "Grab ready"))
+ elif label == "DRILL":
+  info("EXO DRILL   /   Core auger spinning")
+ elif label == "WELDER":
+  info("EXO WELDER   /   Plasma arc engaged")
+ elif label == "CUTTER":
+  info("EXO CUTTER   /   Rotary blade engaged")
+
+func _update_exo_tool_visibility():
+ for i in exo_tool_nodes.size():
+  exo_tool_nodes[i].visible = (i == exo_tool_index)
+
+func cycle_exo_tool():
+ if exo_tool_nodes.is_empty():
+  return
+ exo_tool_index = (exo_tool_index + 1) % exo_tool_nodes.size()
+ _update_exo_tool_visibility()
+ _update_exo_hud()
+ info("EXO TOOL   /   " + EXO_TOOL_LABELS[exo_tool_index])
+
+func toggle_exo():
+ if exo_node == null:
+  return
+ if in_exo:
+  in_exo = false
+  if is_instance_valid(equipment):
+   equipment.visible = true
+  if exo_forearm_r:
+   exo_forearm_r.rotation.x = 0.0
+  if pilot.global_position.distance_to(EXO_STAND_POS) < 4.0:
+   exo_node.position = EXO_STAND_POS
+   exo_node.rotation.y = PI*0.5
+  info("Exited exoskeleton")
+ else:
+  if pilot.global_position.distance_to(exo_node.global_position) <= 3.6:
+   in_exo = true
+   # Holster handheld rifle/pistol/scanner while piloting the mechanical frame
+   if is_instance_valid(equipment):
+    equipment.visible = false
+   info("Exoskeleton active   /   J   Use tool     U   Cycle tool     E   Grab     H   Exit")
+  else:
+   info("Move closer to the exoskeleton dock")
+ _update_exo_hud()
 
 func hands_busy() -> bool:
  return climb_face!=null or not path.is_empty() or gripping
@@ -157,6 +349,15 @@ func fire():
 
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and not event.echo:
+  if event.keycode==KEY_H:
+   toggle_exo()
+   return
+  if event.keycode==KEY_U and (in_exo or (exo_node!=null and pilot.global_position.distance_to(exo_node.global_position)<=3.6)):
+   cycle_exo_tool()
+   return
+  if event.keycode==KEY_J and in_exo:
+   use_exo_tool()
+   return
   if event.keycode==KEY_Q and not (gravity_index_at(pilot.global_position)==3 and not boots):
    grip_requested = true
   if event.keycode==KEY_SPACE and not held:
@@ -178,6 +379,23 @@ func look(delta: Vector2):
   super.look(delta)
 
 func _physics_process(dt):
+ prop_clock += dt
+ if welder_head_node:
+  welder_head_node.rotation.y = sin(prop_clock * 0.7) * 0.35
+ if welder_beacon_node:
+  welder_beacon_node.rotation.y += dt * 3.0
+ if in_exo and exo_node:
+  # Seat the exoskeleton cleanly around the pilot and keep weapons holstered
+  var back_offset := Basis(Vector3.UP, pilot.rotation.y) * Vector3(0.0, 0.0, 0.18 if not third else 0.0)
+  exo_node.position = Vector3(pilot.position.x + back_offset.x, maxf(0.0, pilot.position.y), pilot.position.z + back_offset.z)
+  exo_node.rotation.y = pilot.rotation.y + PI
+  if is_instance_valid(equipment):
+   equipment.visible = false
+  if exo_forearm_r:
+   exo_tool_pulse = maxf(0.0, exo_tool_pulse - dt)
+   var recoil := sin(exo_tool_pulse * PI / 0.28) * 0.22 if exo_tool_pulse > 0.0 else 0.0
+   exo_forearm_r.rotation.x = -0.62 - recoil
+ _update_exo_hud()
  var free := gravity_index_at(pilot.global_position)==3 and not boots
  if free:
   var roll := int(Input.is_key_pressed(KEY_Z))-int(Input.is_key_pressed(KEY_C))
@@ -232,7 +450,12 @@ func _physics_process(dt):
  elif free:
   notice.text = "Space / Ctrl   Thrust     Z / C   Roll     Q   Grip     B   Boots"
  elif timer<=0:
-  notice.text = "Ctrl   Crouch     Shift   Sprint     Q   Climb / drop     Space   Jump / vault     E   Cargo     G   Gravity     B   Boots"
+  if in_exo:
+   notice.text = "EXO ACTIVE   ["+EXO_TOOL_LABELS[exo_tool_index]+"]     J   Use     U   Cycle tool     E   Grab     H   Exit"
+  elif exo_node!=null and pilot.global_position.distance_to(exo_node.global_position)<=3.6:
+   notice.text = "H   Enter exoskeleton     U   Cycle tool ["+EXO_TOOL_LABELS[exo_tool_index]+"]     E   Cargo     G   Gravity"
+  else:
+   notice.text = "Ctrl   Crouch     Shift   Sprint     Q   Climb / drop     Space   Jump / vault     E   Cargo     G   Gravity     B   Boots"
 
 var grips: Array[CollisionShape3D] = []
 var climb_face: CollisionShape3D

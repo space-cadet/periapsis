@@ -2,6 +2,28 @@
 
 # Edit History
 
+- **2026-12-31 03:35:17 GMT+5:30** (night) [T19e]: Built, visually QA'd, wired, staged, and deployed high-quality 3D batches to Nord 4 (63 MB APK): 12 1024px surface textures; articulated flanker/marksman/prowler attackers; exoskeleton + minimal wall dock + 5 modular wrist-collar tools (hand/drill/pincer/welder/cutter); organic_hunter; rounded welder_bot; Atrium/Cargo/Med Bay props (pillar, light_fixture, bench, info_kiosk, planter, reception_desk, holo_starmap_table, crate_stack, pipe_manifold, crane_hoist, wall_signage_frame, med_bay_pod); and 3 MPFB2 crew variants (engineer/security/scientist). Fixed KEY_X SWAP conflict (moved exo controls to KEY_H/U/J), added weapon holstering and Exo HUD bar, and cleared overlapping props/prompts.
+  - Modified: `build-android.sh`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/breach.gd`
+  - Modified: `game/hold.gd`
+  - Created: `tools/generate_station_surfaces.py`
+  - Created: `tools/breach_attackers_v2.py`
+  - Created: `tools/exoskeleton.py`
+  - Created: `tools/atrium_kit.py`
+  - Created: `tools/cargo_props_kit.py`
+  - Created: `tools/atrium_furniture_kit.py`
+  - Created: `tools/welder_bot.py`
+  - Created: `tools/exo_hand_tools.py`
+  - Created: `tools/organic_hunter.py`
+  - Created: `tools/station_props_batch3.py`
+  - Created: `tools/mpfb_crew_variants.py`
+  - Created: `art/_textures/station_surfaces_audit.json`
+  - Created: `art/new_figures_sheet.png`
+  - Created: `art/batch2_assets_sheet.png`
+  - Created: `art/batch3_tools_sheet.png`
+  - Created: `art/batch3_world_crew_sheet.png`
+  - Created: `art/batch3_fixes_sheet.png`
 - **2026-12-30 16:27:43 GMT+5:30** (afternoon) [T19e]: Ship Asterion 0.8.8-10 (versionCode 39): add 9-stage on-device graphics benchmark + Perf HUD (perf_bench.gd, tools/run_android_bench.sh), decimate skitter.glb (26,464 -> 10,824 tris, 446.6 -> 215.7 KB, 32 meshes intact, dorsal gaps fixed), decimate mpfb_anya.glb clothing-only (67,254 -> 42,601 tris, 3,821.1 -> 2,375.9 KB, 53 bones, 4 looping clips), swap Anya onto humanoid_body.gd (LOOP_LINEAR + rest-relative gaze), pass 20/20 headless tests + Visual QA, and A/B benchmark on Nord 4 (hold jumped 30.0 -> 45.2 fps; discovered 1,119-1,138 DC / 1.64M tris CPU bottleneck in hold vs 2ms GPU 99th percentile).
   - Created: `game/perf_bench.gd`
   - Created: `game/tests/perf_bench_test.gd`

@@ -1,0 +1,26 @@
+[
+  {
+    "prefix": "atrium_floor",
+    "seam_rms_albedo": 6.469,
+    "seam_rms_norm": 1.432,
+    "seam_rms_rough": 6.263
+  },
+  {
+    "prefix": "atrium_wall",
+    "seam_rms_albedo": 4.637,
+    "seam_rms_norm": 1.714,
+    "seam_rms_rough": 1.171
+  },
+  {
+    "prefix": "bulkhead_rib",
+    "seam_rms_albedo": 0.062,
+    "seam_rms_norm": 1.155,
+    "seam_rms_rough": 4.059
+  },
+  {
+    "prefix": "deck_grate",
+    "seam_rms_albedo": 0.062,
+    "seam_rms_norm": 0.233,
+    "seam_rms_rough": 0.205
+  }
+]

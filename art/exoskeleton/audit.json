@@ -1,0 +1,48 @@
+{
+  "verts": 8412,
+  "tris": 16132,
+  "materials": 10,
+  "bones": 0,
+  "size_m": [
+    1.145,
+    0.909,
+    1.944
+  ],
+  "min_m": [
+    -0.564,
+    -0.414,
+    0.0
+  ],
+  "max_m": [
+    0.581,
+    0.495,
+    1.944
+  ],
+  "center_m": [
+    0.009,
+    0.04,
+    0.972
+  ],
+  "nodes": [
+    "Pelvis",
+    "TorsoCage",
+    "ThrusterPod_L",
+    "ThrusterPod_R",
+    "ToolRack_L",
+    "LampMast_R",
+    "UpperArm_L",
+    "Forearm_L",
+    "Hand_L",
+    "Tool_WelderArm",
+    "Tool_ForearmShield",
+    "UpperArm_R",
+    "Forearm_R",
+    "Hand_R",
+    "Tool_MagGrapple",
+    "Tool_RotaryCutter",
+    "Leg_L",
+    "Leg_R"
+  ],
+  "glb_kb": 1602.3,
+  "asset_id": "exoskeleton"
+}
