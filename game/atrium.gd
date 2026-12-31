@@ -1199,8 +1199,44 @@ func switch_location():
  arrive(not in_atrium())
 
 func _notification(what):
- if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_CLOSE_REQUEST] and is_node_ready():
+ if not is_inside_tree() or not is_node_ready():
+  return
+ if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_CLOSE_REQUEST]:
   station.save()
+ if not OS.has_feature("macos") or DisplayServer.get_name()=="headless":
+  return
+ if what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_WM_WINDOW_FOCUS_OUT] and not _bg_suspended:
+  _bg_suspended = true
+  _bg_saved_fps = Engine.max_fps
+  _bg_saved_low_proc = OS.low_processor_usage_mode
+  _bg_saved_paused = get_tree().paused
+  _bg_saved_muted = AudioServer.is_bus_mute(0)
+  Engine.max_fps = 1
+  OS.low_processor_usage_mode = true
+  var vp := get_viewport()
+  if vp != null:
+   RenderingServer.viewport_set_active(vp.get_viewport_rid(), false)
+   _bg_vp_disabled = true
+  get_tree().paused = true
+  AudioServer.set_bus_mute(0, true)
+ elif what in [NOTIFICATION_APPLICATION_FOCUS_IN,NOTIFICATION_WM_WINDOW_FOCUS_IN] and _bg_suspended:
+  _bg_suspended = false
+  Engine.max_fps = _bg_saved_fps
+  OS.low_processor_usage_mode = _bg_saved_low_proc
+  if _bg_vp_disabled:
+   _bg_vp_disabled = false
+   var vp := get_viewport()
+   if vp != null:
+    RenderingServer.viewport_set_active(vp.get_viewport_rid(), true)
+  get_tree().paused = _bg_saved_paused
+  AudioServer.set_bus_mute(0, _bg_saved_muted)
+
+var _bg_suspended := false
+var _bg_vp_disabled := false
+var _bg_saved_fps := 0
+var _bg_saved_low_proc := false
+var _bg_saved_paused := false
+var _bg_saved_muted := false
 
 func restart_scene():
  station.save()

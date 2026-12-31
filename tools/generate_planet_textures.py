@@ -573,7 +573,7 @@ def render_sphere_preview(
 
     pz = np.sqrt(np.maximum(0.0, 1.0 - r2))
     # Rotate viewing angle slightly so continents/maria read richly.
-    yaw = math.radians(-62.0 if night is not None else 18.0)
+    yaw = math.radians(-150.0 if night is not None else 18.0)
     cy, sy = math.cos(yaw), math.sin(yaw)
     nx = px * cy + pz * sy
     ny = py

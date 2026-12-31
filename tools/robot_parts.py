@@ -85,7 +85,7 @@ def shell(p,c,r,lo,hi,nu=16,nv=12,lip=.92):
         def point(u,v):
             a = .014+1.92*(u if s==1 else 1-u)
             b = lo+(hi-lo)*v
-            k = lip if u in (0,1) or v in (0,1) else 1
+            k = lip if (u in (0,1) or (v in (0,1) and abs(b) < 1.56)) else 1
             return V(c)+V((s*r[0]*sin(a)*cos(b),r[1]*sin(b),r[2]*cos(a)*cos(b)))*k
         grid(p,'Porcelain',nu,nv,point,False)
 

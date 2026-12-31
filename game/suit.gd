@@ -153,7 +153,9 @@ func animate(dt: float, body: CharacterBody3D, head: Node3D, gear: Node3D,
   solve(leg.Thigh,leg.Shin,leg.Foot,foot,Vector3(.26*side,0,-1),true)
   var shoulder := TURN*rig.get_bone_global_pose(leg.UpperArm).origin
   var hand := to_local(gear.to_global(Vector3(.015*side,-.068,.14 if i else -.12)))
-  if carrying:
+  if in_exo:
+   hand = shoulder+Vector3(side*.14,-.18,-.26)
+  elif carrying:
    hand = shoulder+Vector3(-side*.1,.015,-.56)
   if wall_weight>0:
    var grip := to_local(contact)+Vector3(side*.22,.09*cycle*minf(1,motion.length()/dt),-.005)
@@ -167,6 +169,7 @@ var wrists: Array[Node3D] = []
 var cuffs: Array[MeshInstance3D] = []
 var recoil := 0.0
 var recoil_rate := 0.0
+var in_exo := false
 
 func make_sleeves(eye: Node3D):
  eye.add_child(sleeves)

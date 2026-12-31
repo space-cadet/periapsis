@@ -2,30 +2,29 @@
 
 # Session Cache
 
-- **Events Applied**: 1010
+- **Events Applied**: 1016
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 253
+- **Edits Recorded**: 255
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-31-night.md](sessions/2026-12-31-night.md)
-- **Current Focus Task**: T23c
-- **Latest Activity**: 2026-12-31 10:54:51 GMT+5:30 [T23c] — Wire MPFB2 crew variants into residents.gd with dispositions, physics, obstacle steering, Y Talk and ambient social exchanges; replace crew_security crop-top with double-breasted suit; fix MPFB2 alphaMode=BLEND face bleed and smooth gaze/speed; retarget CC0 Quaternius UAL mocap onto all 4 humans (exact clips, aligned wrists, no Cylinder); bind exoskeleton limbs, align Forearm_R wrist tools, and extend exo grab reach to 6.0 m; update 4 implementation-details docs.
+- **Current Focus Task**: T12d
+- **Latest Activity**: 2026-12-31 13:25:01 GMT+5:30 [T12d] — Fix asterion_exterior hub smoothing (38 deg EdgeSplit), skitter closed poles, and earth_preview night yaw (-150 deg); overhaul exoskeleton FPV cockpit, 5 swappable FPV tools, live DRILL/WELDER/CUTTER FX with zero-G weld/cut, hydraulic lag, clean 3rd-person seating, and compact desktop 5-slot exo_hud; add macOS background focus-loss suspension in atrium.gd; add standalone ~2s Metal preview tools/preview_exo.gd; add shared MaterialBody contract, dynamic welder_bot (85 kg) and crate stacks (64 kg, cargo.size()==7 intact), resident HitProxy layer-4 capsules, held_resident grab, and stress/caption/audio impact reactions; update physics.md, asset-pipeline.md, and player-controller.md.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-31 10:54:51 GMT+5:30
-- **Summary**: All 4 MPFB2 humans run CC0 mocap with opaque faces, crew variants live in residents.gd with offline player/social interactions, and exoskeleton limbs/tools/grab are bound in hold.gd. Mac is live; Android APK needs rebuild.
+- **Recorded**: 2026-12-31 13:25:01 GMT+5:30
+- **Summary**: Asset QA fixes, exoskeleton FPV cockpit/tools/HUD polish, macOS background suspension, and isolated preview script are done and check-only verified. Unified physics Phase 1-2 landed partially (MaterialBody, dynamic welder_bot/crate stacks, HitProxy layer-4 capsules, impact reactions), but thrown cargo still passes through humans/drones and resident AI overwrites held_resident.
 
 ### Next
 
-- Playtest latest Mac build via Explore Asterion.command and decide whether to downscale crew_engineer.glb normal map before rebuilding Builds/Asterion.apk.
-- Optionally connect crew variants to station_chat.gd/LLM voice and threat_response.gd breach reactions.
+- Implement true layer-1 collision coupling, RigidBody3D contact-monitored momentum exchange, AI physics-ownership yield (is_held/is_airborne/stun_time), and thruster-driven drone physics in residents.gd, breach.gd, and garden_keepers.gd.
+- Add a small isolated Godot physics test verifying thrown crate deflection and knockback on both a resident and a drone.
 
 ### References
 
-- `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/3d-model-generation.md`
+- `memory-bank/implementation-details/physics.md`
 - `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/station.md`
+- `memory-bank/implementation-details/player-controller.md`
 
 ## Active Tasks
 

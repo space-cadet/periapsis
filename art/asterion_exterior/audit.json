@@ -1,6 +1,6 @@
 {
-  "verts": 15810,
-  "tris": 27260,
+  "verts": 18274,
+  "tris": 27612,
   "materials": 13,
   "bones": 0,
   "size_m": [
@@ -43,7 +43,7 @@
     "StationRing"
   ],
   "note": "Ring lies in Godot X-Y plane (matching shuttle_dock.gd); hub runs along Godot Y.",
-  "glb_kb": 2087.7,
+  "glb_kb": 2042.2,
   "budget_kb": 2500.0,
   "budget_ok": true
 }

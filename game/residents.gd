@@ -100,6 +100,7 @@ func route_to(actor_idx: int, goal: Vector3, target_kind: String) -> Array[Vecto
  return route
 
 func step_session_physics(dt: float, visitor: Vector3) -> Array[bool]:
+ _ensure_all_hit_proxies()
  var visitor_feet: Vector3 = to_local(game.pilot.global_position)
  var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
  var offsets := [1.35,0.0,0.35]
@@ -1263,6 +1264,81 @@ func _notification(what):
 func _exit_tree():
  if is_instance_valid(audio):
   audio.stop()
+
+func _attach_hit_proxy(actor_node: Node3D, radius: float, height: float, y_center: float):
+ if actor_node == null or actor_node.find_child("HitProxy", false, false) != null:
+  return
+ var sb := StaticBody3D.new()
+ sb.name = "HitProxy"
+ sb.collision_layer = 4
+ sb.collision_mask = 0
+ var col := CollisionShape3D.new()
+ var cap := CapsuleShape3D.new()
+ cap.radius = radius
+ cap.height = height
+ col.shape = cap
+ col.position = Vector3(0.0, y_center, 0.0)
+ sb.add_child(col)
+ actor_node.add_child(sb)
+
+func _ensure_all_hit_proxies():
+ var specs := [
+  [0.42, 1.35, 0.68], # Pip (robot)
+  [0.34, 1.65, 0.85], # Anya (human)
+  [0.40, 0.55, 0.30], # Skitter (creature)
+ ]
+ for i in actors.size():
+  if i < specs.size():
+   _attach_hit_proxy(actors[i], specs[i][0], specs[i][1], specs[i][2])
+ for ca in crew_actors:
+  _attach_hit_proxy(ca, 0.36, 1.70, 0.85)
+
+func body_info_for(collider: Node) -> Dictionary:
+ var cur: Node = collider
+ while cur != null:
+  if cur is Node3D:
+   var idx := actors.find(cur)
+   if idx >= 0:
+    var kinds := ["robot", "human", "creature"]
+    var masses := [95.0, 62.0, 18.0]
+    return {"group": "actors", "index": idx, "kind": kinds[idx], "mass_kg": masses[idx], "label": NAMES[idx]}
+   var cidx := crew_actors.find(cur)
+   if cidx >= 0:
+    return {"group": "crew", "index": cidx, "kind": "human", "mass_kg": 68.0, "label": str(CREW_DEFS[cidx].label)}
+  cur = cur.get_parent()
+ return {}
+
+func apply_world_impulse(collider: Node, world_impulse: Vector3, world_pos: Vector3) -> Dictionary:
+ var info := body_info_for(collider)
+ if info.is_empty():
+  return {"applied": false}
+ var idx: int = int(info.index)
+ var mass_kg: float = float(info.mass_kg)
+ var actor_node: Node3D = actors[idx] if info.group == "actors" else crew_actors[idx]
+ var p = phys[idx] if (info.group == "actors" and idx < phys.size()) else (crew_phys[idx] if (info.group == "crew" and idx < crew_phys.size()) else null)
+ if p != null and p.has_method("apply_impulse"):
+  p.apply_impulse(world_impulse, mass_kg, world_pos - actor_node.global_position)
+  var dv_mag := world_impulse.length() / maxf(mass_kg, 1.0)
+  var intensity := clampf(dv_mag * 0.45, 0.12, 0.95)
+  var d = disposition(actor_node)
+  if d != null and d.has_method("scare"):
+   d.scare(clock, world_pos, intensity, "impact")
+  if clock >= ambient_caption_until - 1.5:
+   var kind_str := str(info.kind)
+   var react := "Whoa — watch that!"
+   if kind_str == "robot":
+    react = "Warning: physical impact detected."
+   elif kind_str == "creature":
+    react = "*startled chirp*"
+   elif dv_mag > 0.35:
+    react = "Hey! Easy with the rig!"
+   ambient_caption = str(info.label) + " · " + react
+   ambient_caption_until = clock + 3.2
+  if game != null and game.get("soundscape") != null:
+   var pitch := 1.05 if str(info.kind) == "robot" else 0.72
+   game.soundscape.cue("Objects", "clank", world_pos, -8.0, pitch)
+  return {"applied": true, "kind": str(info.kind), "mass_kg": mass_kg, "label": str(info.label), "stress": float(d.stress) if d != null else 0.0}
+ return {"applied": false}
 
 func _init_crew_variants():
  crew_actors.clear()

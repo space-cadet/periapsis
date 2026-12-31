@@ -140,6 +140,13 @@ def add_bevel(obj, width=0.015, segments=1, angle_deg=30.0):
     mod.angle_limit = radians(angle_deg)
 
 
+def add_edge_split(obj, angle_deg=38.0):
+    mod = obj.modifiers.new("EdgeSplit", "EDGE_SPLIT")
+    mod.split_angle = radians(angle_deg)
+    mod.use_edge_angle = True
+    mod.use_edge_sharp = True
+
+
 def set_smooth(obj, smooth=True):
     for poly in obj.data.polygons:
         poly.use_smooth = smooth
@@ -165,6 +172,8 @@ def add_cyl(name, loc, radius, depth, mat_name, rot=(0.0, 0.0, 0.0), verts=16, b
         add_bevel(obj, width=bevel, segments=1)
     obj.data.materials.append(get_mat(mat_name, pbr_scale))
     set_smooth(obj, smooth)
+    if smooth:
+        add_edge_split(obj, 38.0)
     return obj
 
 
@@ -176,6 +185,8 @@ def add_cone(name, loc, r1, r2, depth, mat_name, rot=(0.0, 0.0, 0.0), verts=16, 
         add_bevel(obj, width=bevel, segments=1)
     obj.data.materials.append(get_mat(mat_name, pbr_scale))
     set_smooth(obj, smooth)
+    if smooth:
+        add_edge_split(obj, 38.0)
     return obj
 
 
@@ -241,6 +252,8 @@ def add_ring_profile(name, radius, profile_pts, mat_name, segments=32, axis="Y",
     bm.free()
     obj.data.materials.append(get_mat(mat_name, pbr_scale))
     set_smooth(obj, smooth)
+    if smooth:
+        add_edge_split(obj, 38.0)
     return obj
 
 
@@ -1149,15 +1162,15 @@ def build_asterion_exterior():
             ring_parts.append(add_box(f"SpokeRoot_{i}_{side_r}", (side_r * 9.0 * ca, 0.0, side_r * 9.0 * sa), (2.4, 3.25, 3.55), "CopperFoil", rot=rot_y, bevel=0.10, pbr_scale=sc))
 
     # ---- Central ~34 m Docking Hub (vertical along Blender Z = Godot Y) ----
-    hub_parts.append(add_cyl("HubCore", (0.0, 0.0, 0.0), 5.65, 34.0, "CeramicPearl", verts=36, bevel=0.0, smooth=False, pbr_scale=sc))
-    hub_parts.append(add_cyl("HubSpokeDrum", (0.0, 0.0, 0.0), 7.60, 7.6, "SlateGraphite", verts=36, bevel=0.22, smooth=False, pbr_scale=sc))
+    hub_parts.append(add_cyl("HubCore", (0.0, 0.0, 0.0), 5.65, 34.0, "CeramicPearl", verts=36, bevel=0.0, smooth=True, pbr_scale=sc))
+    hub_parts.append(add_cyl("HubSpokeDrum", (0.0, 0.0, 0.0), 7.60, 7.6, "SlateGraphite", verts=36, bevel=0.22, smooth=True, pbr_scale=sc))
     for z_ring in (-14.2, -9.0, 9.0, 14.2):
-        hub_parts.append(add_cyl(f"HubBand_{z_ring:.0f}", (0.0, 0.0, z_ring), 6.38, 1.50, "BrushedTi", verts=36, bevel=0.08, smooth=False, pbr_scale=sc))
+        hub_parts.append(add_cyl(f"HubBand_{z_ring:.0f}", (0.0, 0.0, z_ring), 6.38, 1.50, "BrushedTi", verts=36, bevel=0.08, smooth=True, pbr_scale=sc))
     for z_foil in (-6.2, 6.2):
-        hub_parts.append(add_cyl(f"HubFoil_{z_foil:.0f}", (0.0, 0.0, z_foil), 5.94, 2.25, "CopperFoil", verts=36, smooth=False))
+        hub_parts.append(add_cyl(f"HubFoil_{z_foil:.0f}", (0.0, 0.0, z_foil), 5.94, 2.25, "CopperFoil", verts=36, smooth=True))
     # Recessed multi-pane illuminated window rings on hub (dark vertical mullions every 22.5 deg)
     for z_win in (-11.6, 11.6):
-        hub_parts.append(add_cyl(f"HubWinRing_{z_win:.0f}", (0.0, 0.0, z_win), 5.78, 0.84, "WindowCyan", verts=36, smooth=False))
+        hub_parts.append(add_cyl(f"HubWinRing_{z_win:.0f}", (0.0, 0.0, z_win), 5.78, 0.84, "WindowCyan", verts=36, smooth=True))
         for m_i in range(16):
             mang = radians(m_i * 22.5)
             hub_parts.append(add_box(
@@ -1174,9 +1187,9 @@ def build_asterion_exterior():
 
     # ---- Hero Bay 01 Axial Docking Gantry (-Y faces Godot +Z toward shuttle!) ----
     dock_prof = [(2.15, -0.95), (3.65, -0.95), (3.88, -0.25), (3.88, 0.95), (2.82, 1.45), (2.15, 1.45)]
-    hub_parts.append(add_ring_profile("Bay01Collar", 0.0, dock_prof, "BrushedTi", segments=36, axis="Y", smooth=False, pbr_scale=sc, offset=(0.0, -8.55, 0.0)))
-    hub_parts.append(add_cyl("Bay01Recess", (0.0, -7.85, 0.0), 2.38, 0.55, "ObsidianArmor", rot=(radians(90), 0.0, 0.0), verts=36, smooth=False))
-    hub_parts.append(add_cyl("Bay01HatchDoor", (0.0, -8.12, 0.0), 1.48, 0.24, "SlateGraphite", rot=(radians(90), 0.0, 0.0), verts=16, smooth=False))
+    hub_parts.append(add_ring_profile("Bay01Collar", 0.0, dock_prof, "BrushedTi", segments=36, axis="Y", smooth=True, pbr_scale=sc, offset=(0.0, -8.55, 0.0)))
+    hub_parts.append(add_cyl("Bay01Recess", (0.0, -7.85, 0.0), 2.38, 0.55, "ObsidianArmor", rot=(radians(90), 0.0, 0.0), verts=36, smooth=True))
+    hub_parts.append(add_cyl("Bay01HatchDoor", (0.0, -8.12, 0.0), 1.48, 0.24, "SlateGraphite", rot=(radians(90), 0.0, 0.0), verts=24, smooth=True))
     hub_parts.append(add_box("Bay01CrossBar", (0.0, -8.28, 0.0), (1.92, 0.16, 0.28), "TacticalOrange", bevel=0.02))
     # 4 articulated docking gantry arms/rails with cross-bracing & floodlight housings
     for k in range(4):
@@ -1194,16 +1207,16 @@ def build_asterion_exterior():
             hub_parts.append(add_strut(f"Bay01Gusset_{sz}_{sx}", (sx * 3.15, -6.0, sz * 3.65), (sx * 2.55, -8.55, sz * 2.45), 0.38, 0.38, "BrushedTi", pbr_scale=sc))
 
     # Aft axial docking gantry (+Y)
-    hub_parts.append(add_cyl("AftDockCollar", (0.0, 7.6, 0.0), 3.38, 2.8, "SlateGraphite", rot=(radians(90), 0.0, 0.0), verts=16, bevel=0.08, smooth=False, pbr_scale=sc))
-    hub_parts.append(add_cyl("AftDockRim", (0.0, 9.0, 0.0), 2.60, 0.40, "CopperFoil", rot=(radians(90), 0.0, 0.0), verts=16, smooth=False))
+    hub_parts.append(add_cyl("AftDockCollar", (0.0, 7.6, 0.0), 3.38, 2.8, "SlateGraphite", rot=(radians(90), 0.0, 0.0), verts=24, bevel=0.08, smooth=True, pbr_scale=sc))
+    hub_parts.append(add_cyl("AftDockRim", (0.0, 9.0, 0.0), 2.60, 0.40, "CopperFoil", rot=(radians(90), 0.0, 0.0), verts=24, smooth=True))
     for k in range(4):
         ang = radians(k * 90.0 + 45.0)
         ca, sa = cos(ang), sin(ang)
         hub_parts.append(add_strut(f"AftGantry_{k}", (2.65 * ca, 8.9, 2.65 * sa), (3.45 * ca, 10.6, 3.45 * sa), 0.26, 0.28, "BrushedTi", pbr_scale=sc))
 
     # ---- Lower Reactor / RCS Thruster Cluster (-Z) & Upper Command Dome (+Z) ----
-    hub_parts.append(add_cone("HubCapBot", (0.0, 0.0, -18.8), 2.6, 5.25, 3.8, "SlateGraphite", verts=16, smooth=False, pbr_scale=sc))
-    hub_parts.append(add_cyl("ReactorFoil", (0.0, 0.0, -17.2), 5.42, 1.4, "CopperFoil", verts=16, smooth=False))
+    hub_parts.append(add_cone("HubCapBot", (0.0, 0.0, -18.8), 2.6, 5.25, 3.8, "SlateGraphite", verts=24, smooth=True, pbr_scale=sc))
+    hub_parts.append(add_cyl("ReactorFoil", (0.0, 0.0, -17.2), 5.42, 1.4, "CopperFoil", verts=24, smooth=True))
     hub_parts.append(add_hollow_nozzle("ReactorBell", (0.0, 0.0, -20.2), 1.05, 1.95, 2.6, 0.22, "ObsidianArmor", rot=(radians(180), 0.0, 0.0), verts=16, pbr_scale=sc))
     for k in range(4):
         ang = radians(k * 90.0 + 45.0)
@@ -1215,10 +1228,10 @@ def build_asterion_exterior():
                 0.14, 0.28, 0.46, 0.04, "BrushedTi", rot=(radians(-90 if sy > 0 else 90), 0.0, ang), verts=10,
             ))
 
-    hub_parts.append(add_cone("HubCapTop", (0.0, 0.0, 18.6), 5.35, 2.85, 3.4, "SlateGraphite", verts=16, smooth=False, pbr_scale=sc))
-    hub_parts.append(add_cyl("DomeCapRing", (0.0, 0.0, 17.2), 5.52, 0.9, "CopperFoil", verts=16, smooth=False))
-    hub_parts.append(add_cyl("CmdCupola", (0.0, 0.0, 20.6), 2.35, 1.25, "BrushedTi", verts=16, bevel=0.08, smooth=False, pbr_scale=sc))
-    hub_parts.append(add_cyl("CmdCupolaWin", (0.0, 0.0, 20.85), 2.42, 0.44, "WindowCyan", verts=16, smooth=False))
+    hub_parts.append(add_cone("HubCapTop", (0.0, 0.0, 18.6), 5.35, 2.85, 3.4, "SlateGraphite", verts=24, smooth=True, pbr_scale=sc))
+    hub_parts.append(add_cyl("DomeCapRing", (0.0, 0.0, 17.2), 5.52, 0.9, "CopperFoil", verts=24, smooth=True))
+    hub_parts.append(add_cyl("CmdCupola", (0.0, 0.0, 20.6), 2.35, 1.25, "BrushedTi", verts=24, bevel=0.08, smooth=True, pbr_scale=sc))
+    hub_parts.append(add_cyl("CmdCupolaWin", (0.0, 0.0, 20.85), 2.42, 0.44, "WindowCyan", verts=24, smooth=True))
 
     # ---- Open 4-Chord Lattice Comms Mast Antennae + Twin Ribbed Parabolic Dishes ----
     mast_z0, mast_z1, mast_r = 21.0, 30.8, 0.72
