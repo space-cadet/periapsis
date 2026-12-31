@@ -1,6 +1,6 @@
 {
-  "verts": 30610,
-  "tris": 57845,
+  "verts": 31166,
+  "tris": 58952,
   "materials": 8,
   "bones": 53,
   "size_m": [
@@ -23,7 +23,7 @@
     -0.06,
     0.919
   ],
-  "glb_kb": 3211.7,
+  "glb_kb": 4962.5,
   "asset_id": "crew_scientist",
   "animations": [
     "Idle",

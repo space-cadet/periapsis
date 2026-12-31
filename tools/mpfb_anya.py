@@ -49,30 +49,50 @@ def build_idle(rig):
     rig.animation_data_create()
     rig.animation_data.action = action
     bones = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
+             "clavicle_l", "clavicle_r",
              "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r",
-             "upperarm_l", "lowerarm_l", "upperarm_r", "lowerarm_r"]
-    for frame in range(1, CLIP_FRAMES + 1, 4):
+             "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
+    pelvis_pb = rig.pose.bones.get("pelvis")
+    for frame in range(1, CLIP_FRAMES + 1, 2):
         t = (frame - 1) / CLIP_FRAMES
         phase = 2.0 * pi * t
         breath = sin(phase)
-        sway = sin(phase * 0.5)
+        shift = sin(phase * 0.5)
         reset_pose(rig)
+        if pelvis_pb is not None:
+            # Subtle lateral weight shift (natural contrapposto)
+            pelvis_pb.location.x = 0.014 * shift
+            pelvis_pb.location.z = -0.004 * abs(shift) + 0.002 * breath
         apply_world_rotations(rig, [
-            ("spine_01", (0, 1, 0), 1.2 * sway),
-            ("spine_02", (1, 0, 0), 2.0 * breath),
-            ("spine_03", (1, 0, 0), 1.4 * breath),
-            ("head", (0, 0, 1), 2.5 * sin(phase)),
-            ("head", (1, 0, 0), -1.2 * breath),
-            ("upperarm_l", (0, 1, 0), 9.0 - 1.2 * breath),
-            ("upperarm_r", (0, 1, 0), -9.0 + 1.2 * breath),
+            ("pelvis", (0, 1, 0), 2.4 * shift),
+            ("spine_01", (0, 1, 0), -1.8 * shift),
+            ("spine_02", (1, 0, 0), 2.2 * breath + 1.2),
+            ("spine_03", (1, 0, 0), 1.6 * breath),
+            ("clavicle_l", (0, 1, 0), 1.4 * breath - 0.8),
+            ("clavicle_r", (0, 1, 0), -1.4 * breath + 0.8),
+            ("neck_01", (1, 0, 0), -1.0 * breath),
+            ("head", (0, 0, 1), 3.4 * sin(phase + 0.5)),
+            ("head", (1, 0, 0), -1.4 * breath),
+            # Soft knee micro-bend so stance isn't locked like a mannequin
+            ("thigh_l", (1, 0, 0), 3.0 + 1.5 * shift),
+            ("calf_l", (1, 0, 0), -5.0 - 2.0 * max(0.0, shift)),
+            ("foot_l", (1, 0, 0), 2.0),
+            ("thigh_r", (1, 0, 0), 3.0 - 1.5 * shift),
+            ("calf_r", (1, 0, 0), -5.0 - 2.0 * max(0.0, -shift)),
+            ("foot_r", (1, 0, 0), 2.0),
+            # Relaxed slightly bent arms with gentle elbow softness
+            ("upperarm_l", (0, 1, 0), 11.5 - 1.4 * breath),
+            ("upperarm_l", (1, 0, 0), 4.0 + 1.8 * shift),
+            ("lowerarm_l", (1, 0, 0), -15.0 - 2.5 * breath),
+            ("hand_l", (0, 0, 1), 6.0 * breath),
+            ("upperarm_r", (0, 1, 0), -11.5 + 1.4 * breath),
+            ("upperarm_r", (1, 0, 0), 3.5 - 1.8 * shift),
+            ("lowerarm_r", (1, 0, 0), -16.0 - 2.5 * breath),
+            ("hand_r", (0, 0, 1), -6.0 * breath),
         ])
         keyframe_bones(rig, bones, frame)
-    reset_pose(rig)
-    apply_world_rotations(rig, [
-        ("upperarm_l", (0, 1, 0), 9.0),
-        ("upperarm_r", (0, 1, 0), -9.0),
-    ])
-    keyframe_bones(rig, bones, CLIP_FRAMES)
+        if pelvis_pb is not None:
+            pelvis_pb.keyframe_insert(data_path="location", frame=frame)
     _register_nla(rig, action, "Idle")
     return action
 
@@ -82,36 +102,57 @@ def build_walk(rig):
     rig.animation_data_create()
     rig.animation_data.action = action
     bones = ["pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
+             "clavicle_l", "clavicle_r",
              "thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r",
-             "upperarm_l", "lowerarm_l", "upperarm_r", "lowerarm_r"]
-    for frame in range(1, CLIP_FRAMES + 1, 3):
+             "upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"]
+    pelvis_pb = rig.pose.bones.get("pelvis")
+    for frame in range(1, CLIP_FRAMES + 1, 2):
         t = (frame - 1) / CLIP_FRAMES
         ph = 2.0 * pi * t
         sw = sin(ph)
+        double_bob = -cos(2.0 * ph)
         l_swing = max(0.0, cos(ph))
         r_swing = max(0.0, cos(ph + pi))
         reset_pose(rig)
+        if pelvis_pb is not None:
+            # Real human double-frequency vertical bob + lateral hip shift over stance leg
+            pelvis_pb.location.z = 0.022 * double_bob
+            pelvis_pb.location.x = 0.024 * sw
         apply_world_rotations(rig, [
-            ("pelvis", (0, 0, 1), 5.0 * sw),
-            ("spine_02", (0, 0, 1), -6.5 * sw),
-            ("spine_01", (1, 0, 0), 3.0),
-            # Left leg
-            ("thigh_l", (1, 0, 0), 26.0 * sw),
-            ("calf_l", (1, 0, 0), -(6.0 + 36.0 * l_swing)),
-            ("foot_l", (1, 0, 0), 10.0 * (1.0 - l_swing) - 10.0 * l_swing),
+            # Hip twist & pelvic drop (list) + counter-rotating torso
+            ("pelvis", (0, 0, 1), 7.5 * sw),
+            ("pelvis", (0, 1, 0), 3.2 * cos(ph)),
+            ("spine_01", (1, 0, 0), 4.2 + 1.2 * double_bob),
+            ("spine_01", (0, 0, 1), -4.5 * sw),
+            ("spine_02", (0, 0, 1), -5.0 * sw),
+            ("spine_02", (0, 1, 0), -2.4 * cos(ph)),
+            ("spine_03", (1, 0, 0), 1.5),
+            ("clavicle_l", (0, 0, 1), -3.0 * sw),
+            ("clavicle_r", (0, 0, 1), -3.0 * sw),
+            # Head stabilizes against torso twist
+            ("neck_01", (0, 0, 1), 2.5 * sw),
+            ("head", (1, 0, 0), -2.0 * double_bob),
+            # Left leg with heel-strike & toe-off ankle roll
+            ("thigh_l", (1, 0, 0), 29.0 * sw),
+            ("calf_l", (1, 0, 0), -(5.0 + 40.0 * l_swing)),
+            ("foot_l", (1, 0, 0), 14.0 * max(0.0, sw) - 16.0 * max(0.0, -sw) - 6.0 * l_swing),
             # Right leg (180 deg offset)
-            ("thigh_r", (1, 0, 0), -26.0 * sw),
-            ("calf_r", (1, 0, 0), -(6.0 + 36.0 * r_swing)),
-            ("foot_r", (1, 0, 0), 10.0 * (1.0 - r_swing) - 10.0 * r_swing),
-            # Counter-swing arms
-            ("upperarm_l", (0, 1, 0), 9.0),
-            ("upperarm_l", (1, 0, 0), -20.0 * sw),
-            ("lowerarm_l", (1, 0, 0), -14.0 - 12.0 * max(0.0, -sw)),
-            ("upperarm_r", (0, 1, 0), -9.0),
-            ("upperarm_r", (1, 0, 0), 20.0 * sw),
-            ("lowerarm_r", (1, 0, 0), -14.0 - 12.0 * max(0.0, sw)),
+            ("thigh_r", (1, 0, 0), -29.0 * sw),
+            ("calf_r", (1, 0, 0), -(5.0 + 40.0 * r_swing)),
+            ("foot_r", (1, 0, 0), 14.0 * max(0.0, -sw) - 16.0 * max(0.0, sw) - 6.0 * r_swing),
+            # Natural relaxed counter-swinging arms with trailing elbow bend
+            ("upperarm_l", (0, 1, 0), 11.0),
+            ("upperarm_l", (1, 0, 0), -24.0 * sw + 2.0),
+            ("lowerarm_l", (1, 0, 0), -18.0 - 18.0 * max(0.0, -sw)),
+            ("hand_l", (1, 0, 0), -6.0 * sin(ph - 0.5)),
+            ("upperarm_r", (0, 1, 0), -11.0),
+            ("upperarm_r", (1, 0, 0), 24.0 * sw + 2.0),
+            ("lowerarm_r", (1, 0, 0), -18.0 - 18.0 * max(0.0, sw)),
+            ("hand_r", (1, 0, 0), 6.0 * sin(ph - 0.5)),
         ])
         keyframe_bones(rig, bones, frame)
+        if pelvis_pb is not None:
+            pelvis_pb.keyframe_insert(data_path="location", frame=frame)
     _register_nla(rig, action, "Walk")
     return action
 
@@ -371,6 +412,12 @@ def override_material_solid(obj, rgba, metal=0.04, rough=0.68, clear_normal=Fals
         bsdf.inputs["Base Color"].default_value = rgba
         bsdf.inputs["Metallic"].default_value = metal
         bsdf.inputs["Roughness"].default_value = rough
+        if "Alpha" in bsdf.inputs:
+            for link in list(bsdf.inputs["Alpha"].links):
+                nt.links.remove(link)
+            bsdf.inputs["Alpha"].default_value = 1.0
+        if hasattr(mat, "blend_method"):
+            mat.blend_method = "OPAQUE"
 
 
 def decimate_skinned_mesh(obj, ratio: float, outward_offset: float = 0.0):
@@ -461,24 +508,24 @@ def main():
             elif atype == "Shoes":
                 shoes_obj = obj
 
-    # Match Asterion field-biologist palette on real CC0 weight-painted garments (clear unused normal maps too)
+    # Match Asterion field-biologist palette on real CC0 weight-painted garments (preserve fabric/leather normal maps!)
     override_material_solid(hair_obj, (0.045, 0.032, 0.030, 1.0), metal=0.05, rough=0.52, clear_normal=True)
-    override_material_solid(suit_obj, (0.83, 0.81, 0.74, 1.0), metal=0.03, rough=0.58, clear_normal=True)
-    override_material_solid(shoes_obj, (0.04, 0.048, 0.06, 1.0), metal=0.22, rough=0.48, clear_normal=True)
+    override_material_solid(suit_obj, (0.83, 0.81, 0.74, 1.0), metal=0.03, rough=0.58, clear_normal=False)
+    override_material_solid(shoes_obj, (0.04, 0.048, 0.06, 1.0), metal=0.22, rough=0.48, clear_normal=False)
 
-    # Clothing-only decimation with slight outward offset so decimated suit/shoes never clip basemesh.
+    # Quality-first clothing geometry with slight outward offset so suit/shoes never clip basemesh.
     # Leave basemesh (and its MASK modifiers), eyes, brows, lashes, hair, and glasses 100% undecimated.
-    decimate_skinned_mesh(suit_obj, 0.42, outward_offset=0.0035)
-    decimate_skinned_mesh(shoes_obj, 0.60, outward_offset=0.002)
+    decimate_skinned_mesh(suit_obj, 0.95, outward_offset=0.0025)
+    decimate_skinned_mesh(shoes_obj, 0.96, outward_offset=0.0015)
 
     # Purge orphaned images disconnected by override_material_solid before packing/scaling
     for img in list(bpy.data.images):
         if img.users == 0:
             bpy.data.images.remove(img)
 
-    # Optimize textures before export to keep Android GLB lean
-    img_stats = blender_audit.ensure_blender_image_scale(max_size=512, jpeg_quality=80, use_jpeg_for_opaque=True)
-    print(f"[MPFB_ANYA] Optimized {len(img_stats)} images to <=512px")
+    # Keep crisp 1024px skin/garment textures (quality-first direction)
+    img_stats = blender_audit.ensure_blender_image_scale(max_size=1024, jpeg_quality=88, use_jpeg_for_opaque=True)
+    print(f"[MPFB_ANYA] Optimized {len(img_stats)} images to <=1024px")
 
     idle_a = build_idle(rig)
     build_walk(rig)

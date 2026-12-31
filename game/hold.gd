@@ -8,11 +8,19 @@ const EXO_TOOL_LABELS := ["HAND","DRILL","PINCER","WELDER","CUTTER"]
 const EXO_DOCK_POS := Vector3(-8.22,0.0,2.5)
 const EXO_STAND_POS := Vector3(-7.68,0.0,2.5)
 var exo_node: Node3D
+var exo_torso: Node3D
+var exo_upper_arm_l: Node3D
+var exo_upper_arm_r: Node3D
+var exo_forearm_l: Node3D
 var exo_forearm_r: Node3D
+var exo_hand_r: Node3D
+var exo_leg_l: Node3D
+var exo_leg_r: Node3D
 var exo_tool_nodes: Array[Node3D] = []
 var exo_tool_index := 0
 var in_exo := false
 var exo_tool_pulse := 0.0
+var exo_rest_pose := {}
 var exo_hud: PanelContainer
 var exo_hud_label: Label
 var exo_hud_enter_btn: Button
@@ -202,14 +210,25 @@ func _dress_cargo_hold():
 
 func _attach_exo_tools():
  exo_tool_nodes.clear()
+ exo_rest_pose.clear()
+ exo_torso = exo_node.find_child("TorsoCage",true,false) as Node3D
+ exo_upper_arm_l = exo_node.find_child("UpperArm_L",true,false) as Node3D
+ exo_upper_arm_r = exo_node.find_child("UpperArm_R",true,false) as Node3D
+ exo_forearm_l = exo_node.find_child("Forearm_L",true,false) as Node3D
  exo_forearm_r = exo_node.find_child("Forearm_R",true,false) as Node3D
+ exo_hand_r = exo_node.find_child("Hand_R",true,false) as Node3D
+ exo_leg_l = exo_node.find_child("Leg_L",true,false) as Node3D
+ exo_leg_r = exo_node.find_child("Leg_R",true,false) as Node3D
+ for part in [exo_torso,exo_upper_arm_l,exo_upper_arm_r,exo_forearm_l,exo_forearm_r,exo_leg_l,exo_leg_r]:
+  if part != null:
+   exo_rest_pose[part] = part.rotation
  var mount := exo_forearm_r if exo_forearm_r != null else exo_node
  for tool_id in EXO_TOOLS:
   var tool_scene: Node3D = preload("res://art_model.gd").load_scene(tool_id)
   if tool_scene:
-   # Snap quick-lock wrist collar onto right forearm tip
-   tool_scene.position = Vector3(0.02,-0.26,0.19)
-   tool_scene.rotation.x = 0.52
+   # Snap quick-lock wrist collar cleanly onto right forearm tip (matches 32 deg forearm shell tilt)
+   tool_scene.position = Vector3(0.02,-0.25,0.19)
+   tool_scene.rotation.x = 0.558
    mount.add_child(tool_scene)
    exo_tool_nodes.append(tool_scene)
  _update_exo_tool_visibility()
@@ -307,6 +326,55 @@ func use_exo_tool():
 func _update_exo_tool_visibility():
  for i in exo_tool_nodes.size():
   exo_tool_nodes[i].visible = (i == exo_tool_index)
+ if exo_hand_r != null:
+  exo_hand_r.visible = false
+
+func _reset_exo_limbs():
+ for part in exo_rest_pose.keys():
+  if is_instance_valid(part):
+   part.rotation = exo_rest_pose[part]
+
+func _pose_exo_limbs(dt: float):
+ var stride_sin := sin(suit.phase * TAU) * suit.pace
+ var crouch := clampf((1.58 - head.position.y) / 0.6, 0.0, 1.0)
+ var aim_pitch := clampf(-head.rotation.x * 0.72, -0.75, 0.75)
+ exo_tool_pulse = maxf(0.0, exo_tool_pulse - dt)
+ var recoil := sin(exo_tool_pulse * PI / 0.28) * 0.22 if exo_tool_pulse > 0.0 else 0.0
+ if exo_leg_l:
+  var base_l: Vector3 = exo_rest_pose.get(exo_leg_l,Vector3.ZERO)
+  exo_leg_l.rotation.x = base_l.x + stride_sin * 0.42 - crouch * 0.34
+ if exo_leg_r:
+  var base_r: Vector3 = exo_rest_pose.get(exo_leg_r,Vector3.ZERO)
+  exo_leg_r.rotation.x = base_r.x - stride_sin * 0.42 - crouch * 0.34
+ if exo_torso:
+  var base_t: Vector3 = exo_rest_pose.get(exo_torso,Vector3.ZERO)
+  exo_torso.rotation.x = base_t.x + crouch * 0.20 + suit.lean.x * 0.35
+  exo_torso.rotation.z = base_t.z + suit.lean.z * 0.30
+ if exo_upper_arm_l:
+  var base_ual: Vector3 = exo_rest_pose.get(exo_upper_arm_l,Vector3.ZERO)
+  var lift_l := -0.55 + aim_pitch * 0.5 if held != null else -stride_sin * 0.30
+  exo_upper_arm_l.rotation.x = base_ual.x + lift_l
+ if exo_forearm_l:
+  var base_fal: Vector3 = exo_rest_pose.get(exo_forearm_l,Vector3.ZERO)
+  exo_forearm_l.rotation.x = base_fal.x + (-0.42 if held != null else -0.10 - maxf(0.0, -stride_sin) * 0.18)
+ if exo_upper_arm_r:
+  var base_uar: Vector3 = exo_rest_pose.get(exo_upper_arm_r,Vector3.ZERO)
+  exo_upper_arm_r.rotation.x = base_uar.x - 0.38 + aim_pitch * 0.55 - recoil * 0.35
+ if exo_forearm_r:
+  var base_far: Vector3 = exo_rest_pose.get(exo_forearm_r,Vector3.ZERO)
+  exo_forearm_r.rotation.x = base_far.x - 0.56 + aim_pitch * 0.40 - recoil
+
+func grab():
+ if held:
+  held = null
+  return
+ var reach := 6.0 if in_exo else 4.5
+ var hit := ray(Vector3.FORWARD * reach, 5)
+ if hit.get("collider") is RigidBody3D:
+  held = hit.collider
+  info(("EXO GRAB   " if in_exo else "Cargo   ") + "%.0f kg   /   Throw or drop" % held.mass)
+ else:
+  info("Aim at cargo within %.1f m" % reach)
 
 func cycle_exo_tool():
  if exo_tool_nodes.is_empty():
@@ -323,8 +391,7 @@ func toggle_exo():
   in_exo = false
   if is_instance_valid(equipment):
    equipment.visible = true
-  if exo_forearm_r:
-   exo_forearm_r.rotation.x = 0.0
+  _reset_exo_limbs()
   if pilot.global_position.distance_to(EXO_STAND_POS) < 4.0:
    exo_node.position = EXO_STAND_POS
    exo_node.rotation.y = PI*0.5
@@ -391,10 +458,11 @@ func _physics_process(dt):
   exo_node.rotation.y = pilot.rotation.y + PI
   if is_instance_valid(equipment):
    equipment.visible = false
-  if exo_forearm_r:
-   exo_tool_pulse = maxf(0.0, exo_tool_pulse - dt)
-   var recoil := sin(exo_tool_pulse * PI / 0.28) * 0.22 if exo_tool_pulse > 0.0 else 0.0
-   exo_forearm_r.rotation.x = -0.62 - recoil
+  _pose_exo_limbs(dt)
+  if held != null:
+   var target_pt := head.global_position - head.global_basis.z * 2.4
+   var extra := target_pt - held.global_position
+   held.apply_central_force(held.mass * (extra * 14.0 + 4.0 * (pilot.velocity - held.linear_velocity)))
  _update_exo_hud()
  var free := gravity_index_at(pilot.global_position)==3 and not boots
  if free:

@@ -20,6 +20,49 @@ const NAMES := ["Pip · Station guide","Anya · Field biologist","Skitter · Juv
 var game
 var actors: Array[Node3D] = []
 var dispositions := {}
+const CREW_DEFS := [
+ {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-4.8,0.0,10.6),Vector3(-7.6,0.0,9.8),Vector3(-3.6,0.0,8.2)],"yaw":PI*0.65,"speed":0.82,"pause":3.8,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
+ {"id":"crew_security","label":"Nora · Security officer","waypoints":[Vector3(6.8,0.0,10.2),Vector3(14.6,0.0,10.2),Vector3(14.6,0.0,7.2),Vector3(7.4,0.0,7.2)],"yaw":-PI*0.45,"speed":0.95,"pause":2.6,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
+ {"id":"crew_scientist","label":"Kenji · Research scientist","waypoints":[Vector3(39.8,0.0,5.2),Vector3(36.4,0.0,5.2),Vector3(39.8,0.0,2.6)],"yaw":0.0,"speed":0.70,"pause":4.4,"allow_upper":false,"bmin":Vector3(24.0,0.0,-13.0),"bmax":Vector3(46.5,12.0,11.2)},
+]
+var crew_actors: Array[Node3D] = []
+var crew_bodies: Array = []
+var crew_phys: Array = []
+var crew_wp: Array[int] = []
+var crew_pause: Array[float] = []
+var crew_speed: Array[float] = []
+var crew_prev_pos: Array[Vector3] = []
+var nearby_crew := -1
+var talking_crew := -1
+var crew_line_idx: Array[int] = []
+var crew_social_a := -1
+var crew_social_b := -1
+var crew_social_timer := 0.0
+var crew_social_cooldown := 14.0
+var crew_social_pair_idx := 0
+const CREW_LINES := {
+ "crew_engineer": [
+  "Tarek · The starboard bus is holding steady. Tell me if the exoskeleton servos drift.",
+  "Tarek · We docked the load frame on the port cargo wall — press H near it to climb in.",
+  "Tarek · When gravity drops, keep your mag-boots locked or the crates will find your head first."
+ ],
+ "crew_security": [
+  "Nora · Atrium deck is clear right now. Keep your eyes on the East Corridor seals.",
+  "Nora · Those breachers hit hard from the rifts — cover and angle beat spraying ammo.",
+  "Nora · If you hear the breach alarm, clear the center aisle so civilians can reach the balcony."
+ ],
+ "crew_scientist": [
+  "Kenji · Containment pods are stable for now. The specimen reacts whenever gravity shifts.",
+  "Kenji · Anya is logging the juvenile skitter's comfort distance — slow steps help.",
+  "Kenji · Try dropping gravity in the East Wing console if you want to compare free-fall readings."
+ ]
+}
+const CREW_SOCIAL_EXCHANGES := [
+ [0, 1, "Tarek · Port relay checked out green.", "Nora · Copy. I'll keep the east door clear for your run."],
+ [0, 1, "Tarek · Anyone test the new exo tool locks today?", "Nora · Smooth lock on the pincer. Drill still kicks a bit."],
+ [1, 0, "Nora · Keep the center stair landing open.", "Tarek · Will do — stacking spares over by the cargo dock."],
+ [0, 2, "Tarek · Lab power draw spiked for two seconds.", "Kenji · That was the containment field recalibrating. All good."],
+]
 
 func vitality_node():
  return game.get_node_or_null("Vitality") if game else null
@@ -243,6 +286,7 @@ func _ready():
  p_skit.bounds_max = Vector3(7.0,10.5,10.0)
  p_skit.init_pos(pet.position,clampi(game.gravity_index,0,3))
  phys = [p_pip,p_anya,p_skit]
+ _init_crew_variants()
  var layer := CanvasLayer.new()
  add_child(layer)
  layer.add_child(caption)
@@ -318,6 +362,7 @@ func silence():
   chat.stop()
 
 func cancel():
+ talking_crew = -1
  remote = -1
  anya_task = ""
  anya_wait_gravity = -1
@@ -570,6 +615,25 @@ func check_assignment():
    offer(options)
 
 func act(item: String):
+ if talking_crew >= 0 and item == "U  Leave":
+  talking_crew = -1
+  offer([])
+  return
+ if item in ["Y  Talk", "Y  Next"] and nearby < 0 and (nearby_crew >= 0 or talking_crew >= 0):
+  var ci := talking_crew if talking_crew >= 0 else nearby_crew
+  if ci >= 0 and ci < crew_actors.size():
+   talking_crew = ci
+   crew_social_a = -1
+   crew_social_b = -1
+   var cid: String = CREW_DEFS[ci].id
+   var lines: Array = CREW_LINES.get(cid, ["Standing by."])
+   var lidx: int = crew_line_idx[ci] % lines.size()
+   crew_line_idx[ci] = (lidx + 1) % lines.size()
+   if item == "Y  Talk":
+    game.station.note("Spoke with " + str(CREW_DEFS[ci].label))
+   caption.text = str(lines[lidx])
+   offer(["Y  Next", "U  Leave"])
+   return
  if field and field.phase!="" and item in ["Y  Talk","Y  Feed"]:
   field.suspend()
  if field and item=="H  Gallery":
@@ -853,10 +917,14 @@ func scientist(dt: float, visitor: Vector3):
  anya_waiting = false
  var walking := nearby!=1
  if nearby==1:
-  face(bio,visitor)
+  var df := visitor - bio.position
+  if df.length_squared() > 0.01:
+   bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-df.x,-df.z), 1.0 - exp(-dt * 4.5))
  else:
   var goal := Vector3(-7+direction*2,0,5.5)
-  face(bio,goal)
+  var dg := goal - bio.position
+  if dg.length_squared() > 0.01:
+   bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-dg.x,-dg.z), 1.0 - exp(-dt * 3.8))
   bio.position = bio.position.move_toward(goal,dt*ANYA_PATROL_SPEED[gmode])
   if bio.position==goal:
    direction *= -1
@@ -864,10 +932,10 @@ func scientist(dt: float, visitor: Vector3):
 
 func walk_cycle(dt: float):
  var bio := actors[1]
+ var raw_speed := 0.0
  if dt>0.0:
-  anya_speed = bio.position.distance_to(anya_prev_pos)/dt
- else:
-  anya_speed = 0.0
+  raw_speed = bio.position.distance_to(anya_prev_pos)/dt
+ anya_speed = lerpf(anya_speed, raw_speed, 1.0 - exp(-maxf(dt,0.016) * 7.0))
  anya_prev_pos = bio.position
  var focus_local := Vector3.ZERO
  if talking==1 or nearby==1:
@@ -995,6 +1063,7 @@ func _physics_process(dt):
  if game.breach:
   nearby = -1
   react_to_attack(dt)
+  _step_crew_variants(dt,visitor)
   return
  if bridge:
   bridge.update(dt)
@@ -1148,6 +1217,7 @@ func _physics_process(dt):
   skitter_body.animate(dt,0.0,false,false,phys[2].mode==Phys.Mode.FALLING,Vector3.ZERO,clampi(gravity_for_actor(2),0,3))
  else:
   skitter(dt,visitor)
+ _step_crew_variants(dt,visitor)
  if guiding:
   if bridge and nearby==0:
    offer(["J  Ask agent","I  Speak","U  Dismiss"])
@@ -1168,9 +1238,16 @@ func _physics_process(dt):
  elif (returning and stop_time>0) or (anya_returning and anya_stop_time>0):
   pass
  elif talking<0:
-  if nearby>=0:
+  if talking_crew >= 0:
+   if talking_crew >= crew_actors.size() or visitor.distance_to(crew_actors[talking_crew].position) > 3.8:
+    talking_crew = -1
+    offer([])
+  elif nearby>=0:
    caption.text = NAMES[nearby]
    offer(["Y  Feed" if nearby==2 else "Y  Talk"])
+  elif nearby_crew >= 0:
+   caption.text = str(CREW_DEFS[nearby_crew].label)
+   offer(["Y  Talk"])
   else:
    var keeper_text: String = game.get_node("WindowGarden").keepers.describe()
    caption.text = keeper_text if not keeper_text.is_empty() else (ambient_caption if clock<ambient_caption_until else "")
@@ -1186,3 +1263,222 @@ func _notification(what):
 func _exit_tree():
  if is_instance_valid(audio):
   audio.stop()
+
+func _init_crew_variants():
+ crew_actors.clear()
+ crew_bodies.clear()
+ crew_phys.clear()
+ crew_wp.clear()
+ crew_pause.clear()
+ crew_speed.clear()
+ crew_prev_pos.clear()
+ crew_line_idx.clear()
+ nearby_crew = -1
+ talking_crew = -1
+ crew_social_a = -1
+ crew_social_b = -1
+ crew_social_timer = 0.0
+ crew_social_cooldown = 14.0
+ var Humanoid := preload("res://humanoid_body.gd")
+ var Disposition := preload("res://disposition.gd")
+ for i in CREW_DEFS.size():
+  var spec: Dictionary = CREW_DEFS[i]
+  var node := Node3D.new()
+  node.name = spec.id
+  add_child(node)
+  var start: Vector3 = spec.waypoints[0]
+  node.position = start
+  node.rotation.y = spec.yaw
+  var body = Humanoid.new()
+  body.model_id = spec.id
+  body.fallback_id = ""
+  node.add_child(body)
+  var p := Phys.new()
+  p.deck_offset = 0.0
+  p.com_height = 0.92
+  p.radius = 0.36
+  p.rest_radius = 0.30
+  p.lift_impulse = 0.54
+  p.spin_scale = 0.50
+  p.allow_upper_deck = spec.allow_upper
+  p.seed_id = 10 + i
+  p.bounds_min = spec.bmin
+  p.bounds_max = spec.bmax
+  p.init_pos(start,clampi(game.gravity_index,0,3))
+  crew_actors.append(node)
+  crew_bodies.append(body)
+  crew_phys.append(p)
+  crew_wp.append(1 % spec.waypoints.size())
+  crew_pause.append(float(i) * 1.1)
+  crew_speed.append(0.0)
+  crew_prev_pos.append(start)
+  crew_line_idx.append(0)
+  dispositions[node] = Disposition.new(spec.id)
+
+func _step_crew_variants(dt: float, visitor: Vector3):
+ if crew_actors.is_empty():
+  return
+ # Find closest visible crew member for Crew <-> Player Y Talk prompt
+ nearby_crew = -1
+ var best_c := 3.25
+ for i in crew_actors.size():
+  if incapacitated(crew_actors[i]):
+   continue
+  var c_point := crew_actors[i].position + Vector3.UP * 1.4
+  var c_dist := visitor.distance_to(c_point)
+  if c_dist < best_c and visible_to_player(c_point):
+   best_c = c_dist
+   nearby_crew = i
+ # Update ambient Crew <-> Crew proximity social exchanges
+ crew_social_cooldown = maxf(0.0, crew_social_cooldown - dt)
+ if crew_social_a >= 0:
+  crew_social_timer -= dt
+  if crew_social_timer <= 0.0 or incapacitated(crew_actors[crew_social_a]) or incapacitated(crew_actors[crew_social_b]):
+   crew_social_a = -1
+   crew_social_b = -1
+   crew_social_cooldown = 26.0
+ elif crew_social_cooldown <= 0.0 and talking_crew < 0:
+  for i in crew_actors.size():
+   for j in range(i + 1, crew_actors.size()):
+    if incapacitated(crew_actors[i]) or incapacitated(crew_actors[j]):
+     continue
+    if crew_actors[i].position.distance_to(crew_actors[j].position) < 3.6:
+     crew_social_a = i
+     crew_social_b = j
+     crew_social_timer = 7.6
+     crew_social_pair_idx = (crew_social_pair_idx + 1) % CREW_SOCIAL_EXCHANGES.size()
+     var ex: Array = CREW_SOCIAL_EXCHANGES[crew_social_pair_idx]
+     var mid := (crew_actors[i].position + crew_actors[j].position) * 0.5
+     if visitor.distance_to(mid) < 9.5:
+      ambient_caption = str(ex[2])
+      ambient_caption_until = clock + 3.8
+     break
+   if crew_social_a >= 0:
+    break
+ # Halfway through social exchange, swap line to the second crew member
+ if crew_social_a >= 0 and crew_social_timer < 3.8 and crew_social_timer + dt >= 3.8:
+  var ex2: Array = CREW_SOCIAL_EXCHANGES[crew_social_pair_idx]
+  var mid2 := (crew_actors[crew_social_a].position + crew_actors[crew_social_b].position) * 0.5
+  if visitor.distance_to(mid2) < 9.5:
+   ambient_caption = str(ex2[3])
+   ambient_caption_until = clock + 3.8
+ var visitor_feet: Vector3 = to_local(game.pilot.global_position)
+ var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
+ for i in crew_actors.size():
+  var spec: Dictionary = CREW_DEFS[i]
+  var node: Node3D = crew_actors[i]
+  var body = crew_bodies[i]
+  var p = crew_phys[i]
+  var g: int = gravity_for_actor(0) if not game.has_method("gravity_index_at") else game.gravity_index_at(node.global_position)
+  var g_clamped := clampi(g,0,3)
+  var airborne: bool = p.step(self,node,dt,g,game.G,visitor_feet,visitor_vel)
+  var speed := 0.0
+  var is_talking := false
+  var focus_local := Vector3.ZERO
+  var in_social := (i == crew_social_a or i == crew_social_b)
+  if not airborne and not incapacitated(node):
+   var target_speed := 0.0
+   if i == talking_crew:
+    is_talking = true
+    var df := visitor_feet - node.position
+    if df.length_squared() > 0.01:
+     node.rotation.y = lerp_angle(node.rotation.y, atan2(-df.x,-df.z), 1.0 - exp(-dt * 4.5))
+    focus_local = node.to_local(game.head.global_position)
+   elif in_social:
+    var partner_idx := crew_social_b if i == crew_social_a else crew_social_a
+    var partner: Node3D = crew_actors[partner_idx]
+    var dp_vec := partner.position - node.position
+    if dp_vec.length_squared() > 0.01:
+     node.rotation.y = lerp_angle(node.rotation.y, atan2(-dp_vec.x,-dp_vec.z), 1.0 - exp(-dt * 4.2))
+    focus_local = node.to_local(partner.global_position + Vector3.UP * 1.55)
+    is_talking = (i == crew_social_a and crew_social_timer >= 3.8) or (i == crew_social_b and crew_social_timer < 3.8)
+   elif crew_pause[i] > 0.0:
+    crew_pause[i] = maxf(0.0,crew_pause[i]-dt)
+   else:
+    var wps: Array = spec.waypoints
+    var target: Vector3 = wps[crew_wp[i]]
+    var flat := Vector3(target.x-node.position.x,0.0,target.z-node.position.z)
+    var dist := flat.length()
+    if dist < 0.28:
+     crew_wp[i] = (crew_wp[i] + 1) % wps.size()
+     crew_pause[i] = spec.pause
+    else:
+     var pace_mult: float = 0.62 if g_clamped==3 else (0.86 if g_clamped==2 else 1.0)
+     var arrive_ease := clampf(dist / 0.85, 0.28, 1.0)
+     target_speed = float(spec.speed) * pace_mult * arrive_ease
+     var dir := _steer_crew(node, flat / dist, visitor_feet)
+     if dir.length_squared() < 0.01:
+      target_speed = 0.0
+     else:
+      var desired_yaw := atan2(-dir.x,-dir.z)
+      node.rotation.y = lerp_angle(node.rotation.y,desired_yaw,1.0-exp(-dt*3.4))
+      var move_step := minf(dist, crew_speed[i] * dt)
+      var candidate := node.position + Vector3(dir.x * move_step, 0.0, dir.z * move_step)
+      if not _hits_static_prop(node.position, candidate):
+       node.position.x = candidate.x
+       node.position.z = candidate.z
+      else:
+       crew_wp[i] = (crew_wp[i] + 1) % wps.size()
+       crew_pause[i] = 1.2
+       target_speed = 0.0
+   crew_speed[i] = lerpf(crew_speed[i], target_speed, 1.0 - exp(-dt * 4.5))
+   speed = crew_speed[i]
+  else:
+   crew_speed[i] = 0.0
+  if focus_local == Vector3.ZERO and visitor.distance_to(node.position) < 5.5:
+   focus_local = node.to_local(game.head.global_position)
+  body.animate(dt,speed,is_talking,false,focus_local,g_clamped,p.mode,p.tilt,p.recover_progress(),p.impact_speed)
+  crew_prev_pos[i] = node.position
+
+func _hits_static_prop(from_local: Vector3, to_local_pt: Vector3) -> bool:
+ var space := get_world_3d().direct_space_state
+ var a := to_global(from_local + Vector3.UP * 0.72)
+ var b := to_global(to_local_pt + Vector3.UP * 0.72)
+ var dir := b - a
+ if dir.length_squared() < 0.0001:
+  return false
+ var q := PhysicsRayQueryParameters3D.create(a, b + dir.normalized() * 0.42, 1, [game.pilot.get_rid()])
+ return not space.intersect_ray(q).is_empty()
+
+func _steer_crew(node: Node3D, desired_dir: Vector3, visitor_feet: Vector3) -> Vector3:
+ # Avoid static props via 3-ray fan steering (center, ±35 deg, ±65 deg)
+ var steer := desired_dir
+ var origin := node.position + Vector3.UP * 0.72
+ var space := get_world_3d().direct_space_state
+ var g_origin := to_global(origin)
+ var probe_len := 1.05
+ var angles := [0.0, 0.62, -0.62, 1.15, -1.15]
+ var found := false
+ for ang in angles:
+  var d := desired_dir.rotated(Vector3.UP, ang)
+  var g_end := to_global(origin + d * probe_len)
+  var q := PhysicsRayQueryParameters3D.create(g_origin, g_end, 1, [game.pilot.get_rid()])
+  if space.intersect_ray(q).is_empty():
+   steer = d
+   found = true
+   break
+ if not found:
+  return Vector3.ZERO
+ # Soft separation from player and other residents so characters never overlap
+ var push := Vector3.ZERO
+ var to_p := Vector3(node.position.x - visitor_feet.x, 0.0, node.position.z - visitor_feet.z)
+ var dp := to_p.length()
+ if dp > 0.01 and dp < 1.15:
+  push += (to_p / dp) * ((1.15 - dp) * 0.9)
+ for other in actors:
+  if other == null or other == node:
+   continue
+  var to_o := Vector3(node.position.x - other.position.x, 0.0, node.position.z - other.position.z)
+  var do_len := to_o.length()
+  if do_len > 0.01 and do_len < 0.95:
+   push += (to_o / do_len) * ((0.95 - do_len) * 0.75)
+ for other in crew_actors:
+  if other == null or other == node:
+   continue
+  var to_c := Vector3(node.position.x - other.position.x, 0.0, node.position.z - other.position.z)
+  var dc := to_c.length()
+  if dc > 0.01 and dc < 0.95:
+   push += (to_c / dc) * ((0.95 - dc) * 0.75)
+ var out := steer + push
+ out.y = 0.0
+ return out.normalized() if out.length_squared() > 0.01 else Vector3.ZERO

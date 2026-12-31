@@ -158,3 +158,14 @@ New/refined Blender generator scripts under `tools/` (contact sheets: `art/new_f
 | `tools/mpfb_crew_variants.py` | `crew_{engineer,security,scientist}` | 53-bone `game_engine` rig, 4 NLA clips (`Idle`, `Walk`, `Talk`, `Float`), `1024px` skin maps, `0.90` garment ratio (`2.84–3.21 MB`, `49–58k tris`) |
 
 Note: `blender_audit.render_orbit_views()` does **not** accept a `samples=` keyword argument. Run Blender scripts sequentially on the 8 GB M2.
+
+## 9. CC0 Mocap Retargeting & `suits05_cc0` (2026-12-31)
+
+- **CC0 Quaternius Universal Animation Library (`art/_mocap/`)**: `AnimationLibrary_Godot_Standard.{gltf,bin}` + `LICENSE_CC0.txt` (`4.0 MB`, **46 humanoid clips** on a 53-bone Rigify `DEF-` rig mapping 1-to-1 to MPFB2's 53-bone `game_engine` skeleton).
+- **MPFB2 `suits05_cc0` pack installed**: `culturalibre_heroine_suit_{1,3,4}` extracted into MPFB2 local user data (`~/Library/Application Support/Blender/4.5/extensions/.user/blender_org/mpfb/data/clothes/`).
+- **Retargeter (`tools/retarget_ual_mocap.py`)**: Fast in-memory topological bone-delta retargeter baking `Idle <- Idle_Loop`, `Walk <- Walk_Loop`, `Talk <- Idle_Talking_Loop`, and `Float <- Swim_Idle_Loop` across `mpfb_anya` and `crew_{engineer,security,scientist}`:
+  - Purges all pre-existing actions before baking so no `.001` duplicate clips survive.
+  - Uses exact action matching (`_find_action`) — never substring matching (avoids `Idle_Loop` resolving to `Crouch_Idle_Loop`).
+  - Excludes temporary `_Audit*` / `Cylinder*` render floors before exporting GLBs.
+  - Keeps `hand_l/r` and finger joints relaxed in their parent forearm rest frame to avoid Rigify→MPFB2 wrist roll twist.
+  - Quality settings in `tools/mpfb_anya.py` and `tools/mpfb_crew_variants.py`: preserved clothing/shoe normal maps (`clear_normal=False`), `0.95–0.96` garment geometry ratios, `1024px` skin/garment textures, and `blend_method = "OPAQUE"` with stripped `Alpha` links in `override_material_solid()`.

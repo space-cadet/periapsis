@@ -2,31 +2,30 @@
 
 # Session Cache
 
-- **Events Applied**: 1008
+- **Events Applied**: 1010
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 252
+- **Edits Recorded**: 253
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2026-12-31-night.md](sessions/2026-12-31-night.md)
 - **Current Focus Task**: T23c
-- **Latest Activity**: 2026-12-31 03:35:17 GMT+5:30 [T19e] — Built, visually QA'd, wired, staged, and deployed high-quality 3D batches to Nord 4 (63 MB APK): 12 1024px surface textures; articulated flanker/marksman/prowler attackers; exoskeleton + minimal wall dock + 5 modular wrist-collar tools (hand/drill/pincer/welder/cutter); organic_hunter; rounded welder_bot; Atrium/Cargo/Med Bay props (pillar, light_fixture, bench, info_kiosk, planter, reception_desk, holo_starmap_table, crate_stack, pipe_manifold, crane_hoist, wall_signage_frame, med_bay_pod); and 3 MPFB2 crew variants (engineer/security/scientist). Fixed KEY_X SWAP conflict (moved exo controls to KEY_H/U/J), added weapon holstering and Exo HUD bar, and cleared overlapping props/prompts.
+- **Latest Activity**: 2026-12-31 10:54:51 GMT+5:30 [T23c] — Wire MPFB2 crew variants into residents.gd with dispositions, physics, obstacle steering, Y Talk and ambient social exchanges; replace crew_security crop-top with double-breasted suit; fix MPFB2 alphaMode=BLEND face bleed and smooth gaze/speed; retarget CC0 Quaternius UAL mocap onto all 4 humans (exact clips, aligned wrists, no Cylinder); bind exoskeleton limbs, align Forearm_R wrist tools, and extend exo grab reach to 6.0 m; update 4 implementation-details docs.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-31 03:35:17 GMT+5:30
-- **Summary**: Asterion 0.8.8-10 (versionCode 39, 63 MB) installed and launched on OnePlus Nord 4 (CPH2661) with all Batch 1-3 3D assets, 1024px PBR surfaces, wired Atrium/Cargo/Med Bay props, Exo HUD (KEY_H/U/J), and restored SWAP (KEY_X). All changes remain uncommitted in the live worktree.
+- **Recorded**: 2026-12-31 10:54:51 GMT+5:30
+- **Summary**: All 4 MPFB2 humans run CC0 mocap with opaque faces, crew variants live in residents.gd with offline player/social interactions, and exoskeleton limbs/tools/grab are bound in hold.gd. Mac is live; Android APK needs rebuild.
 
 ### Next
 
-- Wire crew_engineer, crew_security, and crew_scientist into game/residents.gd with disposition.gd world models/routines, physics, and upgraded MPFB2 outfits (replacing crew_security's sportsuit crop-top).
-- Bind/pose the player's 3D arms and legs inside the exoskeleton limbs (especially third-person) and fine-tune Forearm_R tool offsets and exo grabbing physics after live Nord 4 testing.
-- Run /mb-docs to update 3d-model-generation.md, asset-pipeline.md, station.md, and inhabitants.md, then review and commit the uncommitted tools/, art/, game/, and build-android.sh changes.
+- Playtest latest Mac build via Explore Asterion.command and decide whether to downscale crew_engineer.glb normal map before rebuilding Builds/Asterion.apk.
+- Optionally connect crew variants to station_chat.gd/LLM voice and threat_response.gd breach reactions.
 
 ### References
 
+- `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/implementation-details/3d-model-generation.md`
 - `memory-bank/implementation-details/asset-pipeline.md`
 - `memory-bank/implementation-details/station.md`
-- `memory-bank/implementation-details/inhabitants.md`
 
 ## Active Tasks
 

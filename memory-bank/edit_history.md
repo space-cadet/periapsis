@@ -2,6 +2,59 @@
 
 # Edit History
 
+- **2026-12-31 10:54:51 GMT+5:30** (morning) [T23c]: Wire MPFB2 crew variants into residents.gd with dispositions, physics, obstacle steering, Y Talk and ambient social exchanges; replace crew_security crop-top with double-breasted suit; fix MPFB2 alphaMode=BLEND face bleed and smooth gaze/speed; retarget CC0 Quaternius UAL mocap onto all 4 humans (exact clips, aligned wrists, no Cylinder); bind exoskeleton limbs, align Forearm_R wrist tools, and extend exo grab reach to 6.0 m; update 4 implementation-details docs.
+  - Modified: `art/crew_engineer/audit.json`
+  - Modified: `art/crew_engineer/crew_engineer.blend`
+  - Modified: `art/crew_engineer/crew_engineer.glb`
+  - Modified: `art/crew_engineer/renders/front.png`
+  - Modified: `art/crew_engineer/renders/three_quarter.png`
+  - Modified: `art/crew_scientist/audit.json`
+  - Modified: `art/crew_scientist/crew_scientist.blend`
+  - Modified: `art/crew_scientist/crew_scientist.glb`
+  - Modified: `art/crew_scientist/renders/front.png`
+  - Modified: `art/crew_scientist/renders/three_quarter.png`
+  - Modified: `art/crew_security/audit.json`
+  - Modified: `art/crew_security/crew_security.blend`
+  - Modified: `art/crew_security/crew_security.glb`
+  - Modified: `art/crew_security/renders/front.png`
+  - Modified: `art/crew_security/renders/three_quarter.png`
+  - Modified: `art/mpfb_anya/audit.json`
+  - Modified: `art/mpfb_anya/mpfb_anya.blend`
+  - Modified: `art/mpfb_anya/mpfb_anya.blend1`
+  - Modified: `art/mpfb_anya/mpfb_anya.glb`
+  - Modified: `art/mpfb_anya/renders/back.png`
+  - Modified: `art/mpfb_anya/renders/front.png`
+  - Modified: `art/mpfb_anya/renders/portrait.png`
+  - Modified: `art/mpfb_anya/renders/right.png`
+  - Modified: `art/mpfb_anya/renders/three_quarter.png`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/disposition.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/humanoid_body.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `memory-bank/implementation-details/3d-model-generation.md`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `tools/mpfb_anya.py`
+  - Modified: `tools/mpfb_crew_variants.py`
+  - Created: `.codex-attachments/867ac1e3-9ff6-478e-872c-1580ab244461/42c8b739-0394-49d4-b6ec-2f9ce0095efe/171041.jpg`
+  - Created: `.codex-attachments/867ac1e3-9ff6-478e-872c-1580ab244461/63c10090-88fd-4f03-8831-1526aa36acf1/171040.jpg`
+  - Created: `.codex-attachments/867ac1e3-9ff6-478e-872c-1580ab244461/6bc48bcc-7a0b-4e70-9180-9f350b0ee89d/171043.jpg`
+  - Created: `.codex-attachments/d449f228-dd66-4f4a-a037-3ca5c4a5b9ee/53e5d10e-990c-4549-9d60-079448a6268c/171042.jpg`
+  - Created: `.codex-attachments/d65c0ffe-1ece-4c6e-8094-370b8942ffa1/25470b5e-0080-4ec1-93b3-570b0539d860/171035.jpg`
+  - Created: `.codex-attachments/skitter-nano-banana-1798420649082.png`
+  - Created: `art/_mocap/AnimationLibrary_Godot_Standard.bin`
+  - Created: `art/_mocap/AnimationLibrary_Godot_Standard.gltf`
+  - Created: `art/_mocap/LICENSE_CC0.txt`
+  - Created: `art/crew_engineer/crew_engineer.blend1`
+  - Created: `art/crew_scientist/crew_scientist.blend1`
+  - Created: `art/crew_security/crew_security.blend1`
+  - Created: `art/crew_security/renders/walk_front.png`
+  - Created: `art/crew_security/renders/walk_side.png`
+  - Created: `art/mpfb_anya/renders/walk_front.png`
+  - Created: `art/mpfb_anya/renders/walk_side.png`
+  - Created: `tools/retarget_ual_mocap.py`
 - **2026-12-31 03:35:17 GMT+5:30** (night) [T19e]: Built, visually QA'd, wired, staged, and deployed high-quality 3D batches to Nord 4 (63 MB APK): 12 1024px surface textures; articulated flanker/marksman/prowler attackers; exoskeleton + minimal wall dock + 5 modular wrist-collar tools (hand/drill/pincer/welder/cutter); organic_hunter; rounded welder_bot; Atrium/Cargo/Med Bay props (pillar, light_fixture, bench, info_kiosk, planter, reception_desk, holo_starmap_table, crate_stack, pipe_manifold, crane_hoist, wall_signage_frame, med_bay_pod); and 3 MPFB2 crew variants (engineer/security/scientist). Fixed KEY_X SWAP conflict (moved exo controls to KEY_H/U/J), added weapon holstering and Exo HUD bar, and cleared overlapping props/prompts.
   - Modified: `build-android.sh`
   - Modified: `game/atrium.gd`

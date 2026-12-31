@@ -55,15 +55,15 @@ CREW_SPECS = [
             ("eyebrow002/eyebrow002.mhclo", "eyebrows", "Eyebrows"),
             ("eyelashes01/eyelashes01.mhclo", "eyelashes", "Eyelashes"),
             ("braid01/braid01.mhclo", "hair", "Hair"),
-            ("female_sportsuit01/female_sportsuit01.mhclo", "clothes", "Clothes"),
+            ("toigo_female_double-breasted_suit/toigo_female_double-breasted_suit.mhclo", "clothes", "Clothes"),
             ("shoes02/shoes02.mhclo", "clothes", "Shoes"),
         ],
         "colors": {
             "hair": ((0.22, 0.12, 0.07, 1.0), 0.05, 0.54),
-            "suit": ((0.14, 0.22, 0.30, 1.0), 0.16, 0.46),   # Tactical navy-slate uniform
+            "suit": ((0.12, 0.19, 0.28, 1.0), 0.18, 0.44),   # Full-coverage tactical navy-slate security uniform
             "shoes": ((0.05, 0.055, 0.065, 1.0), 0.20, 0.44),
         },
-        "suit_key": "female_sportsuit01",
+        "suit_key": "toigo_female_double-breasted_suit",
     },
     {
         "id": "crew_scientist",
@@ -136,13 +136,13 @@ def build_variant(spec):
         override_material_solid(hair_obj, hc, metal=hm, rough=hr, clear_normal=True)
     if suit_obj is not None:
         sc, sm, sr = spec["colors"]["suit"]
-        override_material_solid(suit_obj, sc, metal=sm, rough=sr, clear_normal=True)
-        # Keep high quality (ratio=0.90) with tiny outward offset to prevent skin clipping
-        decimate_skinned_mesh(suit_obj, 0.90, outward_offset=0.0025)
+        override_material_solid(suit_obj, sc, metal=sm, rough=sr, clear_normal=False)
+        # Keep crisp full-resolution clothing geometry with tiny outward offset to prevent skin clipping
+        decimate_skinned_mesh(suit_obj, 0.96, outward_offset=0.0025)
     if shoes_obj is not None:
         bc, bm, br = spec["colors"]["shoes"]
-        override_material_solid(shoes_obj, bc, metal=bm, rough=br, clear_normal=True)
-        decimate_skinned_mesh(shoes_obj, 0.92, outward_offset=0.0015)
+        override_material_solid(shoes_obj, bc, metal=bm, rough=br, clear_normal=False)
+        decimate_skinned_mesh(shoes_obj, 0.96, outward_offset=0.0015)
 
     for img in list(bpy.data.images):
         if img.users == 0:

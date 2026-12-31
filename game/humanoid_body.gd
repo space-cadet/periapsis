@@ -20,11 +20,18 @@ var active_clip := ""
 var clock := 0.0
 var head_bone := -1
 var neck_bone := -1
+var spine_bone := -1
 var hand_l_bone := -1
 var hand_r_bone := -1
 var prop_sockets := {}
 var last_aim_yaw := 0.0
 var last_aim_pitch := 0.0
+var _cur_yaw := 0.0
+var _cur_pitch := 0.0
+var _smooth_speed := 0.0
+var _smooth_speed_scale := 1.0
+var _is_walking := false
+var _phase_offset := 0.0
 
 func _ready():
 	add_child(pivot)
@@ -38,11 +45,14 @@ func _ready():
 	if model == null:
 		return
 	pivot.add_child(model)
+	_fix_material_alpha(model)
+	_phase_offset = float(abs(model_id.hash()) % 100) * 0.0628
 	var rigs := model.find_children("*", "Skeleton3D", true, false)
 	if rigs.size() > 0:
 		rig = rigs[0]
 		head_bone = rig.find_bone("head")
 		neck_bone = rig.find_bone("neck_01")
+		spine_bone = rig.find_bone("spine_02")
 		hand_l_bone = rig.find_bone("hand_l")
 		hand_r_bone = rig.find_bone("hand_r")
 	var anims := model.find_children("*", "AnimationPlayer", true, false)
@@ -52,7 +62,39 @@ func _ready():
 			var anim := anim_player.get_animation(clip)
 			if anim != null:
 				anim.loop_mode = Animation.LOOP_LINEAR
-		_play_clip("Idle")
+		_play_clip("Idle", 0.0)
+		anim_player.seek(_phase_offset, true)
+
+func _fix_material_alpha(node: Node):
+	# MPFB2 glTF exports set alphaMode=BLEND + doubleSided=true on skin/clothes/eyes,
+	# which disables depth write on faces so backfaces/skull/sockets bleed through.
+	for child in node.find_children("*", "MeshInstance3D", true, false):
+		var mi := child as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		for s in mi.mesh.get_surface_count():
+			var mat := mi.get_active_material(s)
+			if mat == null or not (mat is BaseMaterial3D):
+				continue
+			var bm := mat.duplicate() as BaseMaterial3D
+			var mname := (bm.resource_name + " " + mi.name).to_lower()
+			if "toigo_female_suit" in mname:
+				bm.albedo_color = Color(0.68, 0.67, 0.62, 1.0)
+				bm.roughness = 0.72
+			if "glasses" in mname:
+				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				bm.cull_mode = BaseMaterial3D.CULL_BACK
+			elif "eyebrow" in mname or "eyelash" in mname or "ponytail" in mname or "braid" in mname or "short0" in mname or "hair" in mname:
+				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				bm.alpha_scissor_threshold = 0.45
+				bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+				bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+			else:
+				# Skin (.body), eyes (low-poly), clothes, shoes -> strictly opaque with depth write & backface culling
+				bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+				bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
+				bm.cull_mode = BaseMaterial3D.CULL_BACK
+			mi.set_surface_override_material(s, bm)
 
 func has_clip(clip_name: String) -> bool:
 	return anim_player != null and anim_player.has_animation(clip_name)
@@ -60,7 +102,7 @@ func has_clip(clip_name: String) -> bool:
 func available_clips() -> PackedStringArray:
 	return anim_player.get_animation_list() if anim_player != null else PackedStringArray()
 
-func _play_clip(clip_name: String, blend: float = 0.25):
+func _play_clip(clip_name: String, blend: float = 0.38):
 	if anim_player == null or not anim_player.has_animation(clip_name):
 		return
 	if active_clip == clip_name and anim_player.is_playing():
@@ -133,11 +175,20 @@ func animate(
 		basis = Basis.IDENTITY
 		pivot.position = Vector3.ZERO
 
-	# 2. Select baked NLA clip based on physical/social state
+	# 2. Smooth speed & apply hysteresis so Walk/Idle never strobes at pauses
+	var alpha_spd := 1.0 - exp(-maxf(dt, 0.001) * 7.5)
+	_smooth_speed = lerpf(_smooth_speed, maxf(speed, 0.0), alpha_spd)
+	if talking and speed < 0.05:
+		_is_walking = false
+	elif _smooth_speed > 0.14:
+		_is_walking = true
+	elif _smooth_speed < 0.06:
+		_is_walking = false
 	var desired := "Idle"
 	if phys_mode == MODE_FLOATING or phys_mode == MODE_FALLING:
 		desired = "Float" if has_clip("Float") else "Idle"
-	elif phys_mode == MODE_GROUNDED and speed > 0.08:
+		_is_walking = false
+	elif phys_mode == MODE_GROUNDED and _is_walking:
 		desired = "Walk" if has_clip("Walk") else "Idle"
 	elif talking:
 		if has_clip("Talk"):
@@ -146,24 +197,34 @@ func animate(
 			desired = "Wave"
 	elif studying and has_clip("Talk"):
 		desired = "Talk"
-	_play_clip(desired)
+	_play_clip(desired, 0.38)
 	if anim_player != null:
-		var speed_scale: float = [1.0, 0.85, 0.72, 0.55][g]
+		var target_scale: float = [1.0, 0.85, 0.72, 0.55][g]
 		if desired == "Walk":
-			speed_scale *= clampf(speed / 1.25, 0.55, 1.65)
-		anim_player.speed_scale = speed_scale
+			target_scale *= clampf(_smooth_speed / 1.15, 0.62, 1.45)
+		_smooth_speed_scale = lerpf(_smooth_speed_scale, target_scale, 1.0 - exp(-maxf(dt, 0.001) * 6.0))
+		anim_player.speed_scale = _smooth_speed_scale
 
-	# 3. Procedural gaze tracking overlay on neck_01 & head
-	var aim_yaw := 0.08 * sin(clock * 0.9)
-	var aim_pitch := 0.03 * sin(clock * 1.3)
+	# 3. Smoothed procedural gaze tracking overlay on neck_01 & head + gentle breathing
+	var t := clock + _phase_offset
+	var target_yaw := 0.07 * sin(t * 0.72) + 0.03 * sin(t * 0.31)
+	var target_pitch := 0.025 * sin(t * 1.15)
 	if focus_local.length_squared() > 0.04:
 		var rel := focus_local - Vector3(0.0, 1.52, 0.0)
 		var local_f := Vector3(-rel.x, rel.y, -rel.z)
 		var flat := Vector2(local_f.x, local_f.z).length()
-		aim_yaw = clampf(atan2(local_f.x, local_f.z), -0.82, 0.82)
-		aim_pitch = -clampf(atan2(local_f.y, maxf(flat, 0.1)), -0.42, 0.45)
+		target_yaw = clampf(atan2(local_f.x, local_f.z), -0.82, 0.82)
+		target_pitch = -clampf(atan2(local_f.y, maxf(flat, 0.1)), -0.42, 0.45)
 	if studying:
-		aim_pitch = lerpf(aim_pitch, 0.28, 0.55)
-	last_aim_yaw = aim_yaw
-	last_aim_pitch = aim_pitch
-	_apply_gaze_overlay(aim_yaw, aim_pitch)
+		target_pitch = lerpf(target_pitch, 0.28, 0.55)
+	var gaze_alpha := 1.0 - exp(-maxf(dt, 0.001) * 5.2)
+	_cur_yaw = lerpf(_cur_yaw, target_yaw, gaze_alpha)
+	_cur_pitch = lerpf(_cur_pitch, target_pitch, gaze_alpha)
+	last_aim_yaw = _cur_yaw
+	last_aim_pitch = _cur_pitch
+	_apply_gaze_overlay(_cur_yaw, _cur_pitch)
+	if spine_bone >= 0 and phys_mode == MODE_GROUNDED:
+		var breath := sin(t * 1.35) * (0.018 if not _is_walking else 0.010)
+		var sway := sin(t * 0.62) * (0.014 if not _is_walking else 0.006)
+		var q_spine := Quaternion.from_euler(Vector3(breath, 0.0, sway))
+		rig.set_bone_pose_rotation(spine_bone, rig.get_bone_rest(spine_bone).basis.get_rotation_quaternion() * q_spine)

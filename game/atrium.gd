@@ -321,10 +321,7 @@ func _dress_atrium_props(art_kit):
  # Research Lab medical/cryo pods
  _place_art(art_kit,"med_bay_pod",Vector3(38.0,0.0,8.2),PI*0.5,Vector3(2.3,1.0,1.2),Vector3(0.0,0.5,0.0))
  _place_art(art_kit,"med_bay_pod",Vector3(41.6,0.0,8.2),PI*0.5,Vector3(2.3,1.0,1.2),Vector3(0.0,0.5,0.0))
- # MPFB2 station crew variants playing looping Idle animations
- _play_idle_anim(_place_art(art_kit,"crew_engineer",Vector3(-4.8,0.0,10.6),PI*0.65))
- _play_idle_anim(_place_art(art_kit,"crew_security",Vector3(15.2,0.0,8.8),-PI*0.45))
- _play_idle_anim(_place_art(art_kit,"crew_scientist",Vector3(39.8,0.0,5.8),0.0))
+ # Note: crew_engineer, crew_security, and crew_scientist are now spawned & driven by game/residents.gd
 
 func _add_col_box(at: Vector3, size: Vector3):
  var body := StaticBody3D.new()

@@ -32,6 +32,21 @@ func _init(identity := ""):
   "Moss":
    caution = .38
    curiosity = .76
+  "crew_engineer":
+   caution = .42
+   curiosity = .62
+   attachment = .45
+   resolve = .58
+  "crew_security":
+   caution = .22
+   curiosity = .48
+   attachment = .35
+   resolve = .90
+  "crew_scientist":
+   caution = .60
+   curiosity = .92
+   attachment = .40
+   resolve = .38
 
 func settle(clock: float):
  # Twenty seconds of quiet halves the effect of recent scares.
