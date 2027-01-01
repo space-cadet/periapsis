@@ -2,6 +2,7 @@ extends Node3D
 
 # 6-gate orbital flight tutorial course (non-blocking) + 6-target training range + twin nose pulse cannons.
 const Art := preload("res://art_model.gd")
+const ShipCatalog := preload("res://ship_catalog.gd")
 const GATE_SPECS := [
 	{"pos": Vector3(0.0, 2.0, -62.0), "prompt": "COURSE 1/6 · FORWARD THRUST — Push left pad up to fly through Gate 1", "voice": "Gate one ahead. Push the move pad forward to clear the launch lane."},
 	{"pos": Vector3(48.0, 16.0, -118.0), "prompt": "COURSE 2/6 · STRAFE & CLIMB — Strafe right and tap UP through Gate 2", "voice": "Gate two. Strafe right and tap up to climb through the ring."},
@@ -48,6 +49,14 @@ var gates_root: Node3D
 var chevrons_root: Node3D
 var chevron_nodes: Array[Node3D] = []
 var chevron_mats: Array[StandardMaterial3D] = []
+var landmarks_root: Node3D
+var corvette_turrets: Array[Node3D] = []
+var monolith_outer: Node3D
+var monolith_inner: Node3D
+var monolith_core: Node3D
+var sentinel_pods: Dictionary = {} # StaticBody3D -> {hp, petals, eye_mat, base, bloom, phase}
+var ambient_freighter: Node3D
+var ambient_drone: Node3D
 
 func setup(dock_ref):
 	dock = dock_ref
@@ -63,7 +72,118 @@ func setup(dock_ref):
 	_build_gates()
 	_build_breadcrumbs()
 	spawn_range()
+	_build_orbital_landmarks()
 	_refresh_gate_visuals()
+
+func _build_orbital_landmarks():
+	landmarks_root = Node3D.new()
+	landmarks_root.name = "OrbitalLandmarks"
+	add_child(landmarks_root)
+	corvette_turrets.clear()
+	sentinel_pods.clear()
+
+	# Moored sister-ship expedition corvette east of Asterion (clear of G3 & CommSatellite).
+	var corv: Node3D = Art.load_scene("human_corvette")
+	if corv != null:
+		corv.name = "MooredCorvette"
+		corv.position = Vector3(145.0, 28.0, -165.0)
+		corv.rotation.y = deg_to_rad(-115.0)
+		var cbody := StaticBody3D.new()
+		cbody.name = "CorvetteBody"
+		cbody.collision_layer = 1
+		cbody.collision_mask = 5
+		var ccol := CollisionShape3D.new()
+		var cs := SphereShape3D.new()
+		cs.radius = 10.0
+		ccol.shape = cs
+		cbody.add_child(ccol)
+		corv.add_child(cbody)
+		for tname in ["Turret_Dorsal", "Turret_Ventral"]:
+			var tn := corv.find_child(tname, true, false) as Node3D
+			if tn != null:
+				corvette_turrets.append(tn)
+		landmarks_root.add_child(corv)
+
+	# Counter-rotating alien geometric relic monolith at the northwest sector edge.
+	var mono: Node3D = Art.load_scene("alien_monolith")
+	if mono != null:
+		mono.name = "AlienMonolith"
+		mono.position = Vector3(-195.0, 48.0, -340.0)
+		var mbody := StaticBody3D.new()
+		mbody.name = "MonolithBody"
+		mbody.collision_layer = 1
+		mbody.collision_mask = 5
+		var mcol := CollisionShape3D.new()
+		var ms := SphereShape3D.new()
+		ms.radius = 11.0
+		mcol.shape = ms
+		mbody.add_child(mcol)
+		mono.add_child(mbody)
+		monolith_outer = mono.find_child("OuterRing", true, false) as Node3D
+		monolith_inner = mono.find_child("InnerRing", true, false) as Node3D
+		monolith_core = mono.find_child("SingularityCore", true, false) as Node3D
+		landmarks_root.add_child(mono)
+
+	# 4 destructible blooming alien sentinel mines ringing AsteroidCluster (-115, 62, -275).
+	var pod_offsets := [
+		Vector3(26.0, 8.0, 18.0),
+		Vector3(-24.0, -10.0, 22.0),
+		Vector3(18.0, -14.0, -26.0),
+		Vector3(-26.0, 12.0, -20.0),
+	]
+	var cluster_center := Vector3(-115.0, 62.0, -275.0)
+	var pod_tpl: Node3D = Art.load_scene("alien_sentinel_pod")
+	for i in pod_offsets.size():
+		var body := StaticBody3D.new()
+		body.name = "SentinelPod_%d" % (i + 1)
+		body.collision_layer = 2
+		body.collision_mask = 0
+		body.position = cluster_center + pod_offsets[i]
+		var col := CollisionShape3D.new()
+		var sh := SphereShape3D.new()
+		sh.radius = 2.2
+		col.shape = sh
+		body.add_child(col)
+		var petals: Array[Node3D] = []
+		var eye_mat := StandardMaterial3D.new()
+		eye_mat.albedo_color = Color("b64aff")
+		eye_mat.emission_enabled = true
+		eye_mat.emission = Color("b64aff")
+		eye_mat.emission_energy_multiplier = 2.2
+		if pod_tpl != null:
+			var pmodel := pod_tpl.duplicate() as Node3D
+			pmodel.name = "PodModel"
+			for pi in 4:
+				var pn := pmodel.find_child("Petal_%d" % pi, true, false) as Node3D
+				if pn != null:
+					petals.append(pn)
+			var eye_node := pmodel.find_child("PlasmaEye", true, false)
+			if eye_node != null:
+				_apply_material_to_subtree(eye_node, eye_mat)
+			body.add_child(pmodel)
+		landmarks_root.add_child(body)
+		sentinel_pods[body] = {
+			"hp": 2,
+			"petals": petals,
+			"eye_mat": eye_mat,
+			"base": body.position,
+			"bloom": 0.0,
+			"phase": float(i) * 1.57,
+		}
+	if pod_tpl != null:
+		pod_tpl.free()
+
+	# Ambient high/low patrol traffic orbiting well outside Asterion & all tutorial gates.
+	ambient_freighter = Art.load_scene("human_freighter")
+	if ambient_freighter != null:
+		ambient_freighter.name = "AmbientFreighter"
+		ambient_freighter.rotation.y = PI
+		landmarks_root.add_child(ambient_freighter)
+	ambient_drone = Art.load_scene("human_recon_drone")
+	if ambient_drone != null:
+		ambient_drone.name = "AmbientReconDrone"
+		ambient_drone.rotation.y = PI
+		landmarks_root.add_child(ambient_drone)
 
 func _build_breadcrumbs():
 	chevron_nodes.clear()
@@ -310,6 +430,55 @@ func _physics_process(dt: float):
 		if range_respawn_timer <= 0.0:
 			spawn_range()
 
+	# Animate external orbital landmarks (corvette turrets, alien monolith rings, sentinel mines, ambient traffic).
+	for i in corvette_turrets.size():
+		var ct := corvette_turrets[i]
+		if is_instance_valid(ct):
+			ct.rotation.y = sin(range_clock * 0.25 + float(i) * 2.1) * 0.65
+	if is_instance_valid(monolith_outer):
+		monolith_outer.rotation.y += dt * 0.35
+	if is_instance_valid(monolith_inner):
+		monolith_inner.rotation.y -= dt * 0.62
+		monolith_inner.rotation.x += dt * 0.18
+	if is_instance_valid(monolith_core):
+		monolith_core.rotation.y += dt * 1.15
+	var ship_pos_lm: Vector3 = dock.shuttle.global_position
+	for pbody in sentinel_pods.keys():
+		if not is_instance_valid(pbody):
+			sentinel_pods.erase(pbody)
+			continue
+		var pinfo: Dictionary = sentinel_pods[pbody]
+		var dist_ship: float = ship_pos_lm.distance_to(pbody.global_position)
+		var target_bloom := 1.0 if dist_ship <= 55.0 else 0.0
+		pinfo.bloom = move_toward(float(pinfo.bloom), target_bloom, dt * 1.8)
+		var bloom := float(pinfo.bloom)
+		var base_p: Vector3 = pinfo.base
+		pbody.position = base_p + Vector3(0.0, sin(range_clock * 0.8 + float(pinfo.phase)) * 0.7, 0.0)
+		pbody.rotation.y += dt * (0.35 + bloom * 0.9)
+		var petals: Array = pinfo.petals
+		for pi in petals.size():
+			var pn := petals[pi] as Node3D
+			if is_instance_valid(pn):
+				var open_ang := bloom * 0.68
+				pn.rotation.x = open_ang if pi == 0 else (-open_ang if pi == 2 else 0.0)
+				pn.rotation.z = open_ang if pi == 3 else (-open_ang if pi == 1 else 0.0)
+		var emat: StandardMaterial3D = pinfo.eye_mat
+		if emat != null:
+			emat.emission_energy_multiplier = 1.6 + bloom * 2.2 + 0.6 * sin(range_clock * 4.5 + float(pinfo.phase))
+	var orbit_center := Vector3(0.0, 18.0, -210.0)
+	if is_instance_valid(ambient_freighter):
+		var fa := range_clock * 0.065
+		var fpos := orbit_center + Vector3(cos(fa) * 175.0, 82.0, sin(fa) * 175.0)
+		ambient_freighter.position = fpos
+		ambient_freighter.look_at(orbit_center + Vector3(cos(fa + 0.05) * 175.0, 82.0, sin(fa + 0.05) * 175.0), Vector3.UP)
+		ambient_freighter.rotate_y(PI)
+	if is_instance_valid(ambient_drone):
+		var da := -range_clock * 0.14 + 1.8
+		var dpos := orbit_center + Vector3(cos(da) * 175.0, -48.0, sin(da) * 175.0)
+		ambient_drone.position = dpos
+		ambient_drone.look_at(orbit_center + Vector3(cos(da - 0.06) * 175.0, -48.0, sin(da - 0.06) * 175.0), Vector3.UP)
+		ambient_drone.rotate_y(PI)
+
 	# Update pulsing 3D breadcrumb chevrons toward active gate or Bay 01.
 	var show_chevs: bool = dock.shuttle.flight_mode == 1
 	var chev_target := Vector3.ZERO
@@ -373,24 +542,41 @@ func fire_cannons() -> Dictionary:
 		dock.input_hint = "Undock from Bay 01 to arm pulse cannons."
 		return {"fired": false, "hit": false, "destroyed": false, "target_hit": false}
 
+	var tspec := ShipCatalog.turret_spec(str(dock.active_turret_id) if dock.get("active_turret_id") != null else ShipCatalog.DEFAULT_TURRET)
+	var cannon_range := float(tspec.get("range_m", CANNON_RANGE))
+	var bolt_col: Color = tspec.get("bolt_color", Color("a6fbff"))
+	var base_dmg := int(tspec.get("dmg", 1))
+	var core_dmg := int(tspec.get("core_dmg", 2))
+	var splash_r := float(tspec.get("splash_radius", 0.0))
+	var shot_pitch := float(tspec.get("pitch", 1.85))
+
 	var cam: Camera3D = dock.cockpit_cam
 	var origin: Vector3 = cam.global_position if is_instance_valid(cam) else ship.global_position + Vector3.UP * 1.2
 	var forward: Vector3 = -cam.global_basis.z if is_instance_valid(cam) else -ship.global_basis.z
 	forward = forward.normalized()
-	var end_pos: Vector3 = origin + forward * CANNON_RANGE
+	var end_pos: Vector3 = origin + forward * cannon_range
 
-	var query := PhysicsRayQueryParameters3D.create(origin, end_pos, 3, [ship.get_rid()])
+	var query := PhysicsRayQueryParameters3D.create(origin, end_pos, 7, [ship.get_rid()])
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	var hit_body: Node = hit.get("collider") if not hit.is_empty() else null
 	var hit_point: Vector3 = hit.get("position", end_pos) if not hit.is_empty() else end_pos
 	var hit_normal: Vector3 = hit.get("normal", -forward) if not hit.is_empty() else -forward
 
 	# Generous halo-ring aim assist for moving 6-DOF shots on phone.
-	if not targets.has(hit_body):
+	if not targets.has(hit_body) and not sentinel_pods.has(hit_body):
 		var best_dist := CANNON_ASSIST_RADIUS
 		var best_body: StaticBody3D = null
 		var best_pt := Vector3.ZERO
 		for body in targets.keys():
+			if not is_instance_valid(body):
+				continue
+			var closest := Geometry3D.get_closest_point_to_segment(body.global_position, origin, hit_point)
+			var d := closest.distance_to(body.global_position)
+			if d < best_dist:
+				best_dist = d
+				best_body = body
+				best_pt = closest
+		for body in sentinel_pods.keys():
 			if not is_instance_valid(body):
 				continue
 			var closest := Geometry3D.get_closest_point_to_segment(body.global_position, origin, hit_point)
@@ -406,52 +592,96 @@ func fire_cannons() -> Dictionary:
 
 	range_shots += 1
 	range_started = true
-	dock._play_sfx("clank", -7.0, 1.85)
+	dock._play_sfx("clank", -7.0, shot_pitch)
+	if dock.has_method("kick_turret_recoil"):
+		dock.kick_turret_recoil()
 
-	# Spawn twin forward chine pulse cannon bolts + muzzle flash.
-	for sx in [-0.52, 0.52]:
-		var muzzle: Vector3 = ship.to_global(Vector3(sx, 0.56, -2.35))
-		_spawn_bolt(muzzle, hit_point)
-		_spawn_flash(muzzle, Color("7cf2ff"), 3.2, 0.06)
+	# Spawn twin hardpoint turret bolts + muzzle flash.
+	var muzzles: Array = dock.get_turret_muzzle_positions() if dock.has_method("get_turret_muzzle_positions") else [ship.to_global(Vector3(-0.52, 0.56, -2.35)), ship.to_global(Vector3(0.52, 0.56, -2.35))]
+	for muzzle in muzzles:
+		_spawn_bolt(muzzle, hit_point, bolt_col)
+		_spawn_flash(muzzle, bolt_col, 3.2, 0.06)
 
 	var target_hit := targets.has(hit_body)
+	var pod_hit := sentinel_pods.has(hit_body)
+	var enc_hit := false
 	var destroyed := false
+	if dock.get("encounters") != null and is_instance_valid(dock.encounters) and dock.encounters.has_method("apply_player_shot"):
+		var eres: Dictionary = dock.encounters.apply_player_shot(origin, forward, hit_point, tspec)
+		enc_hit = bool(eres.get("hit", false))
+		destroyed = destroyed or bool(eres.get("destroyed", false))
 	if target_hit:
 		range_hits += 1
 		ship.show_hit_marker()
-		var info: Dictionary = targets[hit_body]
 		var core_dist := hit_point.distance_to(hit_body.global_position)
-		info.hp = int(info.hp) - (2 if core_dist < 1.25 else 1)
-		_spawn_sparks(hit_point, hit_normal, 14, Color("ff9e38"))
-		_spawn_flash(hit_point, Color("ffb555"), 5.5, 0.12)
-		if int(info.hp) <= 0:
-			destroyed = true
-			var burst_at: Vector3 = hit_body.global_position
-			targets.erase(hit_body)
-			hit_body.collision_layer = 0
-			hit_body.queue_free()
-			range_cleared += 1
-			_spawn_sparks(burst_at, Vector3.UP, 28, Color("ff6b28"))
-			_spawn_flash(burst_at, Color("ff9238"), 12.0, 0.25)
-			dock._play_sfx("lift", -4.0, 0.55)
-			if targets.is_empty():
-				var acc := (100.0 * float(range_hits) / maxf(1.0, float(range_shots)))
-				dock.input_hint = "RANGE CLEAR · %.1fs · %.0f%% ACC · Respawning..." % [range_elapsed, acc]
-				dock.speak_guide("All six range targets destroyed. Resetting orbital target drones.", true)
-				range_respawn_timer = 5.0
-		else:
-			var cmat: StandardMaterial3D = info.core_mat
-			cmat.albedo_color = Color("ffd94a")
-			cmat.emission = Color("ffc436")
-			cmat.emission_energy_multiplier = 3.2
-			dock._play_sfx("clank", -5.0, 1.35)
+		destroyed = _damage_range_target(hit_body, core_dmg if core_dist < 1.25 else base_dmg, hit_point, hit_normal) or destroyed
+	elif pod_hit:
+		ship.show_hit_marker()
+		destroyed = _damage_sentinel_pod(hit_body, core_dmg, hit_point, hit_normal) or destroyed
 	elif not hit.is_empty():
-		_spawn_sparks(hit_point, hit_normal, 10, Color("7cf2ff"))
-		_spawn_flash(hit_point, Color("7cf2ff"), 3.5, 0.08)
+		_spawn_sparks(hit_point, hit_normal, 10, bolt_col)
+		_spawn_flash(hit_point, bolt_col, 3.5, 0.08)
 
-	return {"fired": true, "hit": target_hit or not hit.is_empty(), "destroyed": destroyed, "target_hit": target_hit}
+	if splash_r > 0.0:
+		for other in targets.keys().duplicate():
+			if other != hit_body and is_instance_valid(other) and other.global_position.distance_to(hit_point) <= splash_r:
+				destroyed = _damage_range_target(other, maxi(1, base_dmg - 1), other.global_position, Vector3.UP) or destroyed
+		for pother in sentinel_pods.keys().duplicate():
+			if pother != hit_body and is_instance_valid(pother) and pother.global_position.distance_to(hit_point) <= splash_r:
+				destroyed = _damage_sentinel_pod(pother, maxi(1, base_dmg - 1), pother.global_position, Vector3.UP) or destroyed
 
-func _spawn_bolt(from: Vector3, to: Vector3):
+	return {"fired": true, "hit": target_hit or pod_hit or enc_hit or not hit.is_empty(), "destroyed": destroyed, "target_hit": target_hit}
+
+func _damage_range_target(body: Node, dmg: int, hit_point: Vector3, hit_normal: Vector3) -> bool:
+	if not targets.has(body):
+		return false
+	var info: Dictionary = targets[body]
+	info.hp = int(info.hp) - dmg
+	_spawn_sparks(hit_point, hit_normal, 14, Color("ff9e38"))
+	_spawn_flash(hit_point, Color("ffb555"), 5.5, 0.12)
+	if int(info.hp) <= 0:
+		var burst_at: Vector3 = body.global_position
+		targets.erase(body)
+		(body as CollisionObject3D).collision_layer = 0
+		body.queue_free()
+		range_cleared += 1
+		_spawn_sparks(burst_at, Vector3.UP, 28, Color("ff6b28"))
+		_spawn_flash(burst_at, Color("ff9238"), 12.0, 0.25)
+		dock._play_sfx("lift", -4.0, 0.55)
+		if targets.is_empty():
+			var acc := (100.0 * float(range_hits) / maxf(1.0, float(range_shots)))
+			dock.input_hint = "RANGE CLEAR · %.1fs · %.0f%% ACC · Respawning..." % [range_elapsed, acc]
+			dock.speak_guide("All six range targets destroyed. Resetting orbital target drones.", true)
+			range_respawn_timer = 5.0
+		return true
+	var cmat: StandardMaterial3D = info.core_mat
+	cmat.albedo_color = Color("ffd94a")
+	cmat.emission = Color("ffc436")
+	cmat.emission_energy_multiplier = 3.2
+	dock._play_sfx("clank", -5.0, 1.35)
+	return false
+
+func _damage_sentinel_pod(body: Node, dmg: int, hit_point: Vector3, hit_normal: Vector3) -> bool:
+	if not sentinel_pods.has(body):
+		return false
+	var info: Dictionary = sentinel_pods[body]
+	info.hp = int(info.hp) - dmg
+	_spawn_sparks(hit_point, hit_normal, 14, Color("c850ff"))
+	_spawn_flash(hit_point, Color("c850ff"), 6.0, 0.14)
+	if int(info.hp) <= 0:
+		var burst_at: Vector3 = body.global_position
+		sentinel_pods.erase(body)
+		(body as CollisionObject3D).collision_layer = 0
+		body.queue_free()
+		_spawn_sparks(burst_at, Vector3.UP, 28, Color("b64aff"))
+		_spawn_flash(burst_at, Color("b64aff"), 12.0, 0.26)
+		dock._play_sfx("lift", -4.0, 0.48)
+		if dock.get("encounters") != null and is_instance_valid(dock.encounters) and not bool(dock.encounters.active):
+			dock.encounters.start_wave(1)
+		return true
+	return false
+
+func _spawn_bolt(from: Vector3, to: Vector3, col := Color("a6fbff")):
 	var delta := to - from
 	var length := delta.length()
 	if length < 0.2:
@@ -462,7 +692,7 @@ func _spawn_bolt(from: Vector3, to: Vector3):
 	bolt.mesh = bm
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = Color("a6fbff")
+	mat.albedo_color = col
 	bolt.material_override = mat
 	add_child(bolt)
 	bolt.global_position = from + delta * 0.5

@@ -124,8 +124,8 @@
 | T27e | Two-way pilot and exoskeleton momentum and mass parity | pending | MEDIUM | 2027-01-01 15:30:02 GMT+5:30 | [Details](tasks/T27e.md) |
 | T28 | Spacecraft fleet and human/alien weaponry integration | in_progress | HIGH | 2027-01-01 20:41:34 GMT+5:30 | [Details](tasks/T28.md) |
 | T28a | Data-driven handheld armory, Zero-G recoil, throwables and alien salvage | completed | HIGH | 2027-01-01 20:41:34 GMT+5:30 | [Details](tasks/T28a.md) |
-| T28b | Bay 01 playable fleet, modular ship hardpoints and orbital landmarks | in_progress | HIGH | 2027-01-01 20:41:34 GMT+5:30 | [Details](tasks/T28b.md) |
-| T28c | Active Jolt orbital combat and alien breach dropships | pending | MEDIUM | 2027-01-01 20:32:32 GMT+5:30 | [Details](tasks/T28c.md) |
+| T28b | Bay 01 playable fleet, modular ship hardpoints and orbital landmarks | completed | HIGH | 2027-01-01 20:45:28 GMT+5:30 | [Details](tasks/T28b.md) |
+| T28c | Active Jolt orbital combat and alien breach dropships | in_progress | MEDIUM | 2027-01-01 20:45:28 GMT+5:30 | [Details](tasks/T28c.md) |
 | T28d | Android APK asset staging, tests and Nord 4 profiling | pending | MEDIUM | 2027-01-01 20:32:33 GMT+5:30 | [Details](tasks/T28d.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |
 | T2b | Configure Godot Android export | completed | HIGH | 2026-12-27 12:35:48 GMT+5:30 | [Details](tasks/T2b.md) |

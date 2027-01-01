@@ -40,6 +40,10 @@ func save_game(game, automatic := false):
   data["unlocked_weapons"] = game.unlocked_weapons.duplicate()
  if game.get("utility_ammo") is Dictionary:
   data["utility_ammo"] = game.utility_ammo.duplicate()
+ if game.get("selected_ship_id") is String:
+  data["selected_ship_id"] = game.selected_ship_id
+ if game.get("selected_turret_id") is String:
+  data["selected_turret_id"] = game.selected_turret_id
  if in_dock and game.has_method("shuttle_save_snapshot"):
   var shuttle_snap: Dictionary = game.shuttle_save_snapshot()
   if not shuttle_snap.is_empty():
@@ -103,6 +107,11 @@ func valid(data,game) -> bool:
    var v = data.utility_ammo[k]
    if not (k is String) or not wc.has_id(k) or not (v is int) or v < 0 or v > 20:
     return false
+ var sc = preload("res://ship_catalog.gd")
+ if data.has("selected_ship_id") and (not (data.selected_ship_id is String) or not sc.has_ship(data.selected_ship_id)):
+  return false
+ if data.has("selected_turret_id") and (not (data.selected_turret_id is String) or not sc.has_turret(data.selected_turret_id)):
+  return false
  if not data.ammo is Array or data.ammo.size()!=2:
   return false
  for i in 2:
@@ -163,6 +172,15 @@ func restore_game(game, automatic := false):
   else:
    game.utility_ammo["human_grenade"] = 3
    game.utility_ammo["alien_singularity_orb"] = 2
+ var sc = preload("res://ship_catalog.gd")
+ if game.get("selected_ship_id") is String:
+  var ssid := str(data.get("selected_ship_id", sc.DEFAULT_SHIP))
+  if sc.has_ship(ssid):
+   game.selected_ship_id = ssid
+ if game.get("selected_turret_id") is String:
+  var stid := str(data.get("selected_turret_id", sc.DEFAULT_TURRET))
+  if sc.has_turret(stid):
+   game.selected_turret_id = stid
  game.ammo = [int(data.ammo[0]),int(data.ammo[1])]
  if data.has("reserve"):
   game.reserve = [int(data.reserve[0]),int(data.reserve[1])]

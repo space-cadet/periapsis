@@ -724,6 +724,8 @@ func use_medkit() -> bool:
 
 const SHUTTLE_DOCK_ORIGIN := Vector3(0.0, 0.0, 500.0)
 var shuttle_dock
+var selected_ship_id := "shuttle"
+var selected_turret_id := "ship_autocannon"
 var dock_return_state := {}
 var cockpit_ui_state := {}
 var restoring_shuttle := false
@@ -789,6 +791,8 @@ func enter_shuttle_dock(from_save := false) -> bool:
  dock.save_requested.connect(save_shuttle_flight)
  shuttle_dock = dock
  get_tree().root.add_child(dock)
+ dock.select_ship(selected_ship_id, true)
+ dock.select_turret(selected_turret_id)
  if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed"):
   dock.shuttle.flight_mode_changed.connect(_on_shuttle_flight_mode_changed)
  if dock.shuttle:
@@ -838,6 +842,8 @@ func shuttle_save_snapshot() -> Dictionary:
   "flight": shuttle_dock.shuttle.snapshot(),
   "flight_assist": bool(shuttle_dock.shuttle.flight_assist),
   "bay_door_open": float(shuttle_dock.bay_door_open),
+  "ship_id": str(shuttle_dock.active_ship_id),
+  "turret_id": str(shuttle_dock.active_turret_id),
  }
  if is_instance_valid(shuttle_dock.course):
   snap["course"] = shuttle_dock.course.snapshot()
@@ -865,6 +871,11 @@ func valid_shuttle_save(data: Variant) -> bool:
   return false
  if data.has("course") and not (data.course is Dictionary):
   return false
+ var sc = preload("res://ship_catalog.gd")
+ if data.has("ship_id") and (not (data.ship_id is String) or not sc.has_ship(data.ship_id)):
+  return false
+ if data.has("turret_id") and (not (data.turret_id is String) or not sc.has_turret(data.turret_id)):
+  return false
  if in_shuttle_dock() and shuttle_dock.shuttle != null:
   return bool(shuttle_dock.shuttle.valid(data.flight))
  var checker = preload("res://shuttle_flight.gd").new()
@@ -883,6 +894,13 @@ func restore_shuttle_save(data: Dictionary) -> bool:
   if not enter_shuttle_dock(true):
    restoring_shuttle = false
    return false
+ var sc = preload("res://ship_catalog.gd")
+ if data.has("ship_id") and sc.has_ship(str(data.ship_id)):
+  selected_ship_id = str(data.ship_id)
+  shuttle_dock.select_ship(selected_ship_id, true)
+ if data.has("turret_id") and sc.has_turret(str(data.turret_id)):
+  selected_turret_id = str(data.turret_id)
+  shuttle_dock.select_turret(selected_turret_id)
  if not shuttle_dock.shuttle.restore(data.flight):
   restoring_shuttle = false
   return false

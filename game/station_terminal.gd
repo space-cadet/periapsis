@@ -3,6 +3,7 @@ extends CanvasLayer
 const Map = preload("res://station_map.gd")
 const Settings = preload("res://api_settings.gd")
 const WeaponCatalog = preload("res://weapon_catalog.gd")
+const ShipCatalog = preload("res://ship_catalog.gd")
 const ICE := Color("80e4ed")
 const WHITE := Color("e5f4f5")
 const AMBER := Color("ffbd79")
@@ -10,6 +11,7 @@ const TABS := ["Profile","Map","Residents","Journal","Armory","Actions","Setting
 var game
 var state
 var page := ""
+var armory_mode := "weapons"
 var buttons := []
 var panel := Control.new()
 var previous_mouse := Input.MOUSE_MODE_VISIBLE
@@ -442,6 +444,9 @@ func flip(delta: int):
  open("Journal")
 
 func armory():
+ if armory_mode == "fleet":
+  _armory_fleet()
+  return
  var titles := ["PRIMARY  ·  SLOT 1", "SECONDARY  ·  SLOT 2", "UTILITY / ORDNANCE  ·  SLOT 3"]
  var slot_ys := [160, 344, 466]
  var slot_hs := [174, 112, 112]
@@ -468,8 +473,53 @@ func armory():
   if not (aid in game.unlocked_weapons):
    locked_left = true
    break
- button("Unlock all alien salvage" if locked_left else "All alien salvage unlocked", 32, 588, 340, _unlock_all_alien, false, 44).disabled = not locked_left
- label("Select gear for the 3-slot belt. Defeating breach attackers also unlocks alien salvage (*).", 392, 598, 670, 14, Color("96b8c4"))
+ button("Unlock all alien salvage" if locked_left else "All alien salvage unlocked", 32, 588, 320, _unlock_all_alien, false, 44).disabled = not locked_left
+ button("Bay 01 Fleet & Turrets", 368, 588, 270, _set_armory_mode.bind("fleet"), false, 44)
+ label("Select 3-slot belt gear or Bay 01 ship/turret.", 654, 598, 410, 14, Color("96b8c4"))
+
+func _set_armory_mode(mode: String):
+ armory_mode = mode
+ open("Armory")
+
+func _armory_fleet():
+ var in_dock: bool = game.has_method("in_shuttle_dock") and game.in_shuttle_dock()
+ var ship_locked: bool = in_dock and game.shuttle_dock.shuttle != null and game.shuttle_dock.shuttle.flight_mode == 1
+ var cur_ship: String = str(game.get("selected_ship_id")) if game.get("selected_ship_id") != null else ShipCatalog.DEFAULT_SHIP
+ var cur_turret: String = str(game.get("selected_turret_id")) if game.get("selected_turret_id") != null else ShipCatalog.DEFAULT_TURRET
+ card(32, 166, 1032, 198, "BAY 01 FLYABLE CRAFT")
+ var sids := ShipCatalog.ship_ids()
+ for i in sids.size():
+  var sid := sids[i]
+  var sp := ShipCatalog.ship_spec(sid)
+  var r := i / 2
+  var c := i % 2
+  var btn := button(str(sp.get("label", sid)), 48 + c * 504, 212 + r * 72, 488, _select_bay_ship.bind(sid), cur_ship == sid, 56)
+  btn.disabled = ship_locked
+ card(32, 380, 1032, 146, "SHIP HARDPOINT TURRETS")
+ var tids := ShipCatalog.turret_ids()
+ for i in tids.size():
+  var tid := tids[i]
+  var tp := ShipCatalog.turret_spec(tid)
+  button(str(tp.get("label", tid)), 48 + i * 336, 428, 322, _select_bay_turret.bind(tid), cur_turret == tid, 58)
+ button("Handheld Weapons", 32, 588, 260, _set_armory_mode.bind("weapons"), false, 44)
+ var status_msg := "Dock in Bay 01 to swap ships." if ship_locked else "Craft & hardpoint turrets apply in Bay 01."
+ label(status_msg, 312, 598, 740, 14, Color("96b8c4"))
+
+func _select_bay_ship(sid: String):
+ if game.get("selected_ship_id") != null:
+  game.selected_ship_id = sid
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock():
+  game.shuttle_dock.select_ship(sid, false)
+ game.info("Selected craft: %s" % str(ShipCatalog.ship_spec(sid).get("label", sid)))
+ open("Armory")
+
+func _select_bay_turret(tid: String):
+ if game.get("selected_turret_id") != null:
+  game.selected_turret_id = tid
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock():
+  game.shuttle_dock.select_turret(tid)
+ game.info("Mounted turret: %s" % str(ShipCatalog.turret_spec(tid).get("label", tid)))
+ open("Armory")
 
 func _equip_armory_weapon(slot_idx: int, wid: String):
  if game.has_method("set_slot_weapon") and game.set_slot_weapon(slot_idx, wid, true):

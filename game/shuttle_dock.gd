@@ -7,6 +7,7 @@ signal save_requested
 const Art := preload("res://art_model.gd")
 const Flight := preload("res://shuttle_flight.gd")
 const Course := preload("res://shuttle_course.gd")
+const ShipCatalog := preload("res://ship_catalog.gd")
 
 const STEEL := Color("263d4b")
 const DEEP := Color("101f2a")
@@ -51,6 +52,11 @@ var canopy_node: Node3D
 var canopy_base_pos := Vector3.ZERO
 var canopy_base_rot := Vector3.ZERO
 var canopy_open := 1.0
+var active_ship_id := ShipCatalog.DEFAULT_SHIP
+var active_turret_id := ShipCatalog.DEFAULT_TURRET
+var cockpit_base_pos := COCKPIT_BASE_POS
+var turret_mounts: Array[Dictionary] = []
+var turret_recoil := 0.0
 var cockpit_cam: Camera3D
 var chase_cam: Camera3D
 var dock_sun: DirectionalLight3D
@@ -1419,6 +1425,8 @@ func _build_shuttle():
 
 	shuttle.set_home_transform(home)
 	shuttle.set_launch_enabled(true)
+	shuttle.apply_ship_profile(ShipCatalog.ship_spec(active_ship_id))
+	shuttle.apply_turret_profile(ShipCatalog.turret_spec(active_turret_id))
 	add_child(shuttle)
 	shuttle.global_transform = home
 	if shuttle.touch_layer:
@@ -1444,40 +1452,175 @@ func _build_shuttle():
 	if shuttle.has_signal("body_entered"):
 		shuttle.body_entered.connect(_on_shuttle_impact)
 
-func _build_pulse_cannons():
-	var barrel_mat := StandardMaterial3D.new()
-	barrel_mat.albedo_color = Color("1f2c36")
-	barrel_mat.metallic = 0.85
-	barrel_mat.roughness = 0.28
-	var tip_mat := StandardMaterial3D.new()
-	tip_mat.albedo_color = Color("70f0ff")
-	tip_mat.emission_enabled = true
-	tip_mat.emission = Color("5fe6ff")
-	tip_mat.emission_energy_multiplier = 2.0
-	for side in [-1, 1]:
+func select_ship(ship_id: String, force := false) -> bool:
+	if not ShipCatalog.has_ship(ship_id):
+		return false
+	if shuttle != null and shuttle.flight_mode == Flight.FlightMode.FREE and not force:
+		input_hint = "Dock in Bay 01 before swapping spacecraft."
+		_refresh_ui()
+		return false
+	var spec := ShipCatalog.ship_spec(ship_id)
+	active_ship_id = ship_id
+	if shuttle == null:
+		return true
+	var old_model: Node = shuttle.get_node_or_null("ShuttleModel")
+	if old_model != null:
+		shuttle.remove_child(old_model)
+		old_model.queue_free()
+	var old_fb: Node = shuttle.get_node_or_null("ShuttleFallback")
+	if old_fb != null:
+		shuttle.remove_child(old_fb)
+		old_fb.queue_free()
+	canopy_node = null
+	var model: Node3D = Art.load_scene(str(spec.get("model_id", ship_id)))
+	if model != null:
+		model.name = "ShuttleModel"
+		model.rotation.y = PI
+		shuttle.add_child(model)
+		_setup_canopy(model)
+	else:
+		var fallback := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(3.2, 1.4, 5.0)
+		fallback.mesh = mesh
+		fallback.position.y = 0.72
+		fallback.name = "ShuttleFallback"
+		shuttle.add_child(fallback)
+	var hull_col := shuttle.get_node_or_null("HullCollision") as CollisionShape3D
+	if hull_col != null and hull_col.shape is CapsuleShape3D:
+		var cap := hull_col.shape as CapsuleShape3D
+		cap.radius = float(spec.get("capsule_radius", 0.85))
+		cap.height = float(spec.get("capsule_height", 4.2))
+		hull_col.position = Vector3(0.0, float(spec.get("hull_y", 0.88)), 0.05)
+	cockpit_base_pos = spec.get("cockpit_pos", COCKPIT_BASE_POS)
+	if is_instance_valid(cockpit_cam):
+		cockpit_cam.position = cockpit_base_pos
+	if is_instance_valid(chase_cam):
+		var cp: Vector3 = spec.get("chase_pos", Vector3(0.0, 3.2, 8.2))
+		chase_cam.position = cp
+		chase_cam.look_at_from_position(cp, Vector3(0.0, 1.0, -8.0), Vector3.UP)
+	var ci := shuttle.get_node_or_null("CockpitInterior") as Node3D
+	if ci != null:
+		ci.visible = (ship_id == ShipCatalog.DEFAULT_SHIP)
+	shuttle.apply_ship_profile(spec)
+	_rebuild_turrets()
+	return true
+
+func select_turret(turret_id: String) -> bool:
+	if not ShipCatalog.has_turret(turret_id):
+		return false
+	active_turret_id = turret_id
+	if shuttle == null:
+		return true
+	shuttle.apply_turret_profile(ShipCatalog.turret_spec(turret_id))
+	_rebuild_turrets()
+	return true
+
+func _rebuild_turrets():
+	if shuttle == null:
+		return
+	for nm in ["PulseCannon_L", "PulseCannon_R"]:
+		var existing: Node = shuttle.get_node_or_null(nm)
+		if existing != null:
+			shuttle.remove_child(existing)
+			existing.queue_free()
+	turret_mounts.clear()
+	var sspec := ShipCatalog.ship_spec(active_ship_id)
+	var tspec := ShipCatalog.turret_spec(active_turret_id)
+	var hps: Array = sspec.get("hardpoints", [Vector3(-0.52, 0.56, -2.05), Vector3(0.52, 0.56, -2.05)])
+	var tscale := float(sspec.get("turret_scale", 0.24))
+	var model_id := str(tspec.get("model_id", active_turret_id))
+	var bolt_col: Color = tspec.get("bolt_color", Color("70f0ff"))
+	var names := ["PulseCannon_L", "PulseCannon_R"]
+	for i in mini(2, hps.size()):
 		var pod := Node3D.new()
-		pod.name = "PulseCannon_L" if side < 0 else "PulseCannon_R"
-		pod.position = Vector3(side * 0.52, 0.56, -2.05)
-		var barrel := MeshInstance3D.new()
-		var bm := CylinderMesh.new()
-		bm.top_radius = 0.042
-		bm.bottom_radius = 0.056
-		bm.height = 0.62
-		barrel.mesh = bm
-		barrel.rotation.x = PI * 0.5
-		barrel.material_override = barrel_mat
-		pod.add_child(barrel)
-		var tip := MeshInstance3D.new()
-		var tm := CylinderMesh.new()
-		tm.top_radius = 0.032
-		tm.bottom_radius = 0.036
-		tm.height = 0.06
-		tip.mesh = tm
-		tip.rotation.x = PI * 0.5
-		tip.position.z = -0.31
-		tip.material_override = tip_mat
-		pod.add_child(tip)
+		pod.name = names[i]
+		pod.position = hps[i]
+		var model: Node3D = Art.load_scene(model_id)
+		var yaw_node: Node3D = null
+		var barrel_node: Node3D = null
+		var muzzle_local := Vector3(0.0, 0.16, -0.52)
+		if model != null:
+			model.name = "TurretModel"
+			model.rotation.y = PI
+			model.scale = Vector3.ONE * tscale
+			pod.add_child(model)
+			yaw_node = model.find_child("YawTurret", true, false) as Node3D
+			barrel_node = model.find_child("BarrelAssembly", true, false) as Node3D
+			if barrel_node == null:
+				barrel_node = model.find_child("PodHousing", true, false) as Node3D
+			muzzle_local = Vector3(0.0, 0.55 * tscale, -2.1 * tscale)
+		else:
+			var barrel_mat := StandardMaterial3D.new()
+			barrel_mat.albedo_color = Color("1f2c36")
+			barrel_mat.metallic = 0.85
+			barrel_mat.roughness = 0.28
+			var tip_mat := StandardMaterial3D.new()
+			tip_mat.albedo_color = bolt_col
+			tip_mat.emission_enabled = true
+			tip_mat.emission = bolt_col
+			tip_mat.emission_energy_multiplier = 2.0
+			var barrel := MeshInstance3D.new()
+			var bm := CylinderMesh.new()
+			bm.top_radius = 0.042
+			bm.bottom_radius = 0.056
+			bm.height = 0.62
+			barrel.mesh = bm
+			barrel.rotation.x = PI * 0.5
+			barrel.material_override = barrel_mat
+			pod.add_child(barrel)
+			var tip := MeshInstance3D.new()
+			var tm := CylinderMesh.new()
+			tm.top_radius = 0.032
+			tm.bottom_radius = 0.036
+			tm.height = 0.06
+			tip.mesh = tm
+			tip.rotation.x = PI * 0.5
+			tip.position.z = -0.31
+			tip.material_override = tip_mat
+			pod.add_child(tip)
+			muzzle_local = Vector3(0.0, 0.0, -0.34)
 		shuttle.add_child(pod)
+		turret_mounts.append({
+			"pod": pod,
+			"yaw": yaw_node,
+			"barrel": barrel_node,
+			"barrel_base_pos": barrel_node.position if barrel_node != null else Vector3.ZERO,
+			"muzzle_local": muzzle_local,
+		})
+
+func get_turret_muzzle_positions() -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	for m in turret_mounts:
+		var pod: Node3D = m.pod
+		if is_instance_valid(pod):
+			out.append(pod.to_global(m.muzzle_local))
+	if out.is_empty() and shuttle != null:
+		out.append(shuttle.to_global(Vector3(-0.52, 0.56, -2.35)))
+		out.append(shuttle.to_global(Vector3(0.52, 0.56, -2.35)))
+	return out
+
+func kick_turret_recoil() -> void:
+	turret_recoil = 1.0
+
+func _update_turret_tracking(dt: float) -> void:
+	turret_recoil = maxf(0.0, turret_recoil - dt * 6.5)
+	var yaw_target := 0.0
+	if boarded and shuttle != null and shuttle.flight_mode == Flight.FlightMode.FREE:
+		var r_in: Vector3 = shuttle.control_rotation + Vector3(-shuttle.touch_rotation.y, shuttle.touch_rotation.x, 0.0)
+		yaw_target = clampf(-r_in.y * 0.22, -0.24, 0.24)
+	for m in turret_mounts:
+		var yn: Node3D = m.get("yaw")
+		if is_instance_valid(yn):
+			yn.rotation.y = lerpf(yn.rotation.y, yaw_target, minf(1.0, dt * 8.0))
+		var bn: Node3D = m.get("barrel")
+		if is_instance_valid(bn):
+			var base_p: Vector3 = m.get("barrel_base_pos", Vector3.ZERO)
+			# Model faces -Y inside its own glTF-turned frame (+Z in turned parent = aft kick)
+			bn.position = base_p + Vector3(0.0, 0.0, -0.18 * turret_recoil)
+
+func _build_pulse_cannons():
+	_rebuild_turrets()
 
 func _setup_canopy(model: Node3D):
 	var found := model.find_child("Canopy", true, false) as Node3D
@@ -2050,6 +2193,7 @@ func _physics_process(dt: float):
 		stuck_timer = 0.0
 	_update_plumes_and_audio(dt)
 	_update_cockpit_camera(dt)
+	_update_turret_tracking(dt)
 	_update_space_dust()
 	if shuttle and is_instance_valid(course):
 		shuttle.hud_course_state = course.get_hud_state()
@@ -2101,7 +2245,7 @@ func _update_cockpit_camera(dt: float):
 		target_roll = clampf(-r.y * 0.045, -0.06, 0.06)
 	cockpit_cam_offset = cockpit_cam_offset.lerp(target_off, minf(1.0, dt * 7.0))
 	cockpit_cam_roll = lerpf(cockpit_cam_roll, target_roll, minf(1.0, dt * 7.0))
-	cockpit_cam.position = COCKPIT_BASE_POS + cockpit_cam_offset
+	cockpit_cam.position = cockpit_base_pos + cockpit_cam_offset
 	cockpit_cam.rotation = Vector3(0.0, 0.0, cockpit_cam_roll)
 	if is_instance_valid(control_stick):
 		var rot_in: Vector3 = shuttle.control_rotation + Vector3(-shuttle.touch_rotation.y, shuttle.touch_rotation.x, 0.0)

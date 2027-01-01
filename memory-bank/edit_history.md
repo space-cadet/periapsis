@@ -2,6 +2,16 @@
 
 # Edit History
 
+- **2027-01-01 20:45:28 GMT+5:30** (evening) [T28b]: Completed T28b Bay 01 playable fleet, articulated ship hardpoints, and external orbital landmarks: created ship_catalog.gd (4 hulls, 3 turrets), updated shuttle_flight.gd, shuttle_dock.gd, shuttle_course.gd (MooredCorvette, AlienMonolith, 4x SentinelPod, ambient freighter/recon drone), atrium.gd, station_terminal.gd (Bay 01 Fleet & Turrets Armory mode), checkpoint.gd, and fleet_hardpoints_test.gd. Verified 7/7 sequential suites pass.
+  - Created: `game/ship_catalog.gd`
+  - Created: `game/tests/fleet_hardpoints_test.gd`
+  - Modified: `game/shuttle_flight.gd`
+  - Modified: `game/shuttle_dock.gd`
+  - Modified: `game/shuttle_course.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `game/checkpoint.gd`
+  - Modified: `memory-bank/implementation-details/spacecraft-and-weaponry.md`
 - **2027-01-01 20:41:34 GMT+5:30** (evening) [T28a]: Completed T28a handheld armory: weapon_catalog.gd (12 handheld/utility weapons preserving legacy baseline rifle/pistol stats), throwable_ordnance.gd (Jolt human_grenade and alien_singularity_orb with pull_force tuned to 120.0), lab/atrium/breach/supplies/touch/station_terminal/checkpoint integration, and weapon_armory_test.gd. Verified 9/9 headless Godot suites pass sequentially.
   - Created: `game/weapon_catalog.gd`
   - Created: `game/throwable_ordnance.gd`

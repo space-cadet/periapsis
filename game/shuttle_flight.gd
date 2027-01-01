@@ -38,6 +38,10 @@ const AUTO_DOCK_LATERAL := 32.0
 var flight_mode := FlightMode.DOCKED
 var home_transform := Transform3D.IDENTITY
 var hull_health := 100.0
+var max_hull_health := 100.0
+var ship_thrust_mult := 1.0
+var ship_turn_mult := 1.0
+var ship_fire_cooldown := 0.22
 var launch_enabled := false
 var flight_assist := false
 var tutorial_limiter := false
@@ -1231,7 +1235,7 @@ func _physics_process(dt: float):
   rotation = rotation.limit_length(1.0)
   var boost := control_boost or _button_value("boost")>0.0 or Input.is_key_pressed(KEY_SHIFT)
   last_thrust_level = clampf(thrust.length()*(1.5 if boost else 1.0),0.0,1.5)
-  var accel := MAX_THRUST_ACCEL*float(control_prefs.thrust_scale)*(BOOST_MULTIPLIER if boost else 1.0)*(0.68 if tutorial_limiter else 1.0)
+  var accel := MAX_THRUST_ACCEL*ship_thrust_mult*float(control_prefs.thrust_scale)*(BOOST_MULTIPLIER if boost else 1.0)*(0.68 if tutorial_limiter else 1.0)
   var local_force := Vector3(thrust.x,thrust.y,-thrust.z)*(mass*accel)
   if local_force.length_squared()>0.001:
    apply_central_force(global_basis.orthonormalized()*local_force)
@@ -1256,7 +1260,7 @@ func _physics_process(dt: float):
    linear_velocity = linear_velocity.move_toward(Vector3.ZERO,0.85*dt)
   var rot_scale: float = clampf(float(control_prefs.get("rotation_scale", 1.0)), 0.20, 1.50)
   var rot_damp: float = clampf(float(control_prefs.get("rotation_damping", 0.5)), 0.0, 1.0)
-  var rot_accel := ANGULAR_ACCEL * rot_scale * (0.68 if tutorial_limiter else 1.0)
+  var rot_accel := ANGULAR_ACCEL * ship_turn_mult * rot_scale * (0.68 if tutorial_limiter else 1.0)
   var max_spin := minf((TUTORIAL_MAX_SPIN if tutorial_limiter else BASE_MAX_ANGULAR_SPEED) * clampf(0.40 + 0.60 * rot_scale, 0.40, 1.20), MAX_ANGULAR_SPEED)
   var b_rot: Basis = global_basis.orthonormalized()
   var local_ang: Vector3 = b_rot.inverse() * angular_velocity
@@ -1421,10 +1425,20 @@ func request_save():
 func request_recover():
  recover_requested.emit()
 
+func apply_ship_profile(spec: Dictionary) -> void:
+ mass = maxf(100.0, float(spec.get("mass", 1800.0)))
+ ship_thrust_mult = clampf(float(spec.get("thrust_mult", 1.0)), 0.25, 3.0)
+ ship_turn_mult = clampf(float(spec.get("turn_mult", 1.0)), 0.25, 3.0)
+ max_hull_health = maxf(20.0, float(spec.get("hull_hp", 100.0)))
+ hull_health = max_hull_health if flight_mode == FlightMode.DOCKED else clampf(hull_health, 0.0, max_hull_health)
+
+func apply_turret_profile(tspec: Dictionary) -> void:
+ ship_fire_cooldown = clampf(float(tspec.get("cooldown", 0.22)), 0.08, 2.0)
+
 func request_fire():
  if fire_cooldown > 0.0:
   return
- fire_cooldown = 0.20
+ fire_cooldown = ship_fire_cooldown
  fire_requested.emit()
 
 func request_course_toggle():
@@ -1534,7 +1548,7 @@ func valid(data: Variant) -> bool:
   return false
  if not data.angular_velocity is Vector3 or not _finite_vector(data.angular_velocity) or data.angular_velocity.length()>MAX_ANGULAR_SPEED+0.01:
   return false
- if not (data.hull_health is float or data.hull_health is int) or not is_finite(float(data.hull_health)) or float(data.hull_health)<0.0 or float(data.hull_health)>100.0:
+ if not (data.hull_health is float or data.hull_health is int) or not is_finite(float(data.hull_health)) or float(data.hull_health)<0.0 or float(data.hull_health)>250.0:
   return false
  return true
 
