@@ -2,6 +2,12 @@
 
 # Edit History
 
+- **2027-01-01 20:53:23 GMT+5:30** (evening) [T28d]: Staged all 22 new spacecraft & weaponry GLBs into build-android.sh (81 unique art/ GLBs, 85 total .bytes models), built and v2/v3-verified signed Builds/Asterion.apk (90M, org.periapsis.asterion 0.8.8-10 / versionCode=39) with all 22 new assets/<id>.bytes confirmed present. Updated spacecraft-and-weaponry.md, asset-pipeline.md, shuttle-flight.md, and techContext.md. On-device OnePlus Nord 4 perf_bench.gd run remains open (no adb device attached).
+  - Modified: `build-android.sh`
+  - Modified: `memory-bank/implementation-details/spacecraft-and-weaponry.md`
+  - Modified: `memory-bank/implementation-details/asset-pipeline.md`
+  - Modified: `memory-bank/implementation-details/shuttle-flight.md`
+  - Modified: `memory-bank/techContext.md`
 - **2027-01-01 20:52:24 GMT+5:30** (evening) [T28c]: Completed T28c active Jolt orbital combat and breach dropship handoff: created orbital_encounters.gd (opt-in alien_dart x2 + alien_weaver breach dropship armed with alien_beam_emitter & alien_plasma_mortar, KEY_F7/monolith/sentinel/Armory triggers, dropship_intercepted salvage unlock, breach_escalated -> Atrium toggle_breach()), wired into shuttle_dock.gd, atrium.gd, and station_terminal.gd, and verified 5/5 sequential suites pass.
   - Created: `game/orbital_encounters.gd`
   - Created: `game/tests/orbital_encounters_test.gd`

@@ -1,6 +1,6 @@
 # Spacecraft & Weaponry Catalog and Integration Plan (T28)
 
-*Date: 2027-01-01 | Status: 22-model catalog verified (`T19e`), game integration tracked under **`T28`** (`T28a`–`T28d`, pending)*
+*Date: 2027-01-01 | Status: `T28a`–`T28c` shipped & verified; `T28d` signed APK (`90 MB`, `81` `art/` GLBs) built & verified — physical OnePlus Nord 4 `perf_bench.gd` run remains open*
 
 Standalone 22-model 3D asset catalog generated with Blender 4.5.3 LTS (`BLENDER_EEVEE_NEXT`, `AgX - Punchy`), using shared PBR/export helpers in [fleet_armory_common.py](../../tools/fleet_armory_common.py) and [blender_audit.py](../../tools/blender_audit.py). All 22 GLBs passed headless Godot 4.8 verification (`FLEET_ARMORY_VERIFY total=22 passed=22 fails=0`) and multi-round visual QA (`PASS`).
 
@@ -30,7 +30,7 @@ Standalone 22-model 3D asset catalog generated with Blender 4.5.3 LTS (`BLENDER_
 | `T28a` | `weapon_catalog.gd`, `throwable_ordnance.gd`, `lab.gd`/`atrium.gd`/`breach.gd`/`supplies.gd`/`touch.gd`/`station_terminal.gd`/`checkpoint.gd` wiring | `weapon_armory_test.gd` + full existing combat/supplies/terminal/controls/atrium/hold/lab suites pass | Completed (9/9 sequential pass; `pull_force` tuned to `120.0`) |
 | `T28b` | `ship_catalog.gd`, Bay 01 ship & turret swapper in `shuttle_dock.gd`, external `human_corvette`/`alien_monolith`/`alien_sentinel_pod` landmarks in `shuttle_course.gd` | Shuttle dock/flight/integration tests + headless landmark assertions + Metal QA | Completed (7/7 sequential pass; Metal visual QA pending) |
 | `T28c` | `orbital_encounters.gd` active Jolt `alien_dart` & `alien_weaver` armed with `alien_beam_emitter`/`alien_plasma_mortar` | Orbital combat headless test + Metal visual QA + breach handoff check | Completed (5/5 sequential pass; Metal visual QA pending) |
-| `T28d` | `build-android.sh` staging, APK verification, and OnePlus Nord 4 `perf_bench.gd` check | Signed APK entries verified + Nord 4 launch & frame-pacing baseline | Pending |
+| `T28d` | `build-android.sh` staging, APK verification, and OnePlus Nord 4 `perf_bench.gd` check | Signed APK entries verified + Nord 4 launch & frame-pacing baseline | In progress (`90M` APK signed & all 22 entries verified; no Nord 4 attached via `adb`) |
 
 ## Contact Sheets & Godot 4.8 Metal Lineups
 

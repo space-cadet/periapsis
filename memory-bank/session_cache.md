@@ -2,26 +2,33 @@
 
 # Session Cache
 
-- **Events Applied**: 1106
+- **Events Applied**: 1109
 - **Tasks Tracked**: 153
-- **Edits Recorded**: 266
+- **Edits Recorded**: 267
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
 - **Current Focus Task**: T28d
-- **Latest Activity**: 2027-01-01 20:52:24 GMT+5:30 [T28c] — Completed T28c active Jolt orbital combat and breach dropship handoff: created orbital_encounters.gd (opt-in alien_dart x2 + alien_weaver breach dropship armed with alien_beam_emitter & alien_plasma_mortar, KEY_F7/monolith/sentinel/Armory triggers, dropship_intercepted salvage unlock, breach_escalated -> Atrium toggle_breach()), wired into shuttle_dock.gd, atrium.gd, and station_terminal.gd, and verified 5/5 sequential suites pass.
+- **Latest Activity**: 2027-01-01 20:53:23 GMT+5:30 [T28d] — Staged all 22 new spacecraft & weaponry GLBs into build-android.sh (81 unique art/ GLBs, 85 total .bytes models), built and v2/v3-verified signed Builds/Asterion.apk (90M, org.periapsis.asterion 0.8.8-10 / versionCode=39) with all 22 new assets/<id>.bytes confirmed present. Updated spacecraft-and-weaponry.md, asset-pipeline.md, shuttle-flight.md, and techContext.md. On-device OnePlus Nord 4 perf_bench.gd run remains open (no adb device attached).
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 20:52:24 GMT+5:30
-- **Summary**: T28c orbital combat and breach handoff complete and verified (5/5 sequential suites). Starting T28d Android APK staging and final Memory Bank sync.
+- **Recorded**: 2027-01-01 20:53:23 GMT+5:30
+- **Summary**: T28a-T28c shipped and pushed (f024d44, d856418, 951a2a5). T28d APK staging complete (90M signed APK with all 81 art/ GLBs verified). Remaining open check: physical OnePlus Nord 4 launch and perf_bench.gd run (plus optional Mac Metal visual QA captures of T28b/T28c).
 
 ### Next
 
-- Append 22 new GLB IDs to build-android.sh, build and verify signed Builds/Asterion.apk, and finalize docs/MB sync
+- Connect OnePlus Nord 4 over adb, install Builds/Asterion.apk, and run tools/run_android_bench.sh to capture frame-pacing baseline and close T28d/T28
+
+### Open Questions
+
+- No Android device attached via adb during T28d build; physical Nord 4 perf_bench.gd check pending
 
 ### References
 
 - `memory-bank/implementation-details/spacecraft-and-weaponry.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
+- `memory-bank/implementation-details/shuttle-flight.md`
+- `memory-bank/techContext.md`
 
 ## Active Tasks
 
