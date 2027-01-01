@@ -23,3 +23,7 @@ Explore an inhabited [station](implementation-details/station.md) as a possible 
 ## Inhabitants of Asterion
 
 “Intelligence lies in form and function.” Give each inhabitant a body, a reason to act and a limited view of the world. A garden keeper can reveal its purpose by carrying water to dry roots. A scientist can learn by watching how a creature responds to movement. The long-term aim is for inhabitants to remember experiences, revise beliefs and form relationships through encounters like these. The phone game remains playable offline.
+
+## Unified physical world
+
+Project-wide target: every physical body—living or dead, human, robot, creature, or cargo—should obey the same physical laws (mass, inertia, collisions, momentum exchange, and gravity), differing only by active actuator or muscle authority. Do not let mobile hardware constrain the core physical simulation vision; build for full desktop-grade parity and treat phone scaling as LOD rather than a design ceiling.

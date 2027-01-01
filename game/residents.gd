@@ -288,6 +288,8 @@ func _ready():
  p_skit.init_pos(pet.position,clampi(game.gravity_index,0,3))
  phys = [p_pip,p_anya,p_skit]
  _init_crew_variants()
+ _ensure_all_hit_proxies()
+ add_to_group(&"material_actor")
  var layer := CanvasLayer.new()
  add_child(layer)
  layer.add_child(caption)
@@ -1164,7 +1166,17 @@ func _physics_process(dt):
  else:
   var visitor_feet := to_local(game.pilot.global_position)
   var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
-  var pip_air: bool = phys[0].step(self,actors[0],dt,gravity_for_actor(0),game.G,visitor_feet+Vector3.UP*1.35,visitor_vel)
+  var held_res = game.get("held_resident")
+  var pip_held: bool = (held_res == actors[0])
+  var pip_air := false
+  if pip_held:
+   var g0h := clampi(gravity_for_actor(0),0,3)
+   phys[0].mode = Phys.Mode.FLOATING if g0h == 3 else Phys.Mode.FALLING
+   phys[0].vel = Vector3.ZERO
+   phys[0].prev_pos = actors[0].position
+   pip_air = true
+  else:
+   pip_air = phys[0].step(self,actors[0],dt,gravity_for_actor(0),game.G,visitor_feet+Vector3.UP*1.35,visitor_vel)
   if phys[0].just_recovered:
    if guiding:
     var t0: Dictionary = directory.find_target(self,"pip",pip_target_id)
@@ -1180,7 +1192,16 @@ func _physics_process(dt):
     returning = true
   if not pip_air and not incapacitated(actors[0]):
    robot(dt,visitor)
-  var anya_air: bool = phys[1].step(self,actors[1],dt,gravity_for_actor(1),game.G,visitor_feet,visitor_vel)
+  var anya_held: bool = (held_res == actors[1])
+  var anya_air := false
+  if anya_held:
+   var g1h := clampi(gravity_for_actor(1),0,3)
+   phys[1].mode = Phys.Mode.FLOATING if g1h == 3 else Phys.Mode.FALLING
+   phys[1].vel = Vector3.ZERO
+   phys[1].prev_pos = actors[1].position
+   anya_air = true
+  else:
+   anya_air = phys[1].step(self,actors[1],dt,gravity_for_actor(1),game.G,visitor_feet,visitor_vel)
   if phys[1].just_recovered:
    anya_prev_pos = actors[1].position
    if anya_guiding:
@@ -1206,7 +1227,16 @@ func _physics_process(dt):
    anya_prev_pos = actors[1].position
  var skit_visitor_feet := to_local(game.pilot.global_position)
  var skit_visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
- var skit_air: bool = phys[2].step(self,actors[2],dt,gravity_for_actor(2),game.G,skit_visitor_feet+Vector3.UP*0.35,skit_visitor_vel)
+ var skit_held: bool = (game.get("held_resident") == actors[2])
+ var skit_air := false
+ if skit_held:
+  var g2h := clampi(gravity_for_actor(2),0,3)
+  phys[2].mode = Phys.Mode.FLOATING if g2h == 3 else Phys.Mode.FALLING
+  phys[2].vel = Vector3.ZERO
+  phys[2].prev_pos = actors[2].position
+  skit_air = true
+ else:
+  skit_air = phys[2].step(self,actors[2],dt,gravity_for_actor(2),game.G,skit_visitor_feet+Vector3.UP*0.35,skit_visitor_vel)
  if incapacitated(actors[2]):
   fed = maxf(0,fed-dt)
   animate_incapacitated(2,dt)
@@ -1292,6 +1322,16 @@ func _ensure_all_hit_proxies():
    _attach_hit_proxy(actors[i], specs[i][0], specs[i][1], specs[i][2])
  for ca in crew_actors:
   _attach_hit_proxy(ca, 0.36, 1.70, 0.85)
+
+func actor_node_for(info: Dictionary) -> Node3D:
+ if info.is_empty():
+  return null
+ var idx := int(info.get("index", -1))
+ if info.get("group") == "actors" and idx >= 0 and idx < actors.size():
+  return actors[idx]
+ if info.get("group") == "crew" and idx >= 0 and idx < crew_actors.size():
+  return crew_actors[idx]
+ return null
 
 func body_info_for(collider: Node) -> Dictionary:
  var cur: Node = collider
@@ -1447,7 +1487,15 @@ func _step_crew_variants(dt: float, visitor: Vector3):
   var p = crew_phys[i]
   var g: int = gravity_for_actor(0) if not game.has_method("gravity_index_at") else game.gravity_index_at(node.global_position)
   var g_clamped := clampi(g,0,3)
-  var airborne: bool = p.step(self,node,dt,g,game.G,visitor_feet,visitor_vel)
+  var crew_held: bool = (game.get("held_resident") == node)
+  var airborne := false
+  if crew_held:
+   p.mode = Phys.Mode.FLOATING if g_clamped == 3 else Phys.Mode.FALLING
+   p.vel = Vector3.ZERO
+   p.prev_pos = node.position
+   airborne = true
+  else:
+   airborne = p.step(self,node,dt,g,game.G,visitor_feet,visitor_vel)
   var speed := 0.0
   var is_talking := false
   var focus_local := Vector3.ZERO

@@ -39,6 +39,7 @@ class Keeper:
  var phys := Phys.new()
 
 func _ready():
+ add_to_group(&"material_actor")
  game = get_parent().get_parent()
  # Two flush drinking ports share a return pipe under the deck.
  game.part(self,Vector3(-1.9,.013,SOURCE),Vector3(2.45,.01,.22),STEEL)
@@ -75,6 +76,18 @@ func add_keeper(label: String, lane: float, outlet: float, speed: float, moistur
  k.phys.bounds_min = Vector3(-3.8,0.0,.65)
  k.phys.bounds_max = Vector3(-.15,3.6,4.95)
  k.phys.init_pos(k.actor.position,clampi(game.gravity_index,0,3))
+ var hp := StaticBody3D.new()
+ hp.name = "HitProxy"
+ hp.collision_layer = 4
+ hp.collision_mask = 0
+ var hp_col := CollisionShape3D.new()
+ var hp_cap := CapsuleShape3D.new()
+ hp_cap.radius = 0.26
+ hp_cap.height = 0.45
+ hp_col.shape = hp_cap
+ hp_col.position = Vector3(0.0, 0.22, 0.0)
+ hp.add_child(hp_col)
+ k.actor.add_child(hp)
 
  # A dorsal cistern with two coloured retaining bands and a rising water line.
  var pack := k.body.abdomen
@@ -138,6 +151,37 @@ func refresh(k: Keeper):
  k.gauge.material_override.emission = WATER if k.moisture>DRY else Color("ff712c")
  k.gauge.material_override.albedo_color = k.gauge.material_override.emission
 
+func actor_node_for(info: Dictionary) -> Node3D:
+ if info.is_empty():
+  return null
+ var idx := int(info.get("index", -1))
+ if idx >= 0 and idx < keepers.size():
+  return keepers[idx].actor
+ return null
+
+func body_info_for(collider: Node) -> Dictionary:
+ var cur: Node = collider
+ while cur != null:
+  if cur is Node3D:
+   for i in keepers.size():
+    if keepers[i].actor == cur:
+     return {"group": "keepers", "index": i, "kind": "creature", "mass_kg": 16.0, "label": keepers[i].label}
+  cur = cur.get_parent()
+ return {}
+
+func apply_world_impulse(collider: Node, world_impulse: Vector3, world_pos: Vector3) -> Dictionary:
+ var info := body_info_for(collider)
+ if info.is_empty():
+  return {"applied": false}
+ var k: Keeper = keepers[int(info.index)]
+ var local_imp := global_basis.inverse() * world_impulse
+ k.phys.apply_impulse(local_imp, float(info.mass_kg), global_basis.inverse() * (world_pos - k.actor.global_position))
+ k.bead.visible = false
+ k.blocked = false
+ if game != null and game.get("soundscape") != null:
+  game.soundscape.cue("Objects", "clank", world_pos, -10.0, 1.15)
+ return {"applied": true, "kind": "creature", "mass_kg": float(info.mass_kg), "label": str(info.label)}
+
 func step(k: Keeper,dt: float,visitor: Vector3):
  var gmode: int = clampi(game.gravity_index,0,3)
  var evaporated := minf(k.moisture,k.loss*dt)
@@ -145,6 +189,18 @@ func step(k: Keeper,dt: float,visitor: Vector3):
  vapour += evaporated
  if k.task=="rest" and k.moisture<=DRY:
   k.task = "collect"
+ if game != null and game.get("held_resident") == k.actor:
+  k.phys.mode = Phys.Mode.FLOATING if gmode == 3 else Phys.Mode.FALLING
+  k.phys.vel = Vector3.ZERO
+  k.phys.prev_pos = k.actor.position
+  k.bead.visible = false
+  k.blocked = false
+  k.body.phys_mode = k.phys.mode
+  k.body.phys_tilt = k.phys.tilt
+  k.body.phys_recover = 0.0
+  k.body.animate(dt,0.0,false,false,true,Vector3.ZERO,gmode)
+  refresh(k)
+  return
  if k.phys.step(self,k.actor,dt,gmode,game.G,visitor,Vector3.ZERO):
   k.bead.visible = false
   k.blocked = false

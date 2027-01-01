@@ -79,6 +79,7 @@ func _load_attacker_meshes():
   archetype_meshes["hunter"] = hunter_entries
 
 func _ready():
+ add_to_group(&"material_actor")
  residents = get_parent()
  game = residents.game
  last_gravity = game.gravity_index
@@ -188,7 +189,7 @@ func spawn(i: int):
     fin.rotation.z = side*(-.55+j*.55)
    game.part(alien,Vector3(.29*side,-.55,0),Vector3(.07,.67,.09),PLASMA,true).rotation.z = side*.35
  var ai = preload("res://intruder_mind.gd").new(kind,i)
- attackers[alien] = {"hp":4,"index":i,"fire":elapsed+1.4+i*.55,"eye":eye,"mind":ai}
+ attackers[alien] = {"hp":4,"index":i,"fire":elapsed+1.4+i*.55,"eye":eye,"mind":ai,"vel":Vector3.ZERO,"stun_until":0.0}
  fx.sound("blast",alien.global_position,-13)
  fx.sparks(alien.global_position,Vector3.UP,10,PLASMA)
 
@@ -334,9 +335,34 @@ func player_shot(hit: Dictionary,direction: Vector3):
  else:
   game.apply_resident_shot(target.actor,to_global(target.point),direction)
 
+func actor_node_for(info: Dictionary) -> Node3D:
+ var node = info.get("node")
+ return node if is_instance_valid(node) and node is Node3D else null
+
+func body_info_for(collider: Node) -> Dictionary:
+ if collider != null and attackers.has(collider) and is_instance_valid(collider):
+  var st: Dictionary = attackers[collider]
+  return {"group": "breach", "index": int(st.get("index", 0)), "node": collider, "kind": "robot", "mass_kg": 45.0, "label": "Attacker"}
+ return {}
+
+func apply_world_impulse(collider: Node, world_impulse: Vector3, _world_pos: Vector3) -> Dictionary:
+ if not attackers.has(collider) or not is_instance_valid(collider):
+  return {"applied": false}
+ var state: Dictionary = attackers[collider]
+ var local_imp := (global_basis.inverse() * world_impulse)
+ var dv := local_imp / 45.0
+ var cur_vel: Vector3 = state.get("vel", Vector3.ZERO)
+ state["vel"] = (cur_vel + dv).limit_length(9.0)
+ state["stun_until"] = maxf(float(state.get("stun_until", 0.0)), elapsed + clampf(dv.length() * 0.25, 0.25, 1.1))
+ if dv.length_squared() > 0.001:
+  state.mind.on_damaged(dv.normalized(), elapsed, (collider as Node3D).position, game.gravity_index)
+ if world_impulse.length() > 35.0:
+  damage(collider, clampf(world_impulse.length() * 0.03, 0.6, 4.0), "impact")
+ return {"applied": true, "kind": "robot", "mass_kg": 45.0, "label": "Attacker"}
+
 func check_prop_impacts():
  for prop in game.props:
-  if not is_instance_valid(prop) or not prop is RigidBody3D:
+  if not is_instance_valid(prop) or not prop is RigidBody3D or prop.contact_monitor:
    continue
   var here := to_local(prop.global_position)
   var before: Vector3 = prop_positions.get(prop,here)
@@ -410,8 +436,20 @@ func update(dt: float):
    continue
   var state: Dictionary = attackers[alien]
   var ai = state.mind
+  var vel: Vector3 = state.get("vel", Vector3.ZERO)
+  if vel.length_squared() > 0.0025:
+   var step_to: Vector3 = alien.position + vel * dt
+   var wall_hit := ray(alien.position, step_to, 1)
+   if not wall_hit.is_empty():
+    var n_local: Vector3 = (global_basis.inverse() * wall_hit.normal).normalized()
+    vel = vel.bounce(n_local) * 0.45
+   else:
+    alien.position = step_to
+   vel *= exp(-dt * 2.4)
+   state["vel"] = vel
   ai.decide(self,alien,elapsed)
-  ai.step(self,alien,dt,game.gravity_index)
+  if elapsed >= float(state.get("stun_until", 0.0)):
+   ai.step(self,alien,dt,game.gravity_index)
   var engaging: bool = ai.action=="engage" and is_instance_valid(ai.target)
   var base_eye: Vector3 = Vector3(.22,.16,.08) if not attacker_meshes.is_empty() else Vector3(.57,.39,.18)
   if engaging and state.fire-elapsed<.45:

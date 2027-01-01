@@ -21,7 +21,7 @@
 | T12a | Connect pump power to lighting, hatch and investigation | completed | MEDIUM | 2026-12-26 16:39:34 GMT+5:30 | [Details](tasks/T12a.md) |
 | T12b | Model pressure, oxygen, temperature, fire and smoke | in_progress | MEDIUM | 2026-12-26 16:53:19 GMT+5:30 | [Details](tasks/T12b.md) |
 | T12c | Test gravity transitions, boots and recoil | in_progress | MEDIUM | 2026-12-26 16:53:19 GMT+5:30 | [Details](tasks/T12c.md) |
-| T12d | Rigid-body interaction and rotational dynamics | in_progress | HIGH | 2026-12-31 13:25:01 GMT+5:30 | [Details](tasks/T12d.md) |
+| T12d | Rigid-body interaction and rotational dynamics | in_progress | HIGH | 2027-01-01 15:05:13 GMT+5:30 | [Details](tasks/T12d.md) |
 | T12e | Six-degree-of-freedom flight and magnetic adhesion | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T12e.md) |
 | T12f | Embodied character and creature gravity physics, impact recovery and self-righting | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T12f.md) |
 | T13 | Enemy intelligence and behaviour | in_progress | MEDIUM | 2026-12-26 16:39:37 GMT+5:30 | [Details](tasks/T13.md) |

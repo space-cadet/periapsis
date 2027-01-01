@@ -2,6 +2,7 @@ extends Node3D
 
 const Rooms := preload("res://station_rooms.gd")
 const Art := preload("res://art_model.gd")
+const MaterialBody := preload("res://material_body.gd")
 const REACH := 2.55
 const WORLDS := ["EARTH", "MARS", "MOON", "ZERO G"]
 const EAST_ROOMS := ["corridor", "lab", "upper_passage"]
@@ -124,7 +125,12 @@ func room_at(world_position: Vector3) -> String:
  return Rooms.room_at(world_position, game.DOCK)
 
 func gravity_index_at(world_position: Vector3) -> int:
- if room_at(world_position) in EAST_ROOMS:
+ var room := room_at(world_position)
+ if room == "chamber":
+  var chamber = game.get("physics_chamber")
+  if chamber != null and is_instance_valid(chamber):
+   return chamber.effective_gravity_index()
+ if room in EAST_ROOMS:
   if not east_powered:
    return 3
   return east_gravity if east_gravity>=0 else game.gravity_index
@@ -207,28 +213,13 @@ func restore(data: Dictionary):
  east_powered = bool(data.get("east_powered", true))
  east_gravity = int(data.get("east_gravity", -1))
  body_gravity.clear()
+ MaterialBody.clear_body_gravity()
  _apply_power_visuals()
 
 func _sync_body(body: RigidBody3D):
  if not is_instance_valid(body):
   return
- var idx := gravity_index_at(body.global_position)
- var id := body.get_instance_id()
- if not body_gravity.has(id):
-  body_gravity[id] = idx
- else:
-  var previous: int = int(body_gravity[id])
-  if previous != idx:
-   body.sleeping = false
-   if previous != 3 and idx == 3 and body != game.held:
-    var angle := float(id % 997) * 0.017
-    body.linear_velocity += Vector3(cos(angle) * 0.08, 0.20, sin(angle) * 0.08)
-    body.angular_velocity += Vector3(sin(angle) * 0.2, cos(angle) * 0.16, cos(angle * 1.3) * 0.2)
-   body_gravity[id] = idx
- var scale_g: float = float(game.G[idx]) / float(ProjectSettings.get_setting("physics/3d/default_gravity"))
- body.gravity_scale = scale_g
- body.linear_damp = 0.08 if idx == 3 else 0.0
- body.angular_damp = 0.08 if idx == 3 else 0.0
+ MaterialBody.sync_body_gravity(body, gravity_index_at(body.global_position), game.G, game.held)
 
 func _physics_process(dt: float):
  teleport_pulse_clock += dt
@@ -236,10 +227,6 @@ func _physics_process(dt: float):
  for mat in teleport_pulse_mats:
   if mat != null:
    mat.emission_energy_multiplier = glow
- for body in game.cargo:
-  _sync_body(body)
- for body in game.props:
-  _sync_body(body)
 
 func _control_prompt(id: String, pilot_rid: RID) -> Dictionary:
  var control: Dictionary = controls[id]

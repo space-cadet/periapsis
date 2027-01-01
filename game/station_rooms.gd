@@ -5,6 +5,7 @@ const LABELS := {
 	"atrium": "Atrium",
 	"corridor": "East corridor",
 	"lab": "Research lab",
+	"chamber": "Dynamics chamber",
 	"upper_passage": "Upper passage",
 }
 
@@ -24,6 +25,7 @@ const HEADERS := {
 	"atrium": "01   /   ATRIUM",
 	"corridor": "02   /   EAST CORRIDOR",
 	"lab": "03   /   RESEARCH LAB",
+	"chamber": "05   /   DYNAMICS CHAMBER",
 	"upper_passage": "02   /   UPPER PASSAGE",
 }
 
@@ -35,6 +37,8 @@ static func room_at(world_pos: Vector3, dock: Transform3D) -> String:
 		return "atrium"
 	if p.x < 32.0:
 		return "upper_passage" if p.y >= 3.4 else "corridor"
+	if p.x >= 48.0:
+		return "chamber"
 	return "lab"
 
 static func room_label(id: String) -> String:

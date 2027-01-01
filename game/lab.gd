@@ -1,5 +1,6 @@
 extends Node3D
 
+const MaterialBody := preload("res://material_body.gd")
 const G = [9.81, 3.71, 1.62, 0.0]
 const WORLDS = ["EARTH", "MARS", "MOON", "ZERO G"]
 const ITEMS = ["RIFLE", "PISTOL", "SCANNER"]
@@ -81,10 +82,7 @@ func solid(at: Vector3, size: Vector3, tint: Color, kg := 0.0):
  var body: PhysicsBody3D
  if kg > 0:
   var crate := RigidBody3D.new()
-  crate.mass = kg
-  crate.continuous_cd = true
-  crate.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-  crate.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+  MaterialBody.configure_rigid(crate, MaterialBody.KIND_CARGO, "Locker", kg)
   cargo.append(crate)
   body = crate
  else:
@@ -260,7 +258,7 @@ func equip(index: int):
    box.position += GEAR_POSITION
    bounds = bounds.merge(box)
  var shape := BoxShape3D.new()
- shape.size = bounds.size
+ shape.size = bounds.size + Vector3.ONE * 0.02
  gear_center = bounds.get_center()
  gear_probe.shape = shape
 
@@ -271,20 +269,7 @@ func info(msg: String):
 func set_gravity(index: int):
  var prev := gravity_index
  gravity_index = posmod(index,4)
- var scale_g: float = float(G[gravity_index])/float(ProjectSettings.get_setting("physics/3d/default_gravity"))
- var all_bodies: Array[RigidBody3D] = []
- all_bodies.append_array(cargo)
- all_bodies.append_array(props)
- for i in all_bodies.size():
-  var body: RigidBody3D = all_bodies[i]
-  body.gravity_scale = scale_g
-  body.sleeping = false
-  body.linear_damp = 0.08 if gravity_index==3 else 0.0
-  body.angular_damp = 0.08 if gravity_index==3 else 0.0
-  if prev!=3 and gravity_index==3 and body!=held:
-   var ang := float(i)*2.09+0.3
-   body.linear_velocity += Vector3(cos(ang)*0.08,0.16+0.03*float(i%6),sin(ang)*0.08)
-   body.angular_velocity += Vector3(sin(ang)*0.25,cos(ang*1.3)*0.18,cos(ang)*0.25)
+ MaterialBody.sync_all_gravity(get_tree(), Callable(self, "gravity_index_at"), G, held)
  if prev!=3 and gravity_index==3 and not boots and pilot.is_on_floor():
   pilot.velocity.y = maxf(pilot.velocity.y,0.42)
  if gravity_index==3 and boots:
@@ -323,9 +308,15 @@ func fire():
   return
  var direction := -head.global_basis.z
  if held:
-  var push := direction*55
-  held.apply_central_impulse(push)
-  impulse(push)
+  if held.has_meta("active_humanoid"):
+   var ah = held.get_meta("active_humanoid")
+   if ah != null and ah.has_method("on_thrown"):
+    ah.on_thrown(direction * 320.0)
+   impulse(direction * 55.0)
+  else:
+   var push := direction*55
+   held.apply_central_impulse(push)
+   impulse(push)
   held = null
   cooldown = 0.4
   return
@@ -364,7 +355,12 @@ func fire():
  var shot := direction*(8.0 if slot==0 else 4.0)
  impulse(shot)
  if hit.get("collider") is RigidBody3D:
-  hit.collider.apply_impulse(shot,hit.position-hit.collider.global_position)
+  var hit_rb: RigidBody3D = hit.collider
+  hit_rb.apply_impulse(shot,hit.position-hit_rb.global_position)
+  if hit_rb.has_meta("active_humanoid"):
+   var ah_hit = hit_rb.get_meta("active_humanoid")
+   if ah_hit != null and ah_hit.has_method("on_external_impact"):
+    ah_hit.on_external_impact(18.0 if slot == 0 else 10.0, hit_rb == ah_hit.head)
  head.rotation.x = minf(1.45,head.rotation.x+0.021)
 
 func reload() -> bool:
@@ -515,6 +511,17 @@ func move_pilot(dt: float):
   pilot.velocity.y -= (gravity if gravity>0 else 6.0)*dt
  pilot.velocity = pilot.velocity.limit_length(12)
  pilot.move_and_slide()
+ # Solid horizontal push when walking into dynamic RigidBody3D objects (crates, props, bodies)
+ for ci in pilot.get_slide_collision_count():
+  var s_col := pilot.get_slide_collision(ci)
+  var collider := s_col.get_collider()
+  if collider is RigidBody3D and collider != held and absf(s_col.get_normal().y) < 0.55:
+   var push_dir := -s_col.get_normal()
+   push_dir.y = 0.0
+   if push_dir.length_squared() > 0.001:
+    var rb := collider as RigidBody3D
+    var imp_mag := clampf(pilot.velocity.length() * 14.0, 4.0, 32.0) * dt * 10.0
+    rb.apply_impulse(push_dir.normalized() * imp_mag, s_col.get_position() - rb.global_position)
 
 func _physics_process(dt):
  timer -= dt
@@ -523,15 +530,31 @@ func _physics_process(dt):
   notice.text = "WASD   Move     Space / Ctrl   Up / down     B   Boots     V   View     G   Gravity     E   Grab     T   Reset"
  var local_gravity_index: int = gravity_index_at(pilot.global_position)
  var gravity: float = G[local_gravity_index]
+ MaterialBody.sync_all_gravity(get_tree(), Callable(self, "gravity_index_at"), G, held)
+ MaterialBody.step_world_coupling(get_tree(), dt, get("vitality"))
  move_pilot(dt)
  jump_buffer = maxf(0,jump_buffer-dt)
  floor_grace = maxf(0,floor_grace-dt)
  if held:
-  var offset := head.global_position-head.global_basis.z*2-held.global_position
-  if offset.length()>4:
+  var eff_mass: float = float(held.get_meta("effective_grab_mass", held.mass))
+  var is_human_grab := held.has_meta("active_humanoid")
+  var hold_dist := 2.2 if is_human_grab else 2.0
+  var max_err := 5.5 if is_human_grab else 4.0
+  var offset := head.global_position-head.global_basis.z*hold_dist-held.global_position
+  if offset.length()>max_err:
    held = null
+  elif is_human_grab:
+   var ah_hold = held.get_meta("active_humanoid")
+   var hold_force := eff_mass * (offset * 28.0 + 8.0 * (pilot.velocity - held.linear_velocity) + Vector3.UP * gravity)
+   var f_cap := eff_mass * maxf(gravity * 3.8, 34.0)
+   if hold_force.length() > f_cap:
+    hold_force = hold_force.normalized() * f_cap
+   held.apply_central_force(hold_force * 0.55)
+   var core_body: RigidBody3D = ah_hold.pelvis if held != ah_hold.pelvis else ah_hold.chest
+   if is_instance_valid(core_body):
+    core_body.apply_central_force(hold_force * 0.45)
   else:
-   held.apply_central_force(held.mass*(offset*30+9*(pilot.velocity-held.linear_velocity)+Vector3.UP*gravity))
+   held.apply_central_force(eff_mass*(offset*30+9*(pilot.velocity-held.linear_velocity)+Vector3.UP*gravity))
  gun_offset = suit.sway(dt)
  update_view()
  equipment.visible = not reaching and not held

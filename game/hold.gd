@@ -3,7 +3,6 @@ extends "res://lab.gd"
 var assets := {}
 var hull := StaticBody3D.new()
 var push_direction := Vector3.ZERO
-const MaterialBody = preload("res://material_body.gd")
 const EXO_TOOLS := ["exo_tool_hand","exo_tool_drill","exo_tool_pincer","exo_tool_welder","exo_tool_cutter"]
 const EXO_TOOL_LABELS := ["HAND","DRILL","PINCER","WELDER","CUTTER"]
 const EXO_DOCK_POS := Vector3(-8.22,0.0,2.5)
@@ -46,6 +45,7 @@ var exo_welds := {}
 var held_resident: Node3D = null
 var held_resident_mass := 65.0
 var held_resident_label := ""
+var dynamic_props: Array[RigidBody3D] = []
 var welder_bot_node: Node3D
 var welder_head_node: Node3D
 var welder_beacon_node: Node3D
@@ -79,10 +79,7 @@ func block(at: Vector3, size: Vector3, tilt := 0.0):
 
 func load_item(id: String, at: Vector3, size: Vector3, kg: float) -> RigidBody3D:
  var body := RigidBody3D.new()
- body.mass = kg
- body.continuous_cd = true
- body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
- body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+ MaterialBody.configure_rigid(body, MaterialBody.KIND_CARGO, id.capitalize(), kg)
  add_child(body)
  body.position = at
  var proxy := CollisionShape3D.new()
@@ -210,14 +207,7 @@ func _place_hold_prop(id: String, pos: Vector3, yaw := 0.0, col_size := Vector3.
 func _spawn_dynamic_prop(id: String, label: String, kind: String, pos: Vector3, yaw: float, col_size: Vector3, mass_kg: float) -> RigidBody3D:
  var body := RigidBody3D.new()
  body.name = label.replace(" ", "")
- body.mass = mass_kg
- body.continuous_cd = true
- body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
- body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
- body.set_meta("material_kind", kind)
- body.set_meta("body_label", label)
- body.set_meta("mass_kg", mass_kg)
- body.set_meta("weldable", true)
+ MaterialBody.configure_rigid(body, kind, label, mass_kg, {"weldable": true})
  body.position = pos + Vector3(0.0, col_size.y * 0.5, 0.0)
  body.rotation.y = yaw
  var col := CollisionShape3D.new()
@@ -230,6 +220,7 @@ func _spawn_dynamic_prop(id: String, label: String, kind: String, pos: Vector3, 
  if vis != null:
   vis.position = Vector3(0.0, -col_size.y * 0.5, 0.0)
   body.add_child(vis)
+ dynamic_props.append(body)
  return body
 
 func _dress_cargo_hold():
@@ -247,14 +238,7 @@ func _dress_cargo_hold():
  # Sleek rounded welding service robot as a true heavy dynamic body (mass 85 kg, zero-G & tool parity)
  var bot_body := RigidBody3D.new()
  bot_body.name = "WelderBot"
- bot_body.mass = 85.0
- bot_body.continuous_cd = true
- bot_body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
- bot_body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
- bot_body.set_meta("material_kind", MaterialBody.KIND_ROBOT)
- bot_body.set_meta("body_label", "Welder Bot")
- bot_body.set_meta("mass_kg", 85.0)
- bot_body.set_meta("weldable", true)
+ MaterialBody.configure_rigid(bot_body, MaterialBody.KIND_ROBOT, "Welder Bot", 85.0, {"weldable": true})
  bot_body.position = Vector3(6.8, 0.52, -0.2)
  bot_body.rotation.y = -PI * 0.75
  var bot_col := CollisionShape3D.new()
@@ -263,6 +247,7 @@ func _dress_cargo_hold():
  bot_col.shape = bot_box
  bot_body.add_child(bot_col)
  add_child(bot_body)
+ dynamic_props.append(bot_body)
  welder_bot_node = preload("res://art_model.gd").load_scene("welder_bot")
  if welder_bot_node:
   welder_bot_node.position = Vector3(0.0, -0.52, 0.0)
@@ -618,7 +603,7 @@ func use_exo_tool():
  var hit := ray(Vector3.FORWARD * 3.8, 5)
  var dir := -head.global_basis.z
  if label == "DRILL":
-  var res_hit := MaterialBody.apply_impulse(hit.get("collider"), dir * 32.0, hit.get("position", head.global_position), get("residents"))
+  var res_hit := MaterialBody.apply_world_impulse_any(get_tree(), hit.get("collider"), dir * 32.0, hit.get("position", head.global_position))
   if bool(res_hit.get("applied", false)):
    info("EXO DRILL   /   Boring %s (%.0f kg %s)" % [str(res_hit.label), float(res_hit.mass_kg), str(res_hit.kind)])
   else:
@@ -627,7 +612,7 @@ func use_exo_tool():
  elif label == "WELDER":
   if hit.get("collider") is RigidBody3D:
    _weld_body(hit.collider, hit.position)
-  elif not hit.is_empty() and MaterialBody.apply_impulse(hit.get("collider"), dir * 6.0, hit.position, get("residents")).get("applied", false):
+  elif not hit.is_empty() and MaterialBody.apply_world_impulse_any(get_tree(), hit.get("collider"), dir * 6.0, hit.position).get("applied", false):
    info("EXO WELDER   /   Cannot weld living/mobile actor — impulse applied")
   else:
    info("EXO WELDER   /   Aim at loose cargo or robot to tack-weld")
@@ -636,7 +621,7 @@ func use_exo_tool():
   if hit.get("collider") is RigidBody3D:
    _cut_weld_or_push(hit.collider, hit.position, dir)
   else:
-   var cut_hit := MaterialBody.apply_impulse(hit.get("collider"), dir * 26.0, hit.get("position", head.global_position), get("residents"))
+   var cut_hit := MaterialBody.apply_world_impulse_any(get_tree(), hit.get("collider"), dir * 26.0, hit.get("position", head.global_position))
    if bool(cut_hit.get("applied", false)):
     info("EXO CUTTER   /   Impact on %s (%.0f kg %s)" % [str(cut_hit.label), float(cut_hit.mass_kg), str(cut_hit.kind)])
    else:
@@ -700,9 +685,7 @@ func grab():
   held = null
   return
  if held_resident != null:
-  var res_ref = get("residents")
-  if res_ref != null and res_ref.has_method("apply_world_impulse"):
-   res_ref.apply_world_impulse(held_resident, -head.global_basis.z * 1.5, held_resident.global_position)
+  MaterialBody.apply_world_impulse_any(get_tree(), held_resident, -head.global_basis.z * 1.5, held_resident.global_position)
   info("Released " + held_resident_label)
   held_resident = null
   return
@@ -712,19 +695,21 @@ func grab():
  if col is RigidBody3D:
   held = col
   var lbl := str(col.get_meta("body_label", "Cargo"))
-  info(("EXO GRAB   " if in_exo else "") + "%s (%.0f kg)   /   Throw or drop" % [lbl, held.mass])
+  var display_mass := float(col.get_meta("effective_grab_mass", held.mass))
+  info(("EXO GRAB   " if in_exo else "") + "%s (%.0f kg)   /   Throw or drop" % [lbl, display_mass])
   return
- var res_node = get("residents")
- if col != null and res_node != null and res_node.has_method("body_info_for"):
-  var binfo: Dictionary = res_node.body_info_for(col)
-  if not binfo.is_empty():
-   var actor_node: Node3D = res_node.actors[int(binfo.index)] if binfo.group == "actors" else res_node.crew_actors[int(binfo.index)]
-   held_resident = actor_node
-   held_resident_mass = float(binfo.mass_kg)
-   held_resident_label = str(binfo.label)
-   res_node.apply_world_impulse(col, Vector3.UP * 1.2, actor_node.global_position)
-   info(("EXO CLAMP   " if in_exo else "GRAB   ") + "%s (%.0f kg %s)   /   E to release" % [held_resident_label, held_resident_mass, str(binfo.kind)])
-   return
+ if col != null:
+  var match_actor := MaterialBody.find_actor_for(get_tree(), col)
+  if not match_actor.is_empty():
+   var ainfo: Dictionary = match_actor.info
+   var actor_node: Node3D = match_actor.actor
+   if is_instance_valid(actor_node):
+    held_resident = actor_node
+    held_resident_mass = float(ainfo.get("mass_kg", 65.0))
+    held_resident_label = str(ainfo.get("label", "Actor"))
+    MaterialBody.apply_world_impulse_any(get_tree(), col, Vector3.UP * 1.2, actor_node.global_position)
+    info(("EXO CLAMP   " if in_exo else "GRAB   ") + "%s (%.0f kg %s)   /   Fire to throw   E to release" % [held_resident_label, held_resident_mass, str(ainfo.get("kind", "human"))])
+    return
  info("Aim at cargo, robot, or resident within %.1f m" % reach)
 
 func cycle_exo_tool():
@@ -773,8 +758,18 @@ func hands_busy() -> bool:
  return climb_face!=null or not path.is_empty() or gripping
 
 func fire():
- if not hands_busy():
-  super.fire()
+ if hands_busy():
+  return
+ if held_resident != null and is_instance_valid(held_resident):
+  var direction := -head.global_basis.z
+  var throw_imp := direction * maxf(160.0, held_resident_mass * 3.8)
+  MaterialBody.apply_world_impulse_any(get_tree(), held_resident, throw_imp, held_resident.global_position)
+  impulse(direction * 55.0)
+  info("Threw " + held_resident_label)
+  held_resident = null
+  cooldown = 0.4
+  return
+ super.fire()
 
 func _unhandled_input(event):
  if event is InputEventKey and event.pressed and not event.echo:
@@ -831,7 +826,7 @@ func _physics_process(dt):
   if exo_beacon_light:
    exo_beacon_light.light_energy = 1.6 if fmod(prop_clock, 1.1) < 0.22 else 0.0
   _pose_exo_limbs(dt)
-  if held != null:
+  if held != null and not held.has_meta("active_humanoid"):
    var target_pt := head.global_position - head.global_basis.z * 1.95
    var extra := target_pt - held.global_position
    held.apply_central_force(held.mass * (extra * 26.0 + 5.5 * (pilot.velocity - held.linear_velocity)))
@@ -844,6 +839,12 @@ func _physics_process(dt):
    var dist := 2.1 if in_exo else 1.85
    var target_r := head.global_position - head.global_basis.z * dist
    target_r.y = maxf(0.15, target_r.y - 0.65)
+   var wall_q := PhysicsRayQueryParameters3D.create(head.global_position, target_r, 1, [pilot.get_rid()])
+   var wall_hit := get_world_3d().direct_space_state.intersect_ray(wall_q)
+   if not wall_hit.is_empty():
+    var pull_dir: Vector3 = (head.global_position - wall_hit.position).normalized()
+    target_r = wall_hit.position + pull_dir * 0.45
+    target_r.y = maxf(0.15, target_r.y)
    held_resident.global_position = held_resident.global_position.lerp(target_r, 1.0 - exp(-dt * 12.0))
  _step_exo_tool_fx(dt)
  _update_exo_hud()

@@ -2,6 +2,29 @@
 
 # Edit History
 
+- **2027-01-01 15:05:13 GMT+5:30** (afternoon) [T12d]: Switched project to Jolt Physics and established project-wide desktop-first unified-physics parity; added isolated East Wing Dynamics Chamber (05 / DYNAMICS CHAMBER) with a 16-body, 15-joint active-muscle MPFB2 humanoid (active_humanoid.gd), 35 kg RCS drone, and 18 kg hopper; refactored all dynamic bodies and station actors onto MaterialBody factory + material_rigid/material_actor scene groups with Layer-1/Mask-7 coupling, reduced-mass contact momentum exchange, startup HitProxy init across residents/keepers, and held_resident grab/throw AI yield; stabilized 90 Hz PD limb motion and transitions (47.12 -> 3.36 rad/s Zero-G peak); verified 11/11 headless suites (45 assertions in physics_chamber_test.gd), rebuilt/installed Asterion.apk (0.8.8-10, code 39, 76 MB) on Nord 4, and updated knowledge docs.
+  - Created: `game/active_humanoid.gd`
+  - Created: `game/physics_chamber.gd`
+  - Created: `game/tests/physics_chamber_test.gd`
+  - Modified: `game/project.godot`
+  - Modified: `game/material_body.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/garden_keepers.gd`
+  - Modified: `game/breach.gd`
+  - Modified: `game/resident_physics.gd`
+  - Modified: `game/station_rooms.gd`
+  - Modified: `game/station_systems.gd`
+  - Modified: `game/supplies.gd`
+  - Modified: `game/world_prompt.gd`
+  - Modified: `memory-bank/projectbrief.md`
+  - Modified: `memory-bank/techContext.md`
+  - Modified: `memory-bank/systemPatterns.md`
+  - Modified: `memory-bank/implementation-details/physics.md`
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
 - **2026-12-31 13:25:01 GMT+5:30** (afternoon) [T12d]: Fix asterion_exterior hub smoothing (38 deg EdgeSplit), skitter closed poles, and earth_preview night yaw (-150 deg); overhaul exoskeleton FPV cockpit, 5 swappable FPV tools, live DRILL/WELDER/CUTTER FX with zero-G weld/cut, hydraulic lag, clean 3rd-person seating, and compact desktop 5-slot exo_hud; add macOS background focus-loss suspension in atrium.gd; add standalone ~2s Metal preview tools/preview_exo.gd; add shared MaterialBody contract, dynamic welder_bot (85 kg) and crate stacks (64 kg, cargo.size()==7 intact), resident HitProxy layer-4 capsules, held_resident grab, and stress/caption/audio impact reactions; update physics.md, asset-pipeline.md, and player-controller.md.
   - Modified: `tools/orbital_assets.py`
   - Modified: `art/asterion_exterior/asterion_exterior.blend`

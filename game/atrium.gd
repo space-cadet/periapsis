@@ -25,17 +25,17 @@ func bay():
   var node := get_child(i) as Node3D
   if node:
    node.transform = DOCK*node.transform
+ physics_chamber = preload("res://physics_chamber.gd").new()
+ physics_chamber.name = "PhysicsChamber"
+ physics_chamber.game = self
+ physics_chamber.transform = DOCK
+ add_child(physics_chamber)
  camera.environment = null
  toggle_residents()
 
 func add_prop(at: Vector3, size: Vector3, tint: Color, kg: float, is_cylinder := false, glow_strip := false) -> RigidBody3D:
  var body := RigidBody3D.new()
- body.mass = kg
- body.collision_layer = 4
- body.collision_mask = 5
- body.continuous_cd = true
- body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
- body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+ MaterialBody.configure_rigid(body, MaterialBody.KIND_PROP, "Station Prop", kg, {"layer": 4, "mask": 7})
  add_child(body)
  body.position = at
  var col := CollisionShape3D.new()
@@ -371,7 +371,10 @@ func build_east_wing():
  _add_lab_light(Vector3(28.5,6.7,-9.0),2.6,11.0)
  solid(Vector3(40.0,-0.2,0.0),Vector3(16.0,0.4,24.0),PEARL)
  solid(Vector3(40.0,7.6,0.0),Vector3(16.0,0.4,24.0),DARK)
- solid(Vector3(48.0,3.7,0.0),Vector3(0.4,7.4,24.0),PEARL)
+ solid(Vector3(48.0,3.7,-9.65),Vector3(0.4,7.4,4.7),PEARL)
+ solid(Vector3(48.0,3.7,4.15),Vector3(0.4,7.4,15.7),PEARL)
+ solid(Vector3(48.0,5.3,-5.5),Vector3(0.4,4.2,3.6),PEARL)
+ sign_at(Vector3(47.6,3.55,-5.5),"DYNAMICS CHAMBER  /  05",-PI/2)
  solid(Vector3(40.0,3.7,12.0),Vector3(16.0,7.4,0.4),BLUE)
  solid(Vector3(40.0,3.7,-12.0),Vector3(16.0,7.4,0.4),BLUE)
  solid(Vector3(32.0,3.7,11.4),Vector3(0.4,7.4,1.2),PEARL)
@@ -436,6 +439,7 @@ var medkits := 2
 var supplies := preload("res://supplies.gd").new()
 var doors := preload("res://station_doors.gd").new()
 var world_prompt := preload("res://world_prompt.gd").new()
+var physics_chamber
 
 func on_hurt(actor: Node3D, amount: float, cause: String):
  if recorder:

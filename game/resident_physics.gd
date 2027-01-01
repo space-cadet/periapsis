@@ -72,14 +72,23 @@ func mode_label(actor_pos: Vector3, gravity_name: String) -> String:
 
 func apply_impulse(local_impulse: Vector3, mass_kg: float, hit_offset := Vector3.ZERO):
 	var dv := local_impulse / maxf(mass_kg, 1.0)
+	var dv_mag := dv.length()
 	if mode == Mode.FLOATING or last_gravity == 3:
 		mode = Mode.FLOATING
-		vel = (vel + dv).limit_length(5.5)
+		vel = (vel + dv).limit_length(6.5)
 		var torque := hit_offset.cross(local_impulse) / maxf(mass_kg * 0.25, 1.0)
 		ang_vel = (ang_vel + torque).limit_length(4.5)
-	else:
-		vel += Vector3(dv.x * 2.2, maxf(0.35, minf(1.8, dv.length() * 1.8)), dv.z * 2.2)
-		vel = vel.limit_length(6.0)
+	elif dv_mag >= 0.45:
+		vel += Vector3(dv.x * 1.4, maxf(0.45, minf(2.6, dv_mag * 0.9)), dv.z * 1.4)
+		vel = vel.limit_length(7.0)
+		var torque := hit_offset.cross(local_impulse) / maxf(mass_kg * 0.35, 1.0)
+		ang_vel = (ang_vel + torque).limit_length(3.5)
+		mode = Mode.FALLING
+		bounces = 0
+		just_recovered = false
+	elif dv_mag >= 0.10:
+		vel += Vector3(dv.x * 1.1, 0.25, dv.z * 1.1)
+		vel = vel.limit_length(4.5)
 		mode = Mode.FALLING
 		bounces = 0
 		just_recovered = false

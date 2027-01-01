@@ -2,29 +2,33 @@
 
 # Session Cache
 
-- **Events Applied**: 1016
+- **Events Applied**: 1019
 - **Tasks Tracked**: 142
-- **Edits Recorded**: 255
+- **Edits Recorded**: 256
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2026-12-31-night.md](sessions/2026-12-31-night.md)
+- **Latest Session File**: [sessions/2027-01-01-afternoon.md](sessions/2027-01-01-afternoon.md)
 - **Current Focus Task**: T12d
-- **Latest Activity**: 2026-12-31 13:25:01 GMT+5:30 [T12d] — Fix asterion_exterior hub smoothing (38 deg EdgeSplit), skitter closed poles, and earth_preview night yaw (-150 deg); overhaul exoskeleton FPV cockpit, 5 swappable FPV tools, live DRILL/WELDER/CUTTER FX with zero-G weld/cut, hydraulic lag, clean 3rd-person seating, and compact desktop 5-slot exo_hud; add macOS background focus-loss suspension in atrium.gd; add standalone ~2s Metal preview tools/preview_exo.gd; add shared MaterialBody contract, dynamic welder_bot (85 kg) and crate stacks (64 kg, cargo.size()==7 intact), resident HitProxy layer-4 capsules, held_resident grab, and stress/caption/audio impact reactions; update physics.md, asset-pipeline.md, and player-controller.md.
+- **Latest Activity**: 2027-01-01 15:05:13 GMT+5:30 [T12d] — Switched project to Jolt Physics and established project-wide desktop-first unified-physics parity; added isolated East Wing Dynamics Chamber (05 / DYNAMICS CHAMBER) with a 16-body, 15-joint active-muscle MPFB2 humanoid (active_humanoid.gd), 35 kg RCS drone, and 18 kg hopper; refactored all dynamic bodies and station actors onto MaterialBody factory + material_rigid/material_actor scene groups with Layer-1/Mask-7 coupling, reduced-mass contact momentum exchange, startup HitProxy init across residents/keepers, and held_resident grab/throw AI yield; stabilized 90 Hz PD limb motion and transitions (47.12 -> 3.36 rad/s Zero-G peak); verified 11/11 headless suites (45 assertions in physics_chamber_test.gd), rebuilt/installed Asterion.apk (0.8.8-10, code 39, 76 MB) on Nord 4, and updated knowledge docs.
 
 ## Session Handoff
 
-- **Recorded**: 2026-12-31 13:25:01 GMT+5:30
-- **Summary**: Asset QA fixes, exoskeleton FPV cockpit/tools/HUD polish, macOS background suspension, and isolated preview script are done and check-only verified. Unified physics Phase 1-2 landed partially (MaterialBody, dynamic welder_bot/crate stacks, HitProxy layer-4 capsules, impact reactions), but thrown cargo still passes through humans/drones and resident AI overwrites held_resident.
+- **Recorded**: 2027-01-01 15:05:13 GMT+5:30
+- **Summary**: Jolt Physics, East Wing Dynamics Chamber + 16-body active-muscle MPFB2 humanoid, unified MaterialBody group physics, and knowledge-doc updates are complete and pass 11/11 headless suites; Nord 4 playtest showed humanoid motion, balance, and physical feel still need deeper work. All 16 game files and Memory Bank updates are uncommitted.
 
 ### Next
 
-- Implement true layer-1 collision coupling, RigidBody3D contact-monitored momentum exchange, AI physics-ownership yield (is_held/is_airborne/stun_time), and thruster-driven drone physics in residents.gd, breach.gd, and garden_keepers.gd.
-- Add a small isolated Godot physics test verifying thrown crate deflection and knockback on both a resident and a drone.
+- Visually inspect (Mac Metal + Nord 4) and refine game/active_humanoid.gd motion quality, stepping/foot-ground contact, balance, and transition rigidity.
+- Once chamber specimens feel solid, decide whether to graduate station inhabitants (residents.gd, garden_keepers.gd, breach.gd) from HitProxy kinematic actors to native RigidBody3D bodies.
+- Review and commit the uncommitted working tree once verified.
 
 ### References
 
+- `memory-bank/projectbrief.md`
+- `memory-bank/techContext.md`
+- `memory-bank/systemPatterns.md`
 - `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/player-controller.md`
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/implementation-details/inhabitants.md`
 
 ## Active Tasks
 

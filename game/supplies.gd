@@ -275,12 +275,7 @@ func spawn_drop(kind: String, world_pos: Vector3, amount := 0, lin_vel := Vector
 		_remove_drop_at(0)
 	var qty: int = amount if amount > 0 else int(DEFAULT_AMOUNTS[kind])
 	var body := RigidBody3D.new()
-	body.mass = 1.2
-	body.collision_layer = 4
-	body.collision_mask = 5
-	body.continuous_cd = true
-	body.linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
-	body.angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	preload("res://material_body.gd").configure_rigid(body, "prop", DROP_LABELS[kind], 1.2, {"layer": 4, "mask": 7, "weldable": false})
 	var g_idx: int = clampi(game.gravity_index, 0, 3)
 	body.gravity_scale = float(game.G[g_idx]) / float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 	body.linear_damp = 0.08 if g_idx == 3 else 0.0
@@ -410,20 +405,9 @@ func collect_drop(index: int, silent_if_full := false) -> bool:
 		game.recorder.record({"event": "supply_pickup", "kind": kind, "amount": gained})
 	return true
 
-func on_gravity_changed(prev_g: int, next_g: int):
-	var scale_g: float = float(game.G[next_g]) / float(ProjectSettings.get_setting("physics/3d/default_gravity"))
-	for i in drops.size():
-		var body: RigidBody3D = drops[i].body
-		if not is_instance_valid(body):
-			continue
-		body.gravity_scale = scale_g
-		body.sleeping = false
-		body.linear_damp = 0.08 if next_g == 3 else 0.0
-		body.angular_damp = 0.08 if next_g == 3 else 0.0
-		if prev_g != 3 and next_g == 3 and body != game.held:
-			var ang := float(i) * 2.09 + 0.6
-			body.linear_velocity += Vector3(cos(ang) * 0.08, 0.22 + 0.03 * float(i % 4), sin(ang) * 0.08)
-			body.angular_velocity += Vector3(sin(ang) * 0.30, cos(ang * 1.3) * 0.22, cos(ang) * 0.30)
+func on_gravity_changed(_prev_g: int, _next_g: int):
+	# Gravity sync & Zero-G release impulses are handled globally by MaterialBody.sync_all_gravity.
+	pass
 
 func _physics_process(dt: float):
 	clock += dt

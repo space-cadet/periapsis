@@ -103,7 +103,7 @@ func _physics_process(_dt):
   return
  var prompt := {}
  var best_d := INF
- for source in [game.get("supplies"), game.get("doors"), game.get("station_systems"), game.get("shuttle_dock")]:
+ for source in [game.get("supplies"), game.get("doors"), game.get("station_systems"), game.get("physics_chamber"), game.get("shuttle_dock")]:
   if source and source.has_method("best_prompt"):
    var cand: Dictionary = source.best_prompt()
    if not cand.is_empty() and float(cand.get("distance", 0.0)) < best_d:
