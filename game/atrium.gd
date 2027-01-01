@@ -307,8 +307,8 @@ func _play_idle_anim(node: Node3D):
 
 func _dress_atrium_props(art_kit):
  # Atrium hero furnishings & landmarks
- _place_art(art_kit,"holo_starmap_table",Vector3(3.6,0.0,-2.5),0.0,Vector3(2.0,1.0,2.0),Vector3(0.0,0.5,0.0))
- _place_art(art_kit,"atrium_reception_desk",Vector3(-11.2,0.0,2.2),PI*0.85,Vector3(3.6,1.1,1.2),Vector3(0.0,0.55,0.0))
+ _place_art(art_kit,"holo_starmap_table",Vector3(3.6,0.0,-2.5),0.0,Vector3(2.55,1.0,2.55),Vector3(0.0,0.5,0.0))
+ _place_art(art_kit,"atrium_reception_desk",Vector3(-9.6,0.0,2.2),PI*0.85,Vector3(3.6,1.1,1.2),Vector3(0.0,0.55,0.0))
  _place_art(art_kit,"atrium_bench",Vector3(-4.2,0.0,-7.4),0.0,Vector3(2.4,0.65,0.6),Vector3(0.0,0.32,0.0))
  _place_art(art_kit,"atrium_bench",Vector3(3.4,0.0,-7.4),0.0,Vector3(2.4,0.65,0.6),Vector3(0.0,0.32,0.0))
  _place_art(art_kit,"info_kiosk",Vector3(5.6,0.0,8.2),-PI*0.75,Vector3(0.9,1.9,0.9),Vector3(0.0,0.95,0.0))
@@ -1316,7 +1316,9 @@ func resolve_resident_shot(hit: Dictionary, direction: Vector3) -> Dictionary:
  var length := delta.length()
  if length<0.001:
   return {}
- var dir := delta/length
+ if hit and hit.get("collider") is RigidBody3D and (hit.collider as RigidBody3D).has_meta("physics_actor"):
+  length += 0.65
+ var dir := delta/delta.length()
  var candidates := []
  for i in residents.actors.size():
   var a: Node3D = residents.actors[i]
@@ -1511,7 +1513,7 @@ func _physics_process(dt):
  var room_id := Rooms.room_at(pilot.global_position,DOCK)
  var plaza := in_atrium()
  if in_shuttle_dock():
-  drill.set_physics_process(false)
+  drill.set_active(false)
   drill.counter.visible = false
   drill.result.visible = false
   hud.text = hud.text.replace("04   /   CARGO LAB","01   /   SHUTTLE DOCK")
@@ -1520,7 +1522,7 @@ func _physics_process(dt):
   return
  if breach:
   breach.update(dt)
- drill.set_physics_process(not plaza and breach==null)
+ drill.set_active(not plaza and breach==null)
  if not plaza and breach==null and not drill.counter.visible and slot==2:
   info("Cargo bay drill     Choose a weapon in MORE → Actions to start." if touch_mode else "Cargo bay drill     1   Rifle     2   Pistol     Fire to start")
  drill.counter.visible = not plaza and breach==null

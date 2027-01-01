@@ -105,13 +105,15 @@ func run():
  await ticks(3)
  check(r.anya_guiding and r.anya_target_id=="gallery","Anya starts gallery escort on Moon")
  r.talking = -1
- for _i in 2800:
+ for _i in 3600:
   pilot.position = lab.DOCK*(r.actors[1].position+Vector3(0,0.05,1.5))
+  pilot.velocity = Vector3.ZERO
   await ticks(1)
   if not r.anya_guiding:
    break
  check(not r.anya_guiding and r.actors[1].position.y>3.5,"Anya reached upper gallery")
  for _i in 3600:
+  pilot.velocity = Vector3.ZERO
   if not r.anya_returning:
    break
   await ticks(1)

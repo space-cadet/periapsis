@@ -238,6 +238,9 @@ func restore(data: Dictionary):
    var b = drill.bots[bot]
    b.hp = row[1]
    bot.transform = row[2]
+   if bot is RigidBody3D:
+    bot.linear_velocity = Vector3.ZERO
+    bot.angular_velocity = Vector3.ZERO
    b.dodge = row[3]
    b.next = row[4]
    b.offset = row[5]

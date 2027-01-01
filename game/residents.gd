@@ -2,7 +2,7 @@ extends Node3D
 
 const Bridge = preload("res://agent_bridge.gd")
 const Settings = preload("res://api_settings.gd")
-const Phys = preload("res://resident_physics.gd")
+const Phys = preload("res://physics_actor.gd")
 
 # Reversible track route. Lift before reaching the first riser and land
 # beyond the top edge. The actor itself moves so perception follows Pip.
@@ -21,7 +21,7 @@ var game
 var actors: Array[Node3D] = []
 var dispositions := {}
 const CREW_DEFS := [
- {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-2.6,0.0,8.6),Vector3(-6.2,0.0,8.0),Vector3(-3.2,0.0,5.8)],"yaw":PI*0.65,"speed":0.82,"pause":3.8,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
+ {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-2.6,0.0,8.6),Vector3(-4.2,0.0,8.6),Vector3(-3.2,0.0,5.2)],"yaw":PI*0.65,"speed":0.82,"pause":3.8,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
  {"id":"crew_security","label":"Nora · Security officer","waypoints":[Vector3(6.8,0.0,10.2),Vector3(14.6,0.0,10.2),Vector3(14.6,0.0,7.2),Vector3(7.4,0.0,7.2)],"yaw":-PI*0.45,"speed":0.95,"pause":2.6,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
  {"id":"crew_scientist","label":"Kenji · Research scientist","waypoints":[Vector3(39.8,0.0,5.2),Vector3(36.4,0.0,5.2),Vector3(39.8,0.0,2.6)],"yaw":0.0,"speed":0.70,"pause":4.4,"allow_upper":false,"bmin":Vector3(24.0,0.0,-13.0),"bmax":Vector3(46.5,12.0,11.2)},
 ]
@@ -32,6 +32,8 @@ var crew_wp: Array[int] = []
 var crew_pause: Array[float] = []
 var crew_speed: Array[float] = []
 var crew_prev_pos: Array[Vector3] = []
+var crew_stall: Array[float] = []
+var anya_stall := 0.0
 var nearby_crew := -1
 var talking_crew := -1
 var crew_line_idx: Array[int] = []
@@ -100,13 +102,13 @@ func route_to(actor_idx: int, goal: Vector3, target_kind: String) -> Array[Vecto
  return route
 
 func step_session_physics(dt: float, visitor: Vector3) -> Array[bool]:
- _ensure_all_hit_proxies()
  var visitor_feet: Vector3 = to_local(game.pilot.global_position)
  var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
  var offsets := [1.35,0.0,0.35]
+ var vit = vitality_node()
  var airborne: Array[bool] = []
  for i in 3:
-  var is_airborne: bool = phys[i].step(self,actors[i],dt,gravity_for_actor(i),game.G,visitor_feet+Vector3.UP*float(offsets[i]),visitor_vel)
+  var is_airborne: bool = phys[i].step(self,actors[i],dt,gravity_for_actor(i),game.G,visitor_feet+Vector3.UP*float(offsets[i]),visitor_vel,vit)
   airborne.append(is_airborne)
   if incapacitated(actors[i]):
    animate_incapacitated(i,dt)
@@ -238,22 +240,39 @@ func joint(body: Node3D, at: Vector3, size: Vector3, tint: Color) -> Node3D:
  game.part(pivot,Vector3.DOWN*size.y/2,size,tint)
  return pivot
 
+func _all_actor_bodies() -> Array:
+ var list: Array = []
+ list.append_array(actors)
+ list.append_array(crew_actors)
+ return list
+
+func _on_actor_impact(actor_node: Node3D, world_pos: Vector3, dv_mag: float, info_kind: String, info_label: String):
+ var d = disposition(actor_node)
+ if d != null and d.has_method("scare"):
+  d.scare(clock, world_pos, clampf(dv_mag * 0.45, 0.12, 0.95), "impact")
+ if clock >= ambient_caption_until - 1.5:
+  var react := "Whoa — watch that!"
+  if info_kind == "robot":
+   react = "Warning: physical impact detected."
+  elif info_kind == "creature":
+   react = "*startled chirp*"
+  elif dv_mag > 0.35:
+   react = "Hey! Easy with the rig!"
+  ambient_caption = info_label + " · " + react
+  ambient_caption_until = clock + 3.2
+ if game != null and game.get("soundscape") != null:
+  var pitch := 1.05 if info_kind == "robot" else 0.72
+  game.soundscape.cue("Objects", "clank", world_pos, -8.0, pitch)
+
 func _ready():
  game = get_parent()
  audio = game.api_settings.audio
  add_child(mic)
  mic.update.connect(heard)
- var bot := actor(PATH[0])
- bot.add_child(pip_body)
- var bio := actor(Vector3(-7,0,5.5))
- bio.add_child(anya_body)
- anya_prev_pos = bio.position
- var pet := actor(Vector3(-5,.35,-1))
- pet.add_child(skitter_body)
  var p_pip := Phys.new()
  p_pip.deck_offset = 1.35
  p_pip.com_height = 0.68
- p_pip.radius = 0.42
+ p_pip.radius = 0.34
  p_pip.rest_radius = 0.34
  p_pip.lift_impulse = 0.42
  p_pip.spin_scale = 0.40
@@ -261,11 +280,16 @@ func _ready():
  p_pip.seed_id = 1
  p_pip.bounds_min = Vector3(-15.5,0.0,-13.0)
  p_pip.bounds_max = Vector3(46.5,12.0,11.2)
+ var bot := p_pip.create_body(self, "Pip", PATH[0], "robot", NAMES[0], 95.0, 0.34, 1.34, -0.68)
+ p_pip.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(bot, wp, dvm, "robot", NAMES[0])
  p_pip.init_pos(bot.position,clampi(game.gravity_index,0,3))
+ actors.append(bot)
+ bot.add_child(pip_body)
+
  var p_anya := Phys.new()
  p_anya.deck_offset = 0.0
  p_anya.com_height = 0.92
- p_anya.radius = 0.36
+ p_anya.radius = 0.30
  p_anya.rest_radius = 0.30
  p_anya.lift_impulse = 0.56
  p_anya.spin_scale = 0.55
@@ -273,7 +297,13 @@ func _ready():
  p_anya.seed_id = 2
  p_anya.bounds_min = Vector3(-15.5,0.0,-13.0)
  p_anya.bounds_max = Vector3(46.5,12.0,11.2)
+ var bio := p_anya.create_body(self, "Anya", Vector3(-7,0,5.5), "human", NAMES[1], 62.0, 0.30, 1.66, 0.83)
+ p_anya.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(bio, wp, dvm, "human", NAMES[1])
  p_anya.init_pos(bio.position,clampi(game.gravity_index,0,3))
+ actors.append(bio)
+ bio.add_child(anya_body)
+ anya_prev_pos = bio.position
+
  var p_skit := Phys.new()
  p_skit.deck_offset = 0.35
  p_skit.com_height = 0.18
@@ -285,10 +315,14 @@ func _ready():
  p_skit.seed_id = 3
  p_skit.bounds_min = Vector3(-14.5,0.0,-12.0)
  p_skit.bounds_max = Vector3(7.0,10.5,10.0)
+ var pet := p_skit.create_body(self, "Skitter", Vector3(-5,.35,-1), "creature", NAMES[2], 18.0, 0.24, 0.48, -0.11)
+ p_skit.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(pet, wp, dvm, "creature", NAMES[2])
  p_skit.init_pos(pet.position,clampi(game.gravity_index,0,3))
+ actors.append(pet)
+ pet.add_child(skitter_body)
+
  phys = [p_pip,p_anya,p_skit]
  _init_crew_variants()
- _ensure_all_hit_proxies()
  add_to_group(&"material_actor")
  var layer := CanvasLayer.new()
  add_child(layer)
@@ -764,13 +798,16 @@ func face(body: Node3D, to: Vector3):
 func robot(dt: float, visitor: Vector3):
  var bot := actors[0]
  var gmode: int = clampi(gravity_for_actor(0),0,3)
+ var g_val: float = float(game.G[gmode])
  var distance := bot.position.distance_to(visitor)
  waiting = guiding and distance>5.5
  if talking==0 or waiting or escort_paused or (not guiding and not returning and nearby==0):
+  phys[0].drive_grounded(Vector3.ZERO,dt,g_val,bot.position.y>1.45,bot.position.y)
   face(bot,visitor)
   return
  stop_time -= dt
  if stop_time>0:
+  phys[0].drive_grounded(Vector3.ZERO,dt,g_val,bot.position.y>1.45,bot.position.y)
   return
  if guiding and not pip_route.is_empty() and route_door_signature()!=pip_route_door_state:
   var live_target: Dictionary = directory.find_target(self,"pip",pip_target_id)
@@ -793,6 +830,7 @@ func robot(dt: float, visitor: Vector3):
   if pip_route.is_empty() or route_door_signature()!=pip_route_door_state:
    var home_route: Array[Vector3] = route_to(0,PATH[0],"place")
    if home_route.is_empty():
+    phys[0].drive_grounded(Vector3.ZERO,dt,g_val,bot.position.y>1.45,bot.position.y)
     face(bot,visitor)
     return
    pip_route = home_route
@@ -802,13 +840,31 @@ func robot(dt: float, visitor: Vector3):
  waypoint = clampi(waypoint,0,maxi(0,route.size()-1))
  var target: Vector3 = route[waypoint]
  var spd: float = PIP_GUIDE_SPEED[gmode] if (guiding or returning) else PIP_PATROL_SPEED[gmode]
- var next := bot.position.move_toward(target,dt*spd)
- face(bot,target)
- if next.distance_to(visitor)<.85 and next.distance_to(visitor)<distance:
+ var to_t := target - bot.position
+ var dist_3d := to_t.length()
+ if dist_3d > 0.22:
+  face(bot,target)
+  var flat_to := Vector3(to_t.x, 0.0, to_t.z)
+  var flat_dist := flat_to.length()
+  var to_v := visitor - bot.position
+  if bot.position.distance_to(visitor)<.85 and to_t.dot(to_v)>0.0:
+   phys[0].drive_grounded(Vector3.ZERO,dt,g_val,true,bot.position.y)
+   return
+  var steer := Vector3.ZERO
+  if flat_dist > 0.01:
+   var flat_dir := flat_to / flat_dist
+   var on_flat := absf(to_t.y) < 0.15 and bot.position.y < 1.55
+   if on_flat:
+    steer = phys[0].steer_around(flat_dir,[],_all_actor_bodies(),to_local(game.pilot.global_position))
+   else:
+    steer = flat_dir
+  var move_spd := minf(spd, maxf(0.35, flat_dist * 4.5))
+  phys[0].drive_grounded(steer * move_spd, dt, g_val, true, target.y)
   return
- bot.position = next
- if bot.position!=target:
-  return
+ bot.position = target
+ if bot is RigidBody3D:
+  bot.linear_velocity = Vector3.ZERO
+ phys[0].drive_grounded(Vector3.ZERO,dt,g_val,target.y>1.45,target.y)
  if guiding:
   if waypoint==route.size()-1:
    escort_paused = false
@@ -852,6 +908,7 @@ func robot(dt: float, visitor: Vector3):
 func scientist(dt: float, visitor: Vector3):
  var bio := actors[1]
  var gmode: int = clampi(gravity_for_actor(1),0,3)
+ var g_val: float = float(game.G[gmode])
  if anya_guiding or anya_returning:
   if anya_guiding and (anya_route.is_empty() or route_door_signature()!=anya_route_door_state):
    var live_target: Dictionary = directory.find_target(self,"anya",anya_target_id)
@@ -873,6 +930,7 @@ func scientist(dt: float, visitor: Vector3):
   if anya_returning and (anya_route.is_empty() or route_door_signature()!=anya_route_door_state):
    var home_route: Array[Vector3] = route_to(1,ANYA_HOME,"place")
    if home_route.is_empty():
+    phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
     face(bio,visitor)
     walk_cycle(0)
     return
@@ -880,25 +938,39 @@ func scientist(dt: float, visitor: Vector3):
    anya_wp = 0
   anya_waiting = anya_guiding and bio.position.distance_to(visitor)>5.5
   if talking==1 or anya_waiting or anya_escort_paused:
+   phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
    face(bio,visitor)
    walk_cycle(0)
    return
   anya_stop_time -= dt
   if anya_stop_time>0:
+   phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
    walk_cycle(0)
    return
   if anya_route.is_empty():
    anya_guiding = false
    anya_returning = false
+   phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
    walk_cycle(0)
    return
   anya_wp = clampi(anya_wp,0,anya_route.size()-1)
   var goal_pt: Vector3 = anya_route[anya_wp]
-  face(bio,goal_pt)
-  bio.position = bio.position.move_toward(goal_pt,dt*ANYA_GUIDE_SPEED[gmode])
-  walk_cycle(dt)
-  if bio.position!=goal_pt:
+  var flat_g := Vector3(goal_pt.x-bio.position.x,0.0,goal_pt.z-bio.position.z)
+  var dist_g := flat_g.length()
+  var is_last := anya_wp >= anya_route.size() - 1
+  var arr_r := 0.30 if is_last else 0.65
+  if dist_g > arr_r or absf(goal_pt.y-bio.position.y)>0.65:
+   var flat_dir := flat_g / maxf(dist_g, 0.001)
+   var on_stairs := absf(goal_pt.y-bio.position.y) > 0.22
+   var steer: Vector3 = flat_dir if on_stairs else phys[1].steer_around(flat_dir,[],_all_actor_bodies(),to_local(game.pilot.global_position))
+   if steer.length_squared() > 0.01:
+    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-steer.x,-steer.z), 1.0 - exp(-dt * 5.0))
+   var spd_g: float = minf(ANYA_GUIDE_SPEED[gmode], maxf(0.45, dist_g * 2.5)) if (is_last and not on_stairs) else ANYA_GUIDE_SPEED[gmode]
+   phys[1].drive_grounded(steer * spd_g, dt, g_val)
+   walk_cycle(dt)
    return
+  phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
+  walk_cycle(dt)
   if anya_wp<anya_route.size()-1:
    anya_wp += 1
   elif anya_guiding:
@@ -920,24 +992,39 @@ func scientist(dt: float, visitor: Vector3):
  anya_waiting = false
  var walking := nearby!=1
  if nearby==1:
+  anya_stall = 0.0
+  phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
   var df := visitor - bio.position
   if df.length_squared() > 0.01:
    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-df.x,-df.z), 1.0 - exp(-dt * 4.5))
  else:
   var goal := Vector3(-7+direction*2,0,5.5)
-  var dg := goal - bio.position
-  if dg.length_squared() > 0.01:
-   bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-dg.x,-dg.z), 1.0 - exp(-dt * 3.8))
-  bio.position = bio.position.move_toward(goal,dt*ANYA_PATROL_SPEED[gmode])
-  if bio.position==goal:
+  var dg := Vector3(goal.x-bio.position.x,0.0,goal.z-bio.position.z)
+  var dg_len := dg.length()
+  if dg_len <= 0.25:
    direction *= -1
+   anya_stall = 0.0
+   phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
+  else:
+   var steer: Vector3 = phys[1].steer_around(dg/dg_len,[],_all_actor_bodies(),to_local(game.pilot.global_position))
+   if steer.length_squared() > 0.01:
+    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-steer.x,-steer.z), 1.0 - exp(-dt * 4.2))
+   phys[1].drive_grounded(steer * ANYA_PATROL_SPEED[gmode], dt, g_val)
+   if Vector2(phys[1].vel.x,phys[1].vel.z).length() < 0.08 or steer.length_squared() < 0.01:
+    anya_stall += dt
+    if anya_stall > 1.2:
+     direction *= -1
+     anya_stall = 0.0
+   else:
+    anya_stall = 0.0
  walk_cycle(dt if walking else 0)
 
 func walk_cycle(dt: float):
  var bio := actors[1]
  var raw_speed := 0.0
  if dt>0.0:
-  raw_speed = bio.position.distance_to(anya_prev_pos)/dt
+  var v_h := Vector2(phys[1].vel.x,phys[1].vel.z).length() if phys.size()>1 else 0.0
+  raw_speed = v_h if v_h > 0.01 else bio.position.distance_to(anya_prev_pos)/dt
  anya_speed = lerpf(anya_speed, raw_speed, 1.0 - exp(-maxf(dt,0.016) * 7.0))
  anya_prev_pos = bio.position
  var focus_local := Vector3.ZERO
@@ -954,6 +1041,7 @@ func walk_cycle(dt: float):
 func skitter(dt: float, visitor: Vector3, curious := false):
  var pet := actors[2]
  var gmode: int = clampi(gravity_for_actor(2),0,3)
+ var g_val: float = float(game.G[gmode])
  fed = maxf(0,fed-dt)
  var goal := Vector3(-5,.35,-1)
  var speed: float = SKITTER_RETREAT[gmode]
@@ -976,10 +1064,15 @@ func skitter(dt: float, visitor: Vector3, curious := false):
   goal.x = clampf(goal.x,-5.7,-1)
   goal.z = clampf(goal.z,-5,4)
   speed = SKITTER_APPROACH[gmode]
- var before := pet.position
+ var flat_to := Vector3(goal.x-pet.position.x,0.0,goal.z-pet.position.z)
+ var flat_dist := flat_to.length()
  face(pet,goal)
- pet.position = pet.position.move_toward(goal,speed*dt)
- var travel := Vector2(pet.position.x-before.x,pet.position.z-before.z).length()
+ if fed<=0 and flat_dist > 0.12:
+  var steer: Vector3 = phys[2].steer_around(flat_to/flat_dist,[],_all_actor_bodies(),to_local(game.pilot.global_position))
+  phys[2].drive_grounded(steer * speed, dt, g_val)
+ else:
+  phys[2].drive_grounded(Vector3.ZERO, dt, g_val)
+ var travel := Vector2(phys[2].vel.x,phys[2].vel.z).length()*dt
  var mode: String = animal.state if active_drive else ""
  var focus := Vector3.ZERO
  if curious or mode=="anya":
@@ -992,16 +1085,18 @@ func skitter(dt: float, visitor: Vector3, curious := false):
  skitter_body.phys_mode = 0
  skitter_body.phys_tilt = Quaternion.IDENTITY
  skitter_body.phys_recover = 0.0
- skitter_body.animate(dt,travel,fed>0,mode=="rest" or (travel==0 and focus==Vector3.ZERO),alarm,focus,gmode)
+ skitter_body.animate(dt,travel,fed>0,mode=="rest" or (travel<0.0005 and focus==Vector3.ZERO),alarm,focus,gmode)
 
 func react_to_attack(dt: float):
  var raid = game.breach
  var feet := to_local(game.pilot.global_position)
  var velocity: Vector3 = global_basis.inverse()*game.pilot.velocity
+ var vit = vitality_node()
  for i in 3:
   var g: int = gravity_for_actor(i)
+  var g_val: float = float(game.G[g])
   var offset: float = [1.35,0.0,.35][i]
-  var airborne: bool = phys[i].step(self,actors[i],dt,g,game.G,feet+Vector3.UP*offset,velocity)
+  var airborne: bool = phys[i].step(self,actors[i],dt,g,game.G,feet+Vector3.UP*offset,velocity,vit)
   if incapacitated(actors[i]):
    animate_incapacitated(i,dt)
    continue
@@ -1018,10 +1113,15 @@ func react_to_attack(dt: float):
    continue
   elif choice.action=="routine":
    var last: Vector3 = choice.trail[-1]
+   var to_last := last - actors[i].position
    face(actors[i],last)
-   actors[i].position = actors[i].position.move_toward(last,dt*1.6*raid.pace(g))
-   if actors[i].position.is_equal_approx(last):
+   if to_last.length() <= 0.25:
     choice.trail.pop_back()
+    phys[i].drive_grounded(Vector3.ZERO,dt,g_val,i==0,actors[i].position.y)
+   else:
+    var flat_l := Vector3(to_last.x,0.0,to_last.z)
+    var dir_l := flat_l.normalized() if flat_l.length_squared()>0.0001 else Vector3.ZERO
+    phys[i].drive_grounded(dir_l*1.6*raid.pace(g),dt,g_val,i==0,last.y)
    walk_cycle(dt)
    continue
   var speed: float = [2.8,3.4,3.8][i]
@@ -1166,7 +1266,8 @@ func _physics_process(dt):
  else:
   var visitor_feet := to_local(game.pilot.global_position)
   var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
-  var held_res = game.get("held_resident")
+  var held_res = game.get("held")
+  var vit = vitality_node()
   var pip_held: bool = (held_res == actors[0])
   var pip_air := false
   if pip_held:
@@ -1176,7 +1277,7 @@ func _physics_process(dt):
    phys[0].prev_pos = actors[0].position
    pip_air = true
   else:
-   pip_air = phys[0].step(self,actors[0],dt,gravity_for_actor(0),game.G,visitor_feet+Vector3.UP*1.35,visitor_vel)
+   pip_air = phys[0].step(self,actors[0],dt,gravity_for_actor(0),game.G,visitor_feet+Vector3.UP*1.35,visitor_vel,vit)
   if phys[0].just_recovered:
    if guiding:
     var t0: Dictionary = directory.find_target(self,"pip",pip_target_id)
@@ -1201,7 +1302,7 @@ func _physics_process(dt):
    phys[1].prev_pos = actors[1].position
    anya_air = true
   else:
-   anya_air = phys[1].step(self,actors[1],dt,gravity_for_actor(1),game.G,visitor_feet,visitor_vel)
+   anya_air = phys[1].step(self,actors[1],dt,gravity_for_actor(1),game.G,visitor_feet,visitor_vel,vit)
   if phys[1].just_recovered:
    anya_prev_pos = actors[1].position
    if anya_guiding:
@@ -1227,7 +1328,7 @@ func _physics_process(dt):
    anya_prev_pos = actors[1].position
  var skit_visitor_feet := to_local(game.pilot.global_position)
  var skit_visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
- var skit_held: bool = (game.get("held_resident") == actors[2])
+ var skit_held: bool = (game.get("held") == actors[2])
  var skit_air := false
  if skit_held:
   var g2h := clampi(gravity_for_actor(2),0,3)
@@ -1236,7 +1337,7 @@ func _physics_process(dt):
   phys[2].prev_pos = actors[2].position
   skit_air = true
  else:
-  skit_air = phys[2].step(self,actors[2],dt,gravity_for_actor(2),game.G,skit_visitor_feet+Vector3.UP*0.35,skit_visitor_vel)
+  skit_air = phys[2].step(self,actors[2],dt,gravity_for_actor(2),game.G,skit_visitor_feet+Vector3.UP*0.35,skit_visitor_vel,vitality_node())
  if incapacitated(actors[2]):
   fed = maxf(0,fed-dt)
   animate_incapacitated(2,dt)
@@ -1294,34 +1395,6 @@ func _notification(what):
 func _exit_tree():
  if is_instance_valid(audio):
   audio.stop()
-
-func _attach_hit_proxy(actor_node: Node3D, radius: float, height: float, y_center: float):
- if actor_node == null or actor_node.find_child("HitProxy", false, false) != null:
-  return
- var sb := StaticBody3D.new()
- sb.name = "HitProxy"
- sb.collision_layer = 4
- sb.collision_mask = 0
- var col := CollisionShape3D.new()
- var cap := CapsuleShape3D.new()
- cap.radius = radius
- cap.height = height
- col.shape = cap
- col.position = Vector3(0.0, y_center, 0.0)
- sb.add_child(col)
- actor_node.add_child(sb)
-
-func _ensure_all_hit_proxies():
- var specs := [
-  [0.42, 1.35, -0.45], # Pip (robot, origin at y=1.35 m)
-  [0.34, 1.65, 0.85], # Anya (human, origin at deck)
-  [0.40, 0.65, 0.05], # Skitter (creature, origin at y=0.35 m)
- ]
- for i in actors.size():
-  if i < specs.size():
-   _attach_hit_proxy(actors[i], specs[i][0], specs[i][1], specs[i][2])
- for ca in crew_actors:
-  _attach_hit_proxy(ca, 0.36, 1.70, 0.85)
 
 func actor_node_for(info: Dictionary) -> Node3D:
  if info.is_empty():
@@ -1390,6 +1463,7 @@ func _init_crew_variants():
  crew_pause.clear()
  crew_speed.clear()
  crew_prev_pos.clear()
+ crew_stall.clear()
  crew_line_idx.clear()
  nearby_crew = -1
  talking_crew = -1
@@ -1401,20 +1475,11 @@ func _init_crew_variants():
  var Disposition := preload("res://disposition.gd")
  for i in CREW_DEFS.size():
   var spec: Dictionary = CREW_DEFS[i]
-  var node := Node3D.new()
-  node.name = spec.id
-  add_child(node)
   var start: Vector3 = spec.waypoints[0]
-  node.position = start
-  node.rotation.y = spec.yaw
-  var body = Humanoid.new()
-  body.model_id = spec.id
-  body.fallback_id = ""
-  node.add_child(body)
   var p := Phys.new()
   p.deck_offset = 0.0
   p.com_height = 0.92
-  p.radius = 0.36
+  p.radius = 0.30
   p.rest_radius = 0.30
   p.lift_impulse = 0.54
   p.spin_scale = 0.50
@@ -1422,6 +1487,14 @@ func _init_crew_variants():
   p.seed_id = 10 + i
   p.bounds_min = spec.bmin
   p.bounds_max = spec.bmax
+  var node := p.create_body(self, str(spec.id), start, "human", str(spec.label), 68.0, 0.30, 1.66, 0.83)
+  var lbl := str(spec.label)
+  p.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(node, wp, dvm, "human", lbl)
+  node.rotation.y = spec.yaw
+  var body = Humanoid.new()
+  body.model_id = spec.id
+  body.fallback_id = ""
+  node.add_child(body)
   p.init_pos(start,clampi(game.gravity_index,0,3))
   crew_actors.append(node)
   crew_bodies.append(body)
@@ -1430,6 +1503,7 @@ func _init_crew_variants():
   crew_pause.append(float(i) * 1.1)
   crew_speed.append(0.0)
   crew_prev_pos.append(start)
+  crew_stall.append(0.0)
   crew_line_idx.append(0)
   dispositions[node] = Disposition.new(spec.id)
 
@@ -1482,6 +1556,8 @@ func _step_crew_variants(dt: float, visitor: Vector3):
    ambient_caption_until = clock + 3.8
  var visitor_feet: Vector3 = to_local(game.pilot.global_position)
  var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
+ var vit = vitality_node()
+ var others := _all_actor_bodies()
  for i in crew_actors.size():
   var spec: Dictionary = CREW_DEFS[i]
   var node: Node3D = crew_actors[i]
@@ -1489,7 +1565,8 @@ func _step_crew_variants(dt: float, visitor: Vector3):
   var p = crew_phys[i]
   var g: int = gravity_for_actor(0) if not game.has_method("gravity_index_at") else game.gravity_index_at(node.global_position)
   var g_clamped := clampi(g,0,3)
-  var crew_held: bool = (game.get("held_resident") == node)
+  var g_val: float = float(game.G[g_clamped])
+  var crew_held: bool = (game.get("held") == node)
   var airborne := false
   if crew_held:
    p.mode = Phys.Mode.FLOATING if g_clamped == 3 else Phys.Mode.FALLING
@@ -1497,19 +1574,21 @@ func _step_crew_variants(dt: float, visitor: Vector3):
    p.prev_pos = node.position
    airborne = true
   else:
-   airborne = p.step(self,node,dt,g,game.G,visitor_feet,visitor_vel)
+   airborne = p.step(self,node,dt,g,game.G,visitor_feet,visitor_vel,vit)
   var speed := 0.0
   var is_talking := false
   var focus_local := Vector3.ZERO
   var in_social := (i == crew_social_a or i == crew_social_b)
   if not airborne and not incapacitated(node):
    var target_speed := 0.0
+   var drive_vec := Vector3.ZERO
    if i == talking_crew:
     is_talking = true
     var df := visitor_feet - node.position
     if df.length_squared() > 0.01:
      node.rotation.y = lerp_angle(node.rotation.y, atan2(-df.x,-df.z), 1.0 - exp(-dt * 4.5))
     focus_local = node.to_local(game.head.global_position)
+    crew_stall[i] = 0.0
    elif in_social:
     var partner_idx := crew_social_b if i == crew_social_a else crew_social_a
     var partner: Node3D = crew_actors[partner_idx]
@@ -1518,8 +1597,10 @@ func _step_crew_variants(dt: float, visitor: Vector3):
      node.rotation.y = lerp_angle(node.rotation.y, atan2(-dp_vec.x,-dp_vec.z), 1.0 - exp(-dt * 4.2))
     focus_local = node.to_local(partner.global_position + Vector3.UP * 1.55)
     is_talking = (i == crew_social_a and crew_social_timer >= 3.8) or (i == crew_social_b and crew_social_timer < 3.8)
+    crew_stall[i] = 0.0
    elif crew_pause[i] > 0.0:
     crew_pause[i] = maxf(0.0,crew_pause[i]-dt)
+    crew_stall[i] = 0.0
    else:
     var wps: Array = spec.waypoints
     var target: Vector3 = wps[crew_wp[i]]
@@ -1528,26 +1609,33 @@ func _step_crew_variants(dt: float, visitor: Vector3):
     if dist < 0.28:
      crew_wp[i] = (crew_wp[i] + 1) % wps.size()
      crew_pause[i] = spec.pause
+     crew_stall[i] = 0.0
     else:
      var pace_mult: float = 0.62 if g_clamped==3 else (0.86 if g_clamped==2 else 1.0)
      var arrive_ease := clampf(dist / 0.85, 0.28, 1.0)
      target_speed = float(spec.speed) * pace_mult * arrive_ease
-     var dir := _steer_crew(node, flat / dist, visitor_feet)
+     var dir: Vector3 = p.steer_around(flat / dist, [], others, visitor_feet)
      if dir.length_squared() < 0.01:
-      target_speed = 0.0
-     else:
-      var desired_yaw := atan2(-dir.x,-dir.z)
-      node.rotation.y = lerp_angle(node.rotation.y,desired_yaw,1.0-exp(-dt*3.4))
-      var move_step := minf(dist, crew_speed[i] * dt)
-      var candidate := node.position + Vector3(dir.x * move_step, 0.0, dir.z * move_step)
-      if not _hits_static_prop(node.position, candidate):
-       node.position.x = candidate.x
-       node.position.z = candidate.z
-      else:
+      crew_stall[i] += dt
+      if crew_stall[i] > 1.2:
        crew_wp[i] = (crew_wp[i] + 1) % wps.size()
        crew_pause[i] = 1.2
-       target_speed = 0.0
-   crew_speed[i] = lerpf(crew_speed[i], target_speed, 1.0 - exp(-dt * 4.5))
+       crew_stall[i] = 0.0
+     else:
+      var desired_yaw := atan2(-dir.x,-dir.z)
+      node.rotation.y = lerp_angle(node.rotation.y,desired_yaw,1.0-exp(-dt*3.8))
+      drive_vec = dir * target_speed
+      if Vector2(p.vel.x, p.vel.z).length() < 0.08:
+       crew_stall[i] += dt
+       if crew_stall[i] > 1.4:
+        crew_wp[i] = (crew_wp[i] + 1) % wps.size()
+        crew_pause[i] = 1.2
+        crew_stall[i] = 0.0
+      else:
+       crew_stall[i] = 0.0
+   p.drive_grounded(drive_vec, dt, g_val)
+   var real_spd := Vector2(p.vel.x, p.vel.z).length()
+   crew_speed[i] = lerpf(crew_speed[i], real_spd, 1.0 - exp(-dt * 6.5))
    speed = crew_speed[i]
   else:
    crew_speed[i] = 0.0
@@ -1555,56 +1643,3 @@ func _step_crew_variants(dt: float, visitor: Vector3):
    focus_local = node.to_local(game.head.global_position)
   body.animate(dt,speed,is_talking,false,focus_local,g_clamped,p.mode,p.tilt,p.recover_progress(),p.impact_speed)
   crew_prev_pos[i] = node.position
-
-func _hits_static_prop(from_local: Vector3, to_local_pt: Vector3) -> bool:
- var space := get_world_3d().direct_space_state
- var a := to_global(from_local + Vector3.UP * 0.72)
- var b := to_global(to_local_pt + Vector3.UP * 0.72)
- var dir := b - a
- if dir.length_squared() < 0.0001:
-  return false
- var q := PhysicsRayQueryParameters3D.create(a, b + dir.normalized() * 0.42, 1, [game.pilot.get_rid()])
- return not space.intersect_ray(q).is_empty()
-
-func _steer_crew(node: Node3D, desired_dir: Vector3, visitor_feet: Vector3) -> Vector3:
- # Avoid static props via 3-ray fan steering (center, ±35 deg, ±65 deg)
- var steer := desired_dir
- var origin := node.position + Vector3.UP * 0.72
- var space := get_world_3d().direct_space_state
- var g_origin := to_global(origin)
- var probe_len := 1.05
- var angles := [0.0, 0.62, -0.62, 1.15, -1.15]
- var found := false
- for ang in angles:
-  var d := desired_dir.rotated(Vector3.UP, ang)
-  var g_end := to_global(origin + d * probe_len)
-  var q := PhysicsRayQueryParameters3D.create(g_origin, g_end, 1, [game.pilot.get_rid()])
-  if space.intersect_ray(q).is_empty():
-   steer = d
-   found = true
-   break
- if not found:
-  return Vector3.ZERO
- # Soft separation from player and other residents so characters never overlap
- var push := Vector3.ZERO
- var to_p := Vector3(node.position.x - visitor_feet.x, 0.0, node.position.z - visitor_feet.z)
- var dp := to_p.length()
- if dp > 0.01 and dp < 1.15:
-  push += (to_p / dp) * ((1.15 - dp) * 0.9)
- for other in actors:
-  if other == null or other == node:
-   continue
-  var to_o := Vector3(node.position.x - other.position.x, 0.0, node.position.z - other.position.z)
-  var do_len := to_o.length()
-  if do_len > 0.01 and do_len < 0.95:
-   push += (to_o / do_len) * ((0.95 - do_len) * 0.75)
- for other in crew_actors:
-  if other == null or other == node:
-   continue
-  var to_c := Vector3(node.position.x - other.position.x, 0.0, node.position.z - other.position.z)
-  var dc := to_c.length()
-  if dc > 0.01 and dc < 0.95:
-   push += (to_c / dc) * ((0.95 - dc) * 0.75)
- var out := steer + push
- out.y = 0.0
- return out.normalized() if out.length_squared() > 0.01 else Vector3.ZERO

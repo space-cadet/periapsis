@@ -287,13 +287,34 @@ func ray(offset: Vector3, mask := 1) -> Dictionary:
  var q := PhysicsRayQueryParameters3D.create(head.global_position,head.global_position+head.global_basis*offset,mask,[pilot.get_rid()])
  return get_world_3d().direct_space_state.intersect_ray(q)
 
+func _set_held(rb: RigidBody3D):
+ if rb == null:
+  return
+ held = rb
+ if is_instance_valid(pilot):
+  pilot.add_collision_exception_with(rb)
+ if rb.has_meta("physics_actor"):
+  var pa = rb.get_meta("physics_actor")
+  if pa != null:
+   pa.is_held = true
+
+func _release_held():
+ if held != null and is_instance_valid(held):
+  if is_instance_valid(pilot):
+   pilot.remove_collision_exception_with(held)
+  if held.has_meta("physics_actor"):
+   var pa = held.get_meta("physics_actor")
+   if pa != null:
+    pa.is_held = false
+ held = null
+
 func grab():
  if held:
-  held = null
+  _release_held()
   return
  var hit := ray(Vector3.FORWARD*4.5,5)
  if hit.get("collider") is RigidBody3D:
-  held = hit.collider
+  _set_held(hit.collider)
   info("Cargo   %.0f kg   /   Throw or drop"%held.mass)
  else:
   info("Aim at cargo within 4.5 m")
@@ -312,17 +333,29 @@ func fire():
   return
  var direction := -head.global_basis.z
  if held:
-  if held.has_meta("active_humanoid"):
-   var ah = held.get_meta("active_humanoid")
+  var held_rb := held
+  if held_rb.has_meta("active_humanoid"):
+   var ah = held_rb.get_meta("active_humanoid")
    var throw_imp := direction * 320.0
+   _release_held()
    if ah != null and ah.has_method("on_thrown"):
     ah.on_thrown(throw_imp)
    impulse(throw_imp)
+  elif held_rb.has_meta("physics_actor"):
+   var pa = held_rb.get_meta("physics_actor")
+   var throw_imp := direction * maxf(160.0, held_rb.mass * 3.8)
+   var com_w := held_rb.to_global(held_rb.center_of_mass)
+   _release_held()
+   if pa != null and pa.has_method("apply_world_impulse"):
+    pa.apply_world_impulse(throw_imp, com_w)
+   else:
+    held_rb.apply_central_impulse(throw_imp)
+   impulse(throw_imp)
   else:
    var push := direction * MaterialBody.THROW_IMPULSE
-   held.apply_central_impulse(push)
+   held_rb.apply_central_impulse(push)
    impulse(push)
-  held = null
+   _release_held()
   cooldown = 0.4
   return
  var hit := ray(Vector3.FORWARD*50,7)
@@ -361,7 +394,9 @@ func fire():
  impulse(shot)
  if hit.get("collider") is RigidBody3D:
   var hit_rb: RigidBody3D = hit.collider
-  hit_rb.apply_impulse(shot,hit.position-hit_rb.global_position)
+  var managed: bool = hit_rb.has_meta("physics_actor") or (get("drill") != null and drill.bots.has(hit_rb)) or (get("breach") != null and get("breach").attackers.has(hit_rb))
+  if not managed:
+   hit_rb.apply_impulse(shot,hit.position-hit_rb.global_position)
   if hit_rb.has_meta("active_humanoid"):
    var ah_hit = hit_rb.get_meta("active_humanoid")
    if ah_hit != null and ah_hit.has_method("on_external_impact"):
@@ -536,30 +571,38 @@ func _physics_process(dt):
  var local_gravity_index: int = gravity_index_at(pilot.global_position)
  var gravity: float = G[local_gravity_index]
  MaterialBody.sync_all_gravity(get_tree(), Callable(self, "gravity_index_at"), G, held)
- MaterialBody.step_world_coupling(get_tree(), dt, get("vitality"))
  move_pilot(dt)
  jump_buffer = maxf(0,jump_buffer-dt)
  floor_grace = maxf(0,floor_grace-dt)
  if held:
-  var eff_mass: float = float(held.get_meta("effective_grab_mass", held.mass))
-  var is_human_grab := held.has_meta("active_humanoid")
-  var hold_dist := 2.2 if is_human_grab else 2.0
-  var max_err := 5.5 if is_human_grab else 4.0
-  var offset := head.global_position-head.global_basis.z*hold_dist-held.global_position
-  if offset.length()>max_err:
+  if not is_instance_valid(held):
    held = null
-  elif is_human_grab:
-   var ah_hold = held.get_meta("active_humanoid")
-   var hold_force := eff_mass * (offset * 28.0 + 8.0 * (pilot.velocity - held.linear_velocity) + Vector3.UP * gravity)
-   var f_cap := eff_mass * maxf(gravity * 3.8, 34.0)
-   if hold_force.length() > f_cap:
-    hold_force = hold_force.normalized() * f_cap
-   held.apply_central_force(hold_force * 0.55)
-   var core_body: RigidBody3D = ah_hold.pelvis if held != ah_hold.pelvis else ah_hold.chest
-   if is_instance_valid(core_body):
-    core_body.apply_central_force(hold_force * 0.45)
   else:
-   held.apply_central_force(eff_mass*(offset*30+9*(pilot.velocity-held.linear_velocity)+Vector3.UP*gravity))
+   var eff_mass: float = float(held.get_meta("effective_grab_mass", held.mass))
+   var is_human_grab := held.has_meta("active_humanoid")
+   var is_actor_grab := held.has_meta("physics_actor")
+   var hold_dist := 2.2 if is_human_grab else (2.05 if is_actor_grab else 2.0)
+   var max_err := 5.5 if is_human_grab else (5.0 if is_actor_grab else 4.0)
+   var target_pt := head.global_position-head.global_basis.z*hold_dist
+   var grab_pt := held.global_position
+   if is_actor_grab:
+    target_pt.y = maxf(0.95, target_pt.y)
+    grab_pt = held.to_global(held.center_of_mass)
+   var offset := target_pt-grab_pt
+   if offset.length()>max_err:
+    _release_held()
+   elif is_human_grab:
+    var ah_hold = held.get_meta("active_humanoid")
+    var hold_force := eff_mass * (offset * 28.0 + 8.0 * (pilot.velocity - held.linear_velocity) + Vector3.UP * gravity)
+    var f_cap := eff_mass * maxf(gravity * 3.8, 34.0)
+    if hold_force.length() > f_cap:
+     hold_force = hold_force.normalized() * f_cap
+    held.apply_central_force(hold_force * 0.55)
+    var core_body: RigidBody3D = ah_hold.pelvis if held != ah_hold.pelvis else ah_hold.chest
+    if is_instance_valid(core_body):
+     core_body.apply_central_force(hold_force * 0.45)
+   else:
+    held.apply_central_force(eff_mass*(offset*30+9*(pilot.velocity-held.linear_velocity)+Vector3.UP*gravity))
  gun_offset = suit.sway(dt)
  update_view()
  equipment.visible = not reaching and not held

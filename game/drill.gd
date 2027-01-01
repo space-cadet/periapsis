@@ -1,6 +1,7 @@
 extends Node3D
 
 # Separate flight lanes keep the drones clear of the gantry and crane.
+const MaterialBody := preload("res://material_body.gd")
 const LANES := [Vector3(0,1.9,5),Vector3(-3,2.7,3),Vector3(3,3.8,4),
  Vector3(-1,3.6,-1),Vector3(3,2.2,-4),Vector3(-4,4.2,-7)]
 const HOT := Color("ff651d")
@@ -72,10 +73,30 @@ func orb(parent: Node3D, at: Vector3, size: Vector3, tint: Color, glow := true):
  node.scale = size
  return node
 
+func set_active(on: bool):
+ set_physics_process(on)
+ for bot in bots:
+  if is_instance_valid(bot) and bot is RigidBody3D:
+   var rb := bot as RigidBody3D
+   rb.freeze = not on
+   if on:
+    rb.sleeping = false
+
 func spawn(i: int):
- var bot := StaticBody3D.new()
- bot.collision_layer = 2
- bot.collision_mask = 0
+ var bot := RigidBody3D.new()
+ MaterialBody.configure_rigid(bot, MaterialBody.KIND_ROBOT, "Drill Drone", 12.0, {
+  "layer": MaterialBody.LAYER_HOSTILE,
+  "mask": MaterialBody.MASK_ALL,
+  "weldable": false,
+  "manage_damp": false,
+  "no_zero_g_kick": true,
+ })
+ bot.can_sleep = false
+ bot.axis_lock_angular_x = true
+ bot.axis_lock_angular_y = true
+ bot.axis_lock_angular_z = true
+ bot.freeze_mode = RigidBody3D.FREEZE_MODE_STATIC
+ bot.freeze = not is_physics_processing()
  add_child(bot)
  bot.position = LANES[i]
  var shape := CollisionShape3D.new()
@@ -102,7 +123,7 @@ func spawn(i: int):
    game.part(bot,Vector3(.223*side,0,0),Vector3(.105,.29,.27),game.STEEL).rotation.z = side*.21
    game.part(bot,Vector3(.225*side,.07,-.14),Vector3(.088,.035,.02),HOT,true)
    orb(bot,Vector3(.2*side,-.17,0),Vector3(.055,.108,.055),ARC)
- bots[bot] = { "index":i, "hp":3, "eye":eye, "dodge":0.0, "next":0.0, "offset":0.0 }
+ bots[bot] = { "index":i, "hp":3, "eye":eye, "dodge":0.0, "next":0.0, "offset":0.0, "stun_until":0.0 }
 
 func _physics_process(dt):
  clock += dt
@@ -113,6 +134,9 @@ func _physics_process(dt):
   if result_timer<=0.0:
    result.text = ""
  counter.text = "DRONES   %d / 6     %.1f s    %s"%[bots.size(),elapsed,("CLEAR (%d/%d)"%[hits,shots]) if (bots.is_empty() and shots>0) else ("Fire to start" if not shots else "")]
+ var g_idx: int = clampi(game.gravity_index, 0, 3)
+ var g_val: float = float(game.G[g_idx])
+ var default_g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
  for bot in bots:
   var b: Dictionary = bots[bot]
   var t: float = clock+b.index*1.72
@@ -123,7 +147,17 @@ func _physics_process(dt):
     sound("motor",bot.position,-21)
   b.dodge = move_toward(b.dodge,0,dt*1.4)
   var target: Vector3 = LANES[b.index]+Vector3(b.offset+b.dodge+.19*sin(t),.22*sin(1.6*t),.33*cos(t))
-  bot.position = bot.position.lerp(target,1-exp(-dt*3.2))
+  if bot is RigidBody3D:
+   var rb := bot as RigidBody3D
+   rb.freeze = false
+   rb.sleeping = false
+   rb.gravity_scale = g_val / maxf(default_g, 0.001)
+   var auth := 0.25 if clock < float(b.get("stun_until", 0.0)) else (0.72 if b.hp == 1 else 1.0)
+   var f_hover := Vector3.UP * (rb.mass * g_val * auth)
+   var f_nav := (rb.mass * ((target - rb.position) * 18.0 - rb.linear_velocity * 5.2) * auth).limit_length(rb.mass * 28.0 * auth)
+   rb.apply_central_force(f_hover + f_nav)
+  else:
+   bot.position = bot.position.lerp(target,1-exp(-dt*3.2))
   var to_eye: Vector3 = game.head.global_position-bot.position
   if to_eye.cross(Vector3.UP).length_squared()>.0001:
    bot.look_at(game.head.global_position)
@@ -194,6 +228,11 @@ func shoot(hit: Dictionary, direction: Vector3, effects_only := false):
  b.hp -= 3 if critical else 1
  game.info("OPTIC   /   KILL" if critical else ("DESTROYED" if b.hp<=0 else "HIT   /   %d remaining"%b.hp))
  if b.hp>0:
+  if victim is RigidBody3D:
+   var vrb := victim as RigidBody3D
+   vrb.sleeping = false
+   vrb.apply_impulse(direction.normalized() * MaterialBody.weapon_impulse(game.slot), end - vrb.global_position)
+   b["stun_until"] = clock + 0.16
   sparks(end,hit.normal,7,ARC)
   return
  bots.erase(victim)

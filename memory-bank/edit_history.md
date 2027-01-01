@@ -2,6 +2,26 @@
 
 # Edit History
 
+- **2027-01-01 18:52:56 GMT+5:30** (evening) [T27c]: Graduated all 8 station actors (Pip, Anya, Skitter, Tarek, Nora, Kenji, Dew, Moss), 6 drill drones, and 3 breach attackers onto native solid Jolt RigidBody3D bodies via game/physics_actor.gd while preserving 53-bone CC0 mocap; fixed inverted Godot 4.8 Jolt 6DOF angular limits, IDLE leg override, WAVE, GUARD, and Zero-G lift in game/active_humanoid.gd; moved atrium_reception_desk to (-9.6,0,2.2) to clear Dew's lane and widened holo_starmap_table collider to 2.55m; retired resident_physics.gd, HitProxy, held_resident, and step_world_coupling. Verified 19/19 headless suites (physics_chamber_test 73/73 incl. Test 15 anti-clipping) and 11-frame Mac Metal visual QA.
+  - Created: `game/physics_actor.gd`
+  - Deleted: `game/resident_physics.gd`
+  - Modified: `game/active_humanoid.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/garden_keepers.gd`
+  - Modified: `game/threat_response.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/material_body.gd`
+  - Modified: `game/vitality.gd`
+  - Modified: `game/drill.gd`
+  - Modified: `game/breach.gd`
+  - Modified: `game/intruder_mind.gd`
+  - Modified: `game/station_state.gd`
+  - Modified: `game/tests/physics_chamber_test.gd`
+  - Modified: `game/tests/gravity_physics_test.gd`
+  - Modified: `game/tests/neighborhood_gravity_test.gd`
+  - Modified: `game/tests/integration_design_test.gd`
 - **2027-01-01 15:55:10 GMT+5:30** (afternoon) [T27b]: Completed T27b Dynamics Chamber v2 on branch feat/t27-unified-physics: upgraded active_humanoid.gd with Jolt implicit Generic6DOFJoint3D angular motor servos (angular_damp 0.35 active / 0.90 Zero G, elbow Y/Z limits widened to +-28 deg), mesh-stripped CC0 mocap reference rig (Idle/Walk/Float), active clavicle sync, foot-contact-gated Coulomb GRF (with Newton's-3rd-law reaction on dynamic supports), and velocity-excess Capture-Point balance & catch-stepping; added native 18 kg 6-leg GRF active_skitter.gd wired into physics_chamber.gd; expanded physics_chamber_test.gd (67/67 pass) and verified 17/17 headless suites passing (including fixed atrium_test and supplies_test).
   - Modified: `game/active_humanoid.gd`
   - Created: `game/active_skitter.gd`

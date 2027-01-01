@@ -1,6 +1,6 @@
 extends SceneTree
 
-const Phys = preload("res://resident_physics.gd")
+const Phys = preload("res://physics_actor.gd")
 
 var failures := 0
 var lab

@@ -3,7 +3,7 @@ extends Node3D
 # Litres. Each bed holds one litre. Vapour from both beds returns to the
 # condenser, so one animal cannot draw water already carried by the other.
 const Body := preload("res://skitter_body.gd")
-const Phys := preload("res://resident_physics.gd")
+const Phys := preload("res://physics_actor.gd")
 const CAPACITY := .52
 const DRY := .35
 const SOURCE := 4.65
@@ -18,7 +18,7 @@ var game
 var supply: MeshInstance3D
 
 class Keeper:
- var actor := Node3D.new()
+ var actor: RigidBody3D
  var body := Body.new()
  var label: String
  var lane: float
@@ -58,13 +58,6 @@ func add_keeper(label: String, lane: float, outlet: float, speed: float, moistur
  k.speed = speed
  k.moisture = moisture
  k.loss = loss
- k.actor.name = label
- k.actor.position = Vector3(lane,.35,outlet+.38)
- add_child(k.actor)
- k.body.source = model
- k.body.deck_height = .009
- k.actor.add_child(k.body)
- k.body.time = keepers.size()*1.7
  k.phys.deck_offset = .35
  k.phys.com_height = .18
  k.phys.radius = .22
@@ -75,19 +68,12 @@ func add_keeper(label: String, lane: float, outlet: float, speed: float, moistur
  k.phys.seed_id = 10 + keepers.size()
  k.phys.bounds_min = Vector3(-3.8,0.0,.65)
  k.phys.bounds_max = Vector3(-.15,3.6,4.95)
+ k.actor = k.phys.create_body(self, label, Vector3(lane,.35,outlet+.38), "creature", label, 16.0, 0.22, 0.44, -0.13)
  k.phys.init_pos(k.actor.position,clampi(game.gravity_index,0,3))
- var hp := StaticBody3D.new()
- hp.name = "HitProxy"
- hp.collision_layer = 4
- hp.collision_mask = 0
- var hp_col := CollisionShape3D.new()
- var hp_cap := CapsuleShape3D.new()
- hp_cap.radius = 0.26
- hp_cap.height = 0.45
- hp_col.shape = hp_cap
- hp_col.position = Vector3(0.0, 0.22, 0.0)
- hp.add_child(hp_col)
- k.actor.add_child(hp)
+ k.body.source = model
+ k.body.deck_height = .009
+ k.actor.add_child(k.body)
+ k.body.time = keepers.size()*1.7
 
  # A dorsal cistern with two coloured retaining bands and a rising water line.
  var pack := k.body.abdomen
@@ -184,12 +170,14 @@ func apply_world_impulse(collider: Node, world_impulse: Vector3, world_pos: Vect
 
 func step(k: Keeper,dt: float,visitor: Vector3):
  var gmode: int = clampi(game.gravity_index,0,3)
+ var g_val: float = float(game.G[gmode])
+ var vitality = game.get_node_or_null("Vitality")
  var evaporated := minf(k.moisture,k.loss*dt)
  k.moisture -= evaporated
  vapour += evaporated
  if k.task=="rest" and k.moisture<=DRY:
   k.task = "collect"
- if game != null and game.get("held_resident") == k.actor:
+ if game != null and game.get("held") == k.actor:
   k.phys.mode = Phys.Mode.FLOATING if gmode == 3 else Phys.Mode.FALLING
   k.phys.vel = Vector3.ZERO
   k.phys.prev_pos = k.actor.position
@@ -201,7 +189,7 @@ func step(k: Keeper,dt: float,visitor: Vector3):
   k.body.animate(dt,0.0,false,false,true,Vector3.ZERO,gmode)
   refresh(k)
   return
- if k.phys.step(self,k.actor,dt,gmode,game.G,visitor,Vector3.ZERO):
+ if k.phys.step(self,k.actor,dt,gmode,game.G,visitor,Vector3.ZERO,vitality):
   k.bead.visible = false
   k.blocked = false
   k.body.phys_mode = k.phys.mode
@@ -213,8 +201,8 @@ func step(k: Keeper,dt: float,visitor: Vector3):
  k.body.phys_mode = 0
  k.body.phys_tilt = Quaternion.IDENTITY
  k.body.phys_recover = 0.0
- var vitality = game.get_node_or_null("Vitality")
  if vitality and vitality.down(k.actor):
+  k.phys.drive_grounded(Vector3.ZERO,dt,g_val)
   k.bead.visible = false
   k.blocked = false
   k.body.phys_mode = 3
@@ -227,25 +215,31 @@ func step(k: Keeper,dt: float,visitor: Vector3):
   var choice = game.breach.mind(k.actor)
   choice.decide(game.breach,k.actor,"keeper",Vector2(k.outlet+.38,SOURCE))
   if choice.action!="routine":
-   var before := k.actor.position.z
+   var dz := 0.0
    if choice.action in ["dodge","flee"]:
     var goal := to_local(game.breach.to_global(choice.goal))
-    k.actor.position.z = move_toward(before,goal.z,k.speed*3*GRAV_SPEED[gmode]*dt)
-    k.actor.rotation.y = PI if goal.z>before else 0.0
+    dz = goal.z - k.actor.position.z
+    if absf(dz) > 0.08:
+     k.phys.drive_grounded(Vector3(0.0,0.0,signf(dz)*k.speed*3.0*GRAV_SPEED[gmode]),dt,g_val)
+     k.actor.rotation.y = PI if dz>0.0 else 0.0
+    else:
+     k.phys.drive_grounded(Vector3.ZERO,dt,g_val)
+   else:
+    k.phys.drive_grounded(Vector3.ZERO,dt,g_val)
    k.bead.visible = false
-   k.body.animate(dt,absf(k.actor.position.z-before),false,false,true,Vector3.ZERO,gmode)
+   k.body.animate(dt,Vector2(k.phys.vel.x,k.phys.vel.z).length()*dt,false,false,true,Vector3.ZERO,gmode)
    refresh(k)
    return
  var old_x := k.actor.position.x
  var old := k.actor.position.z
- if absf(old_x-k.lane)>0.01:
-  var nx := move_toward(old_x,k.lane,k.speed*GRAV_SPEED[gmode]*dt)
-  k.actor.rotation.y = PI/2 if nx>old_x else -PI/2
-  k.actor.position.x = nx
+ if absf(old_x-k.lane)>0.04:
+  var dx := k.lane - old_x
+  k.actor.rotation.y = PI/2 if dx>0.0 else -PI/2
+  k.phys.drive_grounded(Vector3(signf(dx)*k.speed*GRAV_SPEED[gmode],0.0,0.0),dt,g_val)
   k.blocked = false
   k.bead.visible = false
   k.animation_dt += dt
-  k.travel += absf(nx-old_x)
+  k.travel += Vector2(k.phys.vel.x,k.phys.vel.z).length()*dt
   var d_lane := visitor.distance_to(k.actor.position)
   if d_lane<9 or k.animation_dt>.09:
    k.body.animate(k.animation_dt,k.travel,false,false,false,Vector3.ZERO,gmode)
@@ -255,15 +249,27 @@ func step(k: Keeper,dt: float,visitor: Vector3):
   return
  var collecting := k.task in ["collect","fill"]
  var destination := SOURCE-.32 if collecting else k.outlet+.38
- var next := move_toward(old,destination,k.speed*GRAV_SPEED[gmode]*dt)
+ var dz_dest := destination - old
  k.blocked = false
- if old!=next:
+ var contact := false
+ if absf(dz_dest) <= 0.06:
+  k.actor.position.x = k.lane
+  k.actor.position.z = destination
+  if k.actor is RigidBody3D:
+   k.actor.linear_velocity = Vector3(0.0, k.actor.linear_velocity.y, 0.0)
+  k.phys.drive_grounded(Vector3.ZERO,dt,g_val)
+  contact = true
+ else:
+  var dir_z := signf(dz_dest)
   k.actor.rotation.y = PI if collecting else 0.0
-  var offset := Vector2(visitor.x-k.lane,visitor.z-next)
-  k.blocked = absf(visitor.y)<1.1 and offset.length()<.80 and (visitor.z-old)*(next-old)>0
-  if not k.blocked:
-   k.actor.position.z = next
- var contact := is_equal_approx(k.actor.position.z,destination)
+  var probe_z := old + dir_z * 0.25
+  var offset := Vector2(visitor.x-k.lane,visitor.z-probe_z)
+  k.blocked = absf(visitor.y)<1.1 and offset.length()<.85 and (visitor.z-old)*dir_z>0
+  if k.blocked:
+   k.phys.drive_grounded(Vector3.ZERO,dt,g_val)
+  else:
+   var lane_corr := clampf((k.lane - k.actor.position.x) * 4.0, -0.5, 0.5)
+   k.phys.drive_grounded(Vector3(lane_corr, 0.0, dir_z * k.speed * GRAV_SPEED[gmode]), dt, g_val)
  var transfer := 0.0
  if contact and k.task=="collect":
   k.task = "fill"
@@ -292,7 +298,7 @@ func step(k: Keeper,dt: float,visitor: Vector3):
   k.bead.position = mouth.lerp(port,u)+arc
   k.bead.scale = Vector3.ONE*(1.35 if gmode==3 else 1.0)
  k.animation_dt += dt
- k.travel += absf(old-k.actor.position.z)
+ k.travel += Vector2(k.phys.vel.x,k.phys.vel.z).length()*dt
  var distance := visitor.distance_to(k.actor.position)
  if distance<9 or k.animation_dt>.09:
   k.body.animate(k.animation_dt,k.travel,transfer>0,k.task=="rest",k.blocked,visitor-k.actor.position if k.blocked else Vector3.ZERO,gmode)

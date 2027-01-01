@@ -46,11 +46,14 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
  var sight := 18.0 if role=="pip" else (13.0 if role=="anya" else 8.0)
  target = null
  var best := sight
+ var excl: Array[RID] = []
+ if actor is CollisionObject3D:
+  excl.append((actor as CollisionObject3D).get_rid())
  for alien in raid.attackers:
   var distance := eye.distance_to(alien.position)
   if distance>best or forward.dot(eye.direction_to(alien.position))<.15:
    continue
-  if raid.ray(eye,alien.position,7).get("collider")==alien:
+  if raid.ray(eye,alien.position,7,excl).get("collider")==alien:
    target = alien
    best = distance
  var shot_atten := 1.0
@@ -72,7 +75,7 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
  for bolt in raid.bolts:
   var velocity: Vector3 = raid.bolts[bolt]
   var eta: float = (eye-bolt.position).dot(velocity)/velocity.length_squared()
-  if eta>0 and eta<.75 and (bolt.position+velocity*eta).distance_to(eye)<.95 and raid.ray(eye,bolt.position).is_empty():
+  if eta>0 and eta<.75 and (bolt.position+velocity*eta).distance_to(eye)<.95 and raid.ray(eye,bolt.position,5,excl).is_empty():
    if last_bolt!=bolt.get_instance_id():
     last_bolt = bolt.get_instance_id()
     temperament.scare(raid.residents.clock,pos,.32)
@@ -95,7 +98,7 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
   action = "defend"
   return
  var low := Vector3.UP*(.88 if role=="anya" else 0.0)
- var covered: bool = not raid.ray(pos+low,source).is_empty()
+ var covered: bool = not raid.ray(pos+low,source,5,excl).is_empty()
  if covered and incoming==Vector3.ZERO and (not target or best>=4.0):
   action = "hide"
   return
@@ -122,9 +125,9 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
  for point in options:
   var direction := pos.direction_to(point)
   var height := Vector3.UP*(.5 if role=="anya" else 0.0)
-  if direction.is_zero_approx() or not raid.ray(pos+height,point+height+direction*.36).is_empty():
+  if direction.is_zero_approx() or not raid.ray(pos+height,point+height+direction*.36,5,excl).is_empty():
    continue
-  var floor_hit: Dictionary = raid.ray(point+Vector3.UP*.15,point-Vector3.UP*1.65,1)
+  var floor_hit: Dictionary = raid.ray(point+Vector3.UP*.15,point-Vector3.UP*1.65,1,excl)
   if floor_hit.is_empty() or absf(raid.to_local(floor_hit.position).y-(pos.y-actor_height(role)))>.28:
    continue
   var separation := point.distance_to(source)-pos.distance_to(source)
@@ -136,7 +139,7 @@ func decide(raid, actor: Node3D, role: String, lane := Vector2.ZERO):
    var gain := pos.distance_to(friend.position)-maxf(1.4,point.distance_to(friend.position))
    approach = gain*temperament.attachment*2.1*(1-.85*temperament.stress)
    value += approach
-  var barrier: bool = not raid.ray(point+low,source).is_empty()
+  var barrier: bool = not raid.ray(point+low,source,5,excl).is_empty()
   if barrier:
    value += 4+3*caution
   if incoming!=Vector3.ZERO:
@@ -163,11 +166,23 @@ func move(raid, actor: Node3D, speed: float, dt: float) -> float:
  var index: int = raid.residents.actors.find(actor)
  var role: String = ["pip","anya","skitter"][index] if index>=0 and index<3 else ""
  var offset := Vector3.UP*(.5 if role=="anya" else 0.0)
- if raid.ray(pos+offset,step+offset+pos.direction_to(goal)*.3):
+ var excl: Array[RID] = []
+ if actor is CollisionObject3D:
+  excl.append((actor as CollisionObject3D).get_rid())
+ if raid.ray(pos+offset,step+offset+pos.direction_to(goal)*.3,5,excl):
   next_scan = 0
   return 0
  if actor==raid.residents.actors[1] and (trail.is_empty() or trail[-1].distance_to(pos)>.55):
   trail.append(pos)
  raid.residents.face(actor,goal)
+ if actor is RigidBody3D and actor.has_meta("physics_actor"):
+  var pa = actor.get_meta("physics_actor")
+  var g_idx: int = clampi(raid.game.gravity_index_at(actor.global_position) if raid.game.has_method("gravity_index_at") else raid.game.gravity_index, 0, 3)
+  var g_val: float = float(raid.game.G[g_idx])
+  var dir_to := (goal - pos)
+  dir_to.y = 0.0
+  var dir_n := dir_to.normalized() if dir_to.length_squared() > 0.0001 else Vector3.ZERO
+  pa.drive_grounded(dir_n * speed, dt, g_val, role == "pip", actor.position.y)
+  return Vector2(pa.vel.x, pa.vel.z).length() * dt
  actor.global_position = raid.to_global(step)
  return pos.distance_to(step)

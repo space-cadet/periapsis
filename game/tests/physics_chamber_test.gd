@@ -196,7 +196,6 @@ func _run():
 		atrium.pilot.look_at(Vector3(grab_part.global_position.x, atrium.pilot.global_position.y, grab_part.global_position.z), Vector3.UP)
 		atrium.head.look_at(grab_part.global_position, Vector3.UP)
 		atrium.held = null
-		atrium.held_resident = null
 		atrium.grab()
 		var grabbed_ok: bool = (atrium.held != null and h.parts.has(atrium.held))
 		# Raise aim upward to lift the entire 72.6 kg humanoid off the floor
@@ -248,7 +247,7 @@ func _run():
 			print("  MISS %s: actor=%s crate=%s cols=%s" % [t.name, str(actor.global_position), str(c.global_position), str(c.get_colliding_bodies())])
 		check(hit_detected, "Station crate hits %s (mode=%d disp=%.2fm v=%.2f->%.2f)" % [t.name, p.mode, actor.global_position.distance_to(start_pos), pre_v, post_v])
 
-	# Test 8: Grabbing Anya (held_resident) yields AI steering, moves with pilot aim, and throws cleanly
+	# Test 8: Grabbing Anya via unified held RigidBody3D yields AI steering, moves with pilot aim, and throws cleanly
 	# Clear Test 7 crate out of the grab sightline now that Anya recoils cleanly away from it
 	atrium.cargo[0].global_position = Vector3(0.0, 0.55, 6.0)
 	atrium.cargo[0].linear_velocity = Vector3.ZERO
@@ -256,13 +255,12 @@ func _run():
 	var anya: Node3D = res.actors[1]
 	res.phys[1].reset_grounded(anya.position, 0)
 	atrium.held = null
-	atrium.held_resident = null
 	atrium.pilot.global_position = anya.global_position + Vector3(0.0, 0.0, 2.0)
 	atrium.pilot.look_at(anya.global_position, Vector3.UP)
 	atrium.head.look_at(anya.global_position + Vector3.UP * 0.9, Vector3.UP)
 	await ticks(3)
 	atrium.grab()
-	check(atrium.held_resident == anya, "Grabbed Anya as held_resident in Atrium")
+	check(atrium.held == anya, "Grabbed Anya via unified held RigidBody3D in Atrium")
 	var anya_start := anya.global_position
 	# Swing aim 90 deg right so held target moves far from AI patrol spot
 	atrium.pilot.rotation.y += 1.2
@@ -273,7 +271,7 @@ func _run():
 	atrium.cooldown = 0.0
 	atrium.fire()
 	await ticks(4)
-	check(atrium.held_resident == null and res.phys[1].vel.length() > 1.2, "Throwing Anya launches her (vel=%.2f m/s)" % res.phys[1].vel.length())
+	check(atrium.held == null and res.phys[1].vel.length() > 1.2, "Throwing Anya launches her (vel=%.2f m/s)" % res.phys[1].vel.length())
 
 	# Test 9: Local ZERO G isolates chamber gravity from atrium and lifts specimens
 	chamber.chamber_gravity = 3
@@ -396,7 +394,6 @@ func _run():
 	atrium.pilot.velocity = Vector3.ZERO
 	atrium.pilot.look_at(Vector3(h.chest.global_position.x, atrium.pilot.global_position.y, h.chest.global_position.z), Vector3.UP)
 	atrium.held = null
-	atrium.held_resident = null
 	await ticks(2)
 	atrium.head.look_at(h.chest.global_position, Vector3.UP)
 	atrium.grab()
@@ -408,11 +405,13 @@ func _run():
 	check(absf(dv_pilot - 3.2) < 0.25, "Throwing ActiveHumanoid recoils free pilot by 320/100=3.2 m/s (got %.2f)" % dv_pilot)
 
 	check(atrium.pilot.collision_mask == 5, "Pilot collision_mask is 5 (world + actor/prop Layer 4)")
-	var pip_hp: Node = res.actors[0].find_child("HitProxy", false, false)
-	var pip_hp_y := -999.0
-	if pip_hp != null and pip_hp.get_child_count() > 0:
-		pip_hp_y = (pip_hp.get_child(0) as Node3D).global_position.y
-	check(pip_hp_y >= 0.2 and pip_hp_y <= 1.35, "Pip HitProxy world center Y sits inside chassis (got %.2f m)" % pip_hp_y)
+	var pip_node: Node3D = res.actors[0]
+	var pip_col_y := -999.0
+	for ch in pip_node.get_children():
+		if ch is CollisionShape3D:
+			pip_col_y = (ch as Node3D).global_position.y
+			break
+	check(pip_node is RigidBody3D and pip_col_y >= 0.2 and pip_col_y <= 1.35, "Pip native RigidBody3D collider center Y sits inside chassis (got %.2f m)" % pip_col_y)
 
 	# Test 14: T27b Dynamics Chamber v2 (implicit Jolt motors, CC0 mocap, clavicles, GRF, Capture-Point, ActiveSkitter)
 	chamber.chamber_gravity = 0
@@ -499,6 +498,102 @@ func _run():
 	chamber.set_muscle_authority(0.0)
 	await ticks(10)
 	check(chamber.skitter.grounded_legs == 0, "0%% muscle zeroes ActiveSkitter grounded_legs (got %d)" % chamber.skitter.grounded_legs)
+
+	# Test 15: T27c native RigidBody3D station actors, anti-clipping, dynamic crate block & knee flexion check
+	var all_native := true
+	var no_proxy := true
+	var all_station_actors: Array = []
+	all_station_actors.append_array(res.actors)
+	all_station_actors.append_array(res.crew_actors)
+	if keepers != null:
+		for k in keepers.keepers:
+			all_station_actors.append(k.actor)
+	for act in all_station_actors:
+		if not (act is RigidBody3D):
+			all_native = false
+			print("  NON-RIGID actor: ", act.name)
+		if act.find_child("HitProxy", true, false) != null:
+			no_proxy = false
+			print("  STILL HAS HitProxy: ", act.name)
+	var drill_all_rb: bool = atrium.drill.bots.size() == 6
+	for bot in atrium.drill.bots:
+		if not (bot is RigidBody3D):
+			drill_all_rb = false
+	check(all_native and all_station_actors.size() == 8 and no_proxy, "All 8 station actors are native RigidBody3D with zero HitProxy children")
+	check(drill_all_rb, "All 6 drill drones are native RigidBody3D bodies")
+
+	# Verify breach attackers spawn as native RigidBody3D bodies
+	atrium.set_gravity(0)
+	atrium.pilot.global_position = atrium.DOCK * Vector3(0.0, 0.05, 12.0)
+	atrium.pilot.velocity = Vector3.ZERO
+	await ticks(3)
+	atrium.toggle_breach()
+	await ticks(130)
+	var attackers_rb: bool = atrium.breach != null and atrium.breach.attackers.size() == 3
+	if atrium.breach != null:
+		for al in atrium.breach.attackers:
+			if not (al is RigidBody3D):
+				attackers_rb = false
+	check(attackers_rb, "All 3 spawned breach attackers are native RigidBody3D bodies (got %d/%d)" % [
+		atrium.breach.attackers.size() if atrium.breach != null else -1,
+		atrium.breach.rift_positions.size() if atrium.breach != null else -1
+	])
+	atrium.end_breach("Test 15 check complete")
+	await ticks(3)
+
+	# Solid furniture anti-clipping: drive Anya directly toward holo_starmap_table at (3.6, 0, -2.5)
+	var saved_res_proc: bool = res.is_physics_processing()
+	res.set_physics_process(false)
+	var anya_clip: RigidBody3D = res.actors[1]
+	anya_clip.global_position = res.to_global(Vector3(1.5, 0.0, -2.5))
+	anya_clip.linear_velocity = Vector3.ZERO
+	res.phys[1].reset_grounded(anya_clip.position, 0)
+	for _i in 90:
+		res.phys[1].drive_grounded(Vector3(1.8, 0.0, 0.0), 1.0 / 90.0, 9.81)
+		res.phys[1].step(res, anya_clip, 1.0 / 90.0, 0, atrium.G, Vector3(0.0, 0.0, 12.0), Vector3.ZERO)
+		await physics_frame
+	var dist_table := Vector2(anya_clip.position.x - 3.6, anya_clip.position.z - (-2.5)).length()
+	check(dist_table >= 1.15, "Anya is physically blocked by holo_starmap_table (dist=%.2f m >= 1.15)" % dist_table)
+
+	# Dynamic crate anti-clipping: drive Tarek directly into 32 kg locker
+	var tarek: RigidBody3D = res.crew_actors[0]
+	var blk_crate: RigidBody3D = atrium.cargo[0]
+	tarek.global_position = res.to_global(Vector3(-2.6, 0.0, 8.6))
+	tarek.linear_velocity = Vector3.ZERO
+	res.crew_phys[0].reset_grounded(tarek.position, 0)
+	blk_crate.sleeping = false
+	blk_crate.global_position = res.to_global(Vector3(-1.2, 0.45, 8.6))
+	blk_crate.linear_velocity = Vector3.ZERO
+	blk_crate.angular_velocity = Vector3.ZERO
+	var crate_start_x: float = res.to_local(blk_crate.global_position).x
+	var tarek_hit_crate := false
+	for _i in 90:
+		res.crew_phys[0].drive_grounded(Vector3(1.2, 0.0, 0.0), 1.0 / 90.0, 9.81)
+		res.crew_phys[0].step(res, tarek, 1.0 / 90.0, 0, atrium.G, Vector3(0.0, 0.0, 12.0), Vector3.ZERO)
+		if tarek.get_colliding_bodies().has(blk_crate) or res.to_local(blk_crate.global_position).x > crate_start_x + 0.04:
+			tarek_hit_crate = true
+		await physics_frame
+	var tarek_x: float = tarek.position.x
+	var crate_x: float = res.to_local(blk_crate.global_position).x
+	check(tarek_hit_crate and tarek_x < crate_x + 0.05, "Tarek physically collides with 32 kg locker instead of walking through (hit=%s tx=%.2f cx=%.2f)" % [str(tarek_hit_crate), tarek_x, crate_x])
+	res.set_physics_process(saved_res_proc)
+
+	# ActiveHumanoid WALK knee flexion check (guards against inverted Jolt angular limits)
+	chamber.chamber_gravity = 0
+	chamber.set_muscle_authority(1.0)
+	chamber.set_humanoid_motion(1)
+	chamber.reset_chamber()
+	h = chamber.humanoid
+	var max_knee_deg := 0.0
+	for i in 110:
+		await physics_frame
+		if i >= 15:
+			var rql: Quaternion = h._rest_rel_q.get(h.shin_l, Quaternion.IDENTITY)
+			var ql: Quaternion = rql.inverse() * h.thigh_l.global_basis.get_rotation_quaternion().inverse() * h.shin_l.global_basis.get_rotation_quaternion()
+			var rqr: Quaternion = h._rest_rel_q.get(h.shin_r, Quaternion.IDENTITY)
+			var qr: Quaternion = rqr.inverse() * h.thigh_r.global_basis.get_rotation_quaternion().inverse() * h.shin_r.global_basis.get_rotation_quaternion()
+			max_knee_deg = maxf(max_knee_deg, maxf(rad_to_deg(ql.get_euler().x), rad_to_deg(qr.get_euler().x)))
+	check(max_knee_deg > 18.0, "ActiveHumanoid WALK achieves real knee flexion > 18 deg (got %.1f deg)" % max_knee_deg)
 
 	if failures == 0:
 		print("PHYSICS CHAMBER TEST PASS")

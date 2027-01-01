@@ -30,13 +30,9 @@ static func weapon_impulse(slot_idx: int) -> float:
 		return PISTOL_IMPULSE
 	return 0.0
 
-static var _prev_vel := {}
-static var _pair_cooldown := {}
 static var _body_gravity := {}
 
 static func reset_coupling_state():
-	_prev_vel.clear()
-	_pair_cooldown.clear()
 	_body_gravity.clear()
 
 static func clear_body_gravity():
@@ -137,58 +133,6 @@ static func apply_world_impulse_any(tree: SceneTree, collider: Node, world_impul
 				return res
 	return {"applied": false}
 
-static func step_world_coupling(tree: SceneTree, dt: float, vitality: Node = null):
-	if tree == null:
-		return
-	for key in _pair_cooldown.keys():
-		var left := float(_pair_cooldown[key]) - dt
-		if left <= 0.0:
-			_pair_cooldown.erase(key)
-		else:
-			_pair_cooldown[key] = left
-	for item in tree.get_nodes_in_group(GROUP_RIGID):
-		if not is_instance_valid(item) or not (item is RigidBody3D):
-			continue
-		var rb := item as RigidBody3D
-		var rid := rb.get_instance_id()
-		var v_pre: Vector3 = _prev_vel.get(rid, rb.linear_velocity)
-		if rb.contact_monitor:
-			for col in rb.get_colliding_bodies():
-				if col == null or col is RigidBody3D or not (col is Node3D):
-					continue
-				var pair_key := "%d:%d" % [rid, col.get_instance_id()]
-				if _pair_cooldown.has(pair_key):
-					continue
-				var speed_pre := v_pre.length()
-				if speed_pre < 0.75:
-					continue
-				var match_info := find_actor_for(tree, col)
-				if match_info.is_empty():
-					continue
-				var handler: Node = match_info.handler
-				if not handler.has_method("apply_world_impulse"):
-					continue
-				var target_mass := float(match_info.info.get("mass_kg", 65.0))
-				var target_actor: Node3D = match_info.actor
-				var target_pos: Vector3 = target_actor.global_position if is_instance_valid(target_actor) else (col as Node3D).global_position
-				if target_mass <= 0.0:
-					continue
-				var delta := target_pos - rb.global_position
-				delta.y *= 0.35
-				var n := delta.normalized() if delta.length_squared() > 0.001 else v_pre.normalized()
-				var v_close := maxf(v_pre.dot(n), speed_pre * 0.65)
-				if v_close < 0.75:
-					continue
-				var reduced_mass := (rb.mass * target_mass) / (rb.mass + target_mass)
-				var j_mag := 1.35 * reduced_mass * v_close
-				handler.apply_world_impulse(col, n * j_mag, rb.global_position)
-				rb.linear_velocity = v_pre - n * (j_mag / maxf(rb.mass, 0.1))
-				if vitality != null and target_actor != null and v_close >= 4.5 and vitality.has_method("damage"):
-					vitality.damage(target_actor, clampf(rb.mass * v_close * 0.08, 2.0, 28.0), "impact")
-				_pair_cooldown[pair_key] = 0.18
-				break
-		_prev_vel[rid] = rb.linear_velocity
-
 static func kind_of(node: Node) -> String:
 	if node == null:
 		return KIND_PROP
@@ -237,23 +181,3 @@ static func apply_impulse(node: Node, world_impulse: Vector3, world_pos: Vector3
 		if bool(res.get("applied", false)):
 			return res
 	return {"applied": false}
-
-static func step_contact_coupling(
-	bodies: Array,
-	dt: float,
-	residents: Node,
-	keepers: Node,
-	breach: Node,
-	vitality: Node = null
-):
-	if residents != null and residents.is_inside_tree():
-		step_world_coupling(residents.get_tree(), dt, vitality)
-		return
-	if keepers != null and keepers.is_inside_tree():
-		step_world_coupling(keepers.get_tree(), dt, vitality)
-		return
-	if breach != null and breach.is_inside_tree():
-		step_world_coupling(breach.get_tree(), dt, vitality)
-		return
-	if not bodies.is_empty() and is_instance_valid(bodies[0]) and bodies[0].is_inside_tree():
-		step_world_coupling(bodies[0].get_tree(), dt, vitality)

@@ -397,12 +397,13 @@ func _add_joint(jname: String, body_a: RigidBody3D, body_b: RigidBody3D, pivot_l
 	joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
 	joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
 	joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
-	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.x))
-	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.x))
-	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.y))
-	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.y))
-	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.z))
-	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.z))
+	# Verified Godot 4.8 Jolt 6DOF sign convention: Jolt angle = -child_rot_rel_parent.
+	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(-ang_max_deg.x))
+	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(-ang_min_deg.x))
+	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(-ang_max_deg.y))
+	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(-ang_min_deg.y))
+	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(-ang_max_deg.z))
+	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(-ang_min_deg.z))
 	joints.append(joint)
 	_joint_of[body_b] = joint
 	_rest_rel_q[body_b] = body_a.global_basis.get_rotation_quaternion().inverse() * body_b.global_basis.get_rotation_quaternion()
@@ -438,11 +439,11 @@ func _build_joints():
 	_add_joint("WristR", forearm_r, hand_r, p_ha_r, Vector3(-55, -25, -30), Vector3(55, 25, 30))
 
 	_add_joint("HipL", pelvis, thigh_l, p_th_l, Vector3(-115, -35, -30), Vector3(45, 35, 45))
-	_add_joint("KneeL", thigh_l, shin_l, p_ca_l, Vector3(-6, -10, -10), Vector3(135, 10, 10))
+	_add_joint("KneeL", thigh_l, shin_l, p_ca_l, Vector3(-6, -18, -10), Vector3(135, 18, 10))
 	_add_joint("AnkleL", shin_l, foot_l, p_fo_l, Vector3(-40, -18, -22), Vector3(48, 18, 22))
 
 	_add_joint("HipR", pelvis, thigh_r, p_th_r, Vector3(-115, -35, -45), Vector3(45, 35, 30))
-	_add_joint("KneeR", thigh_r, shin_r, p_ca_r, Vector3(-6, -10, -10), Vector3(135, 10, 10))
+	_add_joint("KneeR", thigh_r, shin_r, p_ca_r, Vector3(-6, -18, -10), Vector3(135, 18, 10))
 	_add_joint("AnkleR", shin_r, foot_r, p_fo_r, Vector3(-40, -18, -22), Vector3(48, 18, 22))
 
 func _map_bone(bname: String, owner: RigidBody3D):
@@ -823,11 +824,13 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 	var mode := motion_label()
 
 	if _last_g_idx >= 0 and _last_g_idx != 3 and g_idx == 3 and not is_held:
-		var lift_v := Vector3(0.05, 0.22, -0.04)
+		var lift_v := Vector3(0.06, 0.42, -0.05)
 		for b in parts:
 			b.sleeping = false
 			b.linear_velocity += lift_v
-		pelvis.apply_torque_impulse(Vector3(0.10, 0.05, -0.08))
+		for core_b in [pelvis, abdomen, chest]:
+			if is_instance_valid(core_b):
+				core_b.apply_torque_impulse(Vector3(0.04, 0.02, -0.025))
 	_last_g_idx = g_idx
 
 	var in_getup := (g_idx != 3 and u >= 0.35 and not is_held and (
@@ -856,7 +859,7 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 		brace_scale = 0.0
 		damp_val = 0.75
 	elif g_idx == 3:
-		damp_val = 0.90
+		damp_val = 1.25
 	elif stagger_timer > 0.0:
 		brace_scale = 0.35
 		damp_val = 0.30
@@ -878,7 +881,8 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 			gaze_yaw = clampf(atan2(local_dir.x, local_dir.z), -0.82, 0.82)
 			gaze_pitch = clampf(-asin(clampf(local_dir.y, -0.75, 0.75)), -0.42, 0.42)
 
-	var alpha_q := 1.0 - exp(-maxf(dt, 0.001) * 11.0)
+	var q_rate := 16.0 if mode == "WALK" else 11.0
+	var alpha_q := 1.0 - exp(-maxf(dt, 0.001) * q_rate)
 	var alpha_turn := 1.0 - exp(-maxf(dt, 0.001) * 6.0)
 	var alpha_vel := 1.0 - exp(-maxf(dt, 0.001) * 7.0)
 	if _s_fwd.length_squared() < 0.01:
@@ -996,15 +1000,15 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 		q_far = Quaternion.from_euler(Vector3(-0.45, 0.0, 0.0))
 	elif mode == "WAVE":
 		var wv := sin(clock * 6.0)
-		q_abd = Quaternion.from_euler(Vector3(0.02, -0.05, 0.02))
-		q_che = Quaternion.from_euler(Vector3(-0.02, 0.08, 0.02))
-		q_uar = Quaternion.from_euler(Vector3(-2.25, 0.0, 0.32 + 0.12 * wv))
-		q_far = Quaternion.from_euler(Vector3(-0.65, 0.0, 0.38 * wv))
-		q_har = Quaternion.from_euler(Vector3(0.0, 0.0, 0.25 * wv))
+		q_abd = Quaternion.from_euler(Vector3(0.02, -0.04, -0.07))
+		q_che = Quaternion.from_euler(Vector3(-0.02, 0.05, -0.05))
+		q_uar = Quaternion.from_euler(Vector3(-1.18, 0.0, -0.78 + 0.08 * wv))
+		q_far = Quaternion.from_euler(Vector3(-1.42, 0.0, 0.30 * wv))
+		q_har = Quaternion.from_euler(Vector3(0.0, 0.0, 0.22 * wv))
 	elif mode == "CROUCH":
 		target_pelvis_h = 0.58
-		q_abd = Quaternion.from_euler(Vector3(0.28, 0.0, 0.0))
-		q_che = Quaternion.from_euler(Vector3(0.20, 0.0, 0.0))
+		q_abd = Quaternion.from_euler(Vector3(0.22, 0.0, 0.0))
+		q_che = Quaternion.from_euler(Vector3(0.16, 0.0, 0.0))
 		q_hea = Quaternion.from_euler(Vector3(gaze_pitch - 0.32, gaze_yaw, 0.0))
 		q_ual = Quaternion.from_euler(Vector3(-0.48, 0.0, -0.12))
 		q_fal = Quaternion.from_euler(Vector3(-0.48, 0.0, 0.0))
@@ -1012,12 +1016,12 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 		q_far = Quaternion.from_euler(Vector3(-0.48, 0.0, 0.0))
 	elif mode == "GUARD":
 		target_pelvis_h = 0.88
-		q_abd = Quaternion.from_euler(Vector3(0.12, 0.18, 0.0))
-		q_che = Quaternion.from_euler(Vector3(0.10, -0.14, 0.0))
-		q_ual = Quaternion.from_euler(Vector3(-0.98, 0.18, -0.25))
-		q_fal = Quaternion.from_euler(Vector3(-0.88, 0.0, 0.0))
-		q_uar = Quaternion.from_euler(Vector3(-0.88, -0.18, 0.25))
-		q_far = Quaternion.from_euler(Vector3(-0.82, 0.0, 0.0))
+		q_abd = Quaternion.from_euler(Vector3(0.10, 0.14, 0.0))
+		q_che = Quaternion.from_euler(Vector3(0.08, -0.10, 0.0))
+		q_ual = Quaternion.from_euler(Vector3(-0.50, -1.00, -0.10))
+		q_fal = Quaternion.from_euler(Vector3(-1.30, -0.35, 0.0))
+		q_uar = Quaternion.from_euler(Vector3(-0.50, 1.00, 0.10))
+		q_far = Quaternion.from_euler(Vector3(-1.30, 0.35, 0.0))
 
 	# Threat flinch/brace overlay
 	if flinch_timer > 0.0:
@@ -1038,8 +1042,8 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 		_s_fwd = _s_fwd.normalized()
 	_s_walk_vel = _s_walk_vel.lerp(walk_vel_desired, alpha_vel)
 
-	# Geometric 2-bone leg flexion locked to smoothed pelvis height during non-walk grounded states
-	if foot_support_frac > 0.0 and mode != "WALK":
+	# Geometric 2-bone leg flexion locked to smoothed pelvis height during crouch/getup/guard/catch-step
+	if foot_support_frac > 0.0 and (in_getup or mode == "CROUCH" or mode == "GUARD" or catch_step_active):
 		var leg_ratio := clampf((_s_pelvis_h - 0.14) / 0.82, 0.48, 1.0)
 		var base_knee := clampf(2.0 * acos(leg_ratio), 0.04, 1.48)
 		var base_hip := -0.56 * base_knee
@@ -1115,7 +1119,7 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 					sb.apply_force(share, (sup["pos"] as Vector3) - sb.global_position)
 
 		# Single foot-contact-gated pelvis balance torque; implicit spine/neck motors carry upper body!
-		_align_pelvis_torque(_s_fwd, 340.0, 26.0, 62.0, 7.0, 360.0, u * balance_scale * foot_support_frac)
+		_align_pelvis_torque(_s_fwd, 420.0, 30.0, 62.0, 7.0, 420.0, u * balance_scale * foot_support_frac)
 
 	# Jolt implicit angular motor servos across all 15 joints
 	_drive_joint_q(pelvis, abdomen, q_abd, 8.5, 130.0, u_eff)
@@ -1126,14 +1130,14 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 	_drive_joint_q(upperarm_l, forearm_l, q_fal, 5.5, 28.0, u_eff, 4.5)
 	_drive_joint_q(forearm_l, hand_l, q_hal, 4.5, 8.0, u_eff, 3.5)
 
-	_drive_joint_q(chest, upperarm_r, q_uar, 9.0, 55.0, u_eff, 10.0)
+	_drive_joint_q(chest, upperarm_r, q_uar, 7.5 if mode == "WAVE" else 9.0, 44.0 if mode == "WAVE" else 55.0, u_eff, 5.5 if mode == "WAVE" else 10.0)
 	_drive_joint_q(upperarm_r, forearm_r, q_far, 5.5, 28.0, u_eff, 4.5)
 	_drive_joint_q(forearm_r, hand_r, q_har, 4.5, 8.0, u_eff, 3.5)
 
-	_drive_joint_q(pelvis, thigh_l, q_thl, 9.0, 140.0, u_eff)
-	_drive_joint_q(thigh_l, shin_l, q_shl, 9.0, 100.0, u_eff)
+	_drive_joint_q(pelvis, thigh_l, q_thl, 9.5, 145.0, u_eff)
+	_drive_joint_q(thigh_l, shin_l, q_shl, 11.0, 130.0, u_eff)
 	_drive_joint_q(shin_l, foot_l, q_fol, 8.0, 32.0, u_eff)
 
-	_drive_joint_q(pelvis, thigh_r, q_thr, 9.0, 140.0, u_eff)
-	_drive_joint_q(thigh_r, shin_r, q_shr, 9.0, 100.0, u_eff)
+	_drive_joint_q(pelvis, thigh_r, q_thr, 9.5, 145.0, u_eff)
+	_drive_joint_q(thigh_r, shin_r, q_shr, 11.0, 130.0, u_eff)
 	_drive_joint_q(shin_r, foot_r, q_for, 8.0, 32.0, u_eff)

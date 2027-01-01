@@ -42,9 +42,6 @@ var exo_arm_pitch_smooth := 0.0
 var exo_crouch_smooth := 0.0
 var exo_stride_last := 0.0
 var exo_welds := {}
-var held_resident: Node3D = null
-var held_resident_mass := 65.0
-var held_resident_label := ""
 var dynamic_props: Array[RigidBody3D] = []
 var welder_bot_node: Node3D
 var welder_head_node: Node3D
@@ -685,48 +682,33 @@ func _pose_exo_limbs(dt: float):
 func pilot_mass_kg() -> float:
  return MaterialBody.EXO_PILOT_MASS_KG if in_exo else MaterialBody.PILOT_MASS_KG
 
-func _set_held_resident_collision(actor_node: Node3D, ignore: bool):
- if not is_instance_valid(actor_node) or not is_instance_valid(pilot):
-  return
- var hp := actor_node.find_child("HitProxy", false, false)
- if hp is PhysicsBody3D:
-  if ignore:
-   pilot.add_collision_exception_with(hp)
-  else:
-   pilot.remove_collision_exception_with(hp)
-
 func grab():
  if held:
-  held = null
-  return
- if held_resident != null:
-  _set_held_resident_collision(held_resident, false)
-  MaterialBody.apply_world_impulse_any(get_tree(), held_resident, -head.global_basis.z * 1.5, held_resident.global_position)
-  info("Released " + held_resident_label)
-  held_resident = null
+  if held.has_meta("physics_actor"):
+   var lbl := str(held.get_meta("body_label", "Actor"))
+   var rel_rb := held
+   _release_held()
+   MaterialBody.apply_world_impulse_any(get_tree(), rel_rb, -head.global_basis.z * 1.5, rel_rb.global_position)
+   info("Released " + lbl)
+  else:
+   _release_held()
   return
  var reach := 6.0 if in_exo else 4.5
  var hit := ray(Vector3.FORWARD * reach, 5)
  var col: Node = hit.get("collider")
  if col is RigidBody3D:
-  held = col
+  _set_held(col)
   var lbl := str(col.get_meta("body_label", "Cargo"))
   var display_mass := float(col.get_meta("effective_grab_mass", held.mass))
-  info(("EXO GRAB   " if in_exo else "") + "%s (%.0f kg)   /   Throw or drop" % [lbl, display_mass])
+  if col.has_meta("physics_actor"):
+   var pa = col.get_meta("physics_actor")
+   var kind_str := str(col.get_meta("material_kind", "human"))
+   if pa != null and pa.has_method("apply_world_impulse"):
+    pa.apply_world_impulse(Vector3.UP * 1.2, col.to_global(col.center_of_mass))
+   info(("EXO CLAMP   " if in_exo else "GRAB   ") + "%s (%.0f kg %s)   /   Fire to throw   E to release" % [lbl, display_mass, kind_str])
+  else:
+   info(("EXO GRAB   " if in_exo else "") + "%s (%.0f kg)   /   Throw or drop" % [lbl, display_mass])
   return
- if col != null:
-  var match_actor := MaterialBody.find_actor_for(get_tree(), col)
-  if not match_actor.is_empty():
-   var ainfo: Dictionary = match_actor.info
-   var actor_node: Node3D = match_actor.actor
-   if is_instance_valid(actor_node):
-    held_resident = actor_node
-    held_resident_mass = float(ainfo.get("mass_kg", 65.0))
-    held_resident_label = str(ainfo.get("label", "Actor"))
-    _set_held_resident_collision(held_resident, true)
-    MaterialBody.apply_world_impulse_any(get_tree(), col, Vector3.UP * 1.2, actor_node.global_position)
-    info(("EXO CLAMP   " if in_exo else "GRAB   ") + "%s (%.0f kg %s)   /   Fire to throw   E to release" % [held_resident_label, held_resident_mass, str(ainfo.get("kind", "human"))])
-    return
  info("Aim at cargo, robot, or resident within %.1f m" % reach)
 
 func cycle_exo_tool():
@@ -776,16 +758,6 @@ func hands_busy() -> bool:
 
 func fire():
  if hands_busy():
-  return
- if held_resident != null and is_instance_valid(held_resident):
-  var direction := -head.global_basis.z
-  var throw_imp := direction * maxf(160.0, held_resident_mass * 3.8)
-  _set_held_resident_collision(held_resident, false)
-  MaterialBody.apply_world_impulse_any(get_tree(), held_resident, throw_imp, held_resident.global_position)
-  impulse(throw_imp)
-  info("Threw " + held_resident_label)
-  held_resident = null
-  cooldown = 0.4
   return
  super.fire()
 
@@ -844,26 +816,12 @@ func _physics_process(dt):
   if exo_beacon_light:
    exo_beacon_light.light_energy = 1.6 if fmod(prop_clock, 1.1) < 0.22 else 0.0
   _pose_exo_limbs(dt)
-  if held != null and not held.has_meta("active_humanoid"):
+  if held != null and not held.has_meta("active_humanoid") and not held.has_meta("physics_actor"):
    var target_pt := head.global_position - head.global_basis.z * 1.95
    var extra := target_pt - held.global_position
    held.apply_central_force(held.mass * (extra * 26.0 + 5.5 * (pilot.velocity - held.linear_velocity)))
  elif exo_cockpit:
   exo_cockpit.visible = false
- if held_resident != null:
-  if not is_instance_valid(held_resident):
-   held_resident = null
-  else:
-   var dist := 2.1 if in_exo else 1.85
-   var target_r := head.global_position - head.global_basis.z * dist
-   target_r.y = maxf(0.15, target_r.y - 0.65)
-   var wall_q := PhysicsRayQueryParameters3D.create(head.global_position, target_r, 1, [pilot.get_rid()])
-   var wall_hit := get_world_3d().direct_space_state.intersect_ray(wall_q)
-   if not wall_hit.is_empty():
-    var pull_dir: Vector3 = (head.global_position - wall_hit.position).normalized()
-    target_r = wall_hit.position + pull_dir * 0.45
-    target_r.y = maxf(0.15, target_r.y)
-   held_resident.global_position = held_resident.global_position.lerp(target_r, 1.0 - exp(-dt * 12.0))
  _step_exo_tool_fx(dt)
  _update_exo_hud()
  var free := gravity_index_at(pilot.global_position)==3 and not boots

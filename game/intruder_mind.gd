@@ -275,7 +275,7 @@ func decide(raid, alien: Node3D, now: float):
 		"target_label": target_label,
 	}
 
-func step(raid, alien: Node3D, dt: float, g_idx: int):
+func step(raid, alien: Node3D, dt: float, g_idx: int, authority := 1.0):
 	phase += dt
 	hover_wobble = maxf(0.0, hover_wobble - dt)
 	var spd := float(cfg.speed) * (1.2 if action == "evade" else (0.65 if action == "patrol" else 1.0))
@@ -292,14 +292,32 @@ func step(raid, alien: Node3D, dt: float, g_idx: int):
 	var delta := goal - alien.position + sep * 0.4
 	if hover_wobble > 0.0:
 		delta.y += sin(phase * 14.0) * 1.8 * hover_wobble
-	var move_step := delta.limit_length(spd * dt)
-	if move_step.length_squared() > 0.00001:
-		var probe_dir := move_step.normalized()
-		if raid.ray(alien.position, alien.position + probe_dir * (move_step.length() + 0.85), 1).is_empty():
-			alien.position += move_step
-		else:
+	if alien is RigidBody3D:
+		var rb := alien as RigidBody3D
+		var g_val: float = float(raid.game.G[clampi(g_idx, 0, 3)])
+		var default_g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+		rb.gravity_scale = g_val / maxf(default_g, 0.001)
+		var des_local := delta.limit_length(spd)
+		# Soft restoring velocity near room bounds so RCS keeps attackers inside station
+		var clamped := _clamp_room(alien.position, g_idx)
+		if clamped.distance_squared_to(alien.position) > 0.0001:
+			des_local += (clamped - alien.position) * 4.0
+		var des_w: Vector3 = raid.global_basis * des_local
+		var f_hover := Vector3.UP * (rb.mass * g_val * authority)
+		var f_nav := (rb.mass * ((des_w - rb.linear_velocity) * 7.5) * authority).limit_length(rb.mass * 24.0 * authority)
+		rb.sleeping = false
+		rb.apply_central_force(f_hover + f_nav)
+		if rb.get_contact_count() > 0:
 			strafe_sign *= -1.0
-	alien.position = _clamp_room(alien.position, g_idx)
+	else:
+		var move_step := delta.limit_length(spd * dt)
+		if move_step.length_squared() > 0.00001:
+			var probe_dir := move_step.normalized()
+			if raid.ray(alien.position, alien.position + probe_dir * (move_step.length() + 0.85), 1).is_empty():
+				alien.position += move_step
+			else:
+				strafe_sign *= -1.0
+		alien.position = _clamp_room(alien.position, g_idx)
 	var focus := alien.position - alien.basis.z * 4.0
 	var sweep := 0.0
 	if target != null and is_instance_valid(target):

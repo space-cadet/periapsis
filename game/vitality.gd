@@ -6,7 +6,7 @@ const MAX_HEALTH := 100.0
 const LANDING_THRESHOLD := 5.4
 const PROP_IMPACT_THRESHOLD := 4.5
 const NONPLAYER_RECOVERY_DELAY := 7.0
-const Phys := preload("res://resident_physics.gd")
+const Phys := preload("res://physics_actor.gd")
 const MaterialBody := preload("res://material_body.gd")
 
 var game
@@ -308,6 +308,10 @@ func _body_entered(other: Node, prop: RigidBody3D):
  if prop.has_meta("active_humanoid"):
   var ah = prop.get_meta("active_humanoid")
   if ah != null and is_instance_valid(ah) and bool(ah.get("is_held")):
+   return
+ if prop.has_meta("physics_actor"):
+  var pa = prop.get_meta("physics_actor")
+  if pa != null and bool(pa.is_held):
    return
  var speed_before: Vector3 = previous_prop_velocity.get(prop.get_instance_id(),Vector3.ZERO)
  var relative_speed: float = speed_before.distance_to(game.pilot.velocity)

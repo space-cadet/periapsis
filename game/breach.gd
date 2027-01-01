@@ -1,6 +1,7 @@
 extends Node3D
 
 # All positions in this node use the residents' atrium coordinates.
+const MaterialBody := preload("res://material_body.gd")
 const ARCHETYPE_ORDER := ["flanker","marksman","prowler"]
 const PLASMA := Color("ff3768")
 const SHELL := Color("452661")
@@ -153,9 +154,19 @@ func spawn(i: int):
  if not is_inside_tree() or game.get("breach")!=self or i<0 or i>=rift_positions.size():
   return
  spawned += 1
- var alien := StaticBody3D.new()
- alien.collision_layer = 2
- alien.collision_mask = 0
+ var alien := RigidBody3D.new()
+ MaterialBody.configure_rigid(alien, MaterialBody.KIND_ROBOT, "Attacker", 45.0, {
+  "layer": MaterialBody.LAYER_HOSTILE,
+  "mask": MaterialBody.MASK_ALL,
+  "weldable": false,
+  "manage_damp": false,
+  "no_zero_g_kick": true,
+  "max_contacts": 6,
+ })
+ alien.can_sleep = false
+ alien.axis_lock_angular_x = true
+ alien.axis_lock_angular_y = true
+ alien.axis_lock_angular_z = true
  add_child(alien)
  alien.position = rift_positions[i]
  alien.rotation.y = PI
@@ -189,7 +200,7 @@ func spawn(i: int):
     fin.rotation.z = side*(-.55+j*.55)
    game.part(alien,Vector3(.29*side,-.55,0),Vector3(.07,.67,.09),PLASMA,true).rotation.z = side*.35
  var ai = preload("res://intruder_mind.gd").new(kind,i)
- attackers[alien] = {"hp":4,"index":i,"fire":elapsed+1.4+i*.55,"eye":eye,"mind":ai,"vel":Vector3.ZERO,"stun_until":0.0}
+ attackers[alien] = {"hp":4,"index":i,"fire":elapsed+1.4+i*.55,"eye":eye,"mind":ai,"vel":Vector3.ZERO,"prev_vel":Vector3.ZERO,"stun_until":0.0,"hit_cd":{}}
  fx.sound("blast",alien.global_position,-13)
  fx.sparks(alien.global_position,Vector3.UP,10,PLASMA)
 
@@ -222,8 +233,8 @@ func damage(alien, amount: float, cause := "Pip pulse"):
   if attackers.is_empty() and spawned==rift_positions.size():
    game.end_breach("Atrium clear")
 
-func ray(a: Vector3,b: Vector3,mask := 5) -> Dictionary:
- var query := PhysicsRayQueryParameters3D.create(to_global(a),to_global(b),mask)
+func ray(a: Vector3,b: Vector3,mask := 5,exclude: Array[RID] = []) -> Dictionary:
+ var query := PhysicsRayQueryParameters3D.create(to_global(a),to_global(b),mask,exclude)
  return get_world_3d().direct_space_state.intersect_ray(query)
 
 func actor_targets(include_pilot := true) -> Array[Dictionary]:
@@ -329,6 +340,11 @@ func player_shot(hit: Dictionary,direction: Vector3):
   if attackers.has(target.actor):
    attackers[target.actor].mind.on_damaged((global_basis.inverse()*direction).normalized(),elapsed,target.actor.position,game.gravity_index)
   damage(target.actor,2.0 if game.slot==0 else 1.0,cause)
+  if is_instance_valid(target.actor) and attackers.has(target.actor) and target.actor is RigidBody3D:
+   var rb_al: RigidBody3D = target.actor
+   rb_al.sleeping = false
+   rb_al.apply_impulse(direction.normalized() * MaterialBody.weapon_impulse(game.slot), to_global(target.point) - rb_al.global_position)
+   attackers[rb_al]["stun_until"] = maxf(float(attackers[rb_al].get("stun_until", 0.0)), elapsed + 0.14)
   var station = game.get("station")
   if station!=null:
    station.stats.hits += 1
@@ -351,8 +367,15 @@ func apply_world_impulse(collider: Node, world_impulse: Vector3, _world_pos: Vec
  var state: Dictionary = attackers[collider]
  var local_imp := (global_basis.inverse() * world_impulse)
  var dv := local_imp / 45.0
- var cur_vel: Vector3 = state.get("vel", Vector3.ZERO)
- state["vel"] = (cur_vel + dv).limit_length(9.0)
+ if collider is RigidBody3D:
+  var rb := collider as RigidBody3D
+  rb.sleeping = false
+  rb.linear_velocity = (rb.linear_velocity + world_impulse / maxf(rb.mass, 1.0)).limit_length(9.0)
+  state["vel"] = global_basis.inverse() * rb.linear_velocity
+  state["prev_vel"] = rb.linear_velocity
+ else:
+  var cur_vel: Vector3 = state.get("vel", Vector3.ZERO)
+  state["vel"] = (cur_vel + dv).limit_length(9.0)
  state["stun_until"] = maxf(float(state.get("stun_until", 0.0)), elapsed + clampf(dv.length() * 0.25, 0.25, 1.1))
  if dv.length_squared() > 0.001:
   state.mind.on_damaged(dv.normalized(), elapsed, (collider as Node3D).position, game.gravity_index)
@@ -402,7 +425,10 @@ func respond():
  if actor_down(pip) or choice.action!="defend" or residents.phys[0].mode!=0 or elapsed<maxf(next_pulse,jammed_until):
   return
  var alien = choice.target
- if not is_instance_valid(alien) or not attackers.has(alien) or ray(pip.position,alien.position,7).get("collider")!=alien:
+ var excl: Array[RID] = []
+ if pip is CollisionObject3D:
+  excl.append((pip as CollisionObject3D).get_rid())
+ if not is_instance_valid(alien) or not attackers.has(alien) or ray(pip.position,alien.position,7,excl).get("collider")!=alien:
   return
  next_pulse = elapsed+2.6
  var delta: Vector3 = alien.position-pip.position
@@ -436,20 +462,55 @@ func update(dt: float):
    continue
   var state: Dictionary = attackers[alien]
   var ai = state.mind
-  var vel: Vector3 = state.get("vel", Vector3.ZERO)
-  if vel.length_squared() > 0.0025:
-   var step_to: Vector3 = alien.position + vel * dt
-   var wall_hit := ray(alien.position, step_to, 1)
-   if not wall_hit.is_empty():
-    var n_local: Vector3 = (global_basis.inverse() * wall_hit.normal).normalized()
-    vel = vel.bounce(n_local) * 0.45
-   else:
-    alien.position = step_to
-   vel *= exp(-dt * 2.4)
-   state["vel"] = vel
-  ai.decide(self,alien,elapsed)
-  if elapsed >= float(state.get("stun_until", 0.0)):
-   ai.step(self,alien,dt,game.gravity_index)
+  if alien is RigidBody3D:
+   var rb_a := alien as RigidBody3D
+   var prev_v: Vector3 = state.get("prev_vel", rb_a.linear_velocity)
+   var dv_w := rb_a.linear_velocity - prev_v
+   var hit_cd: Dictionary = state.get("hit_cd", {})
+   for key in hit_cd.keys():
+    var rem := float(hit_cd[key]) - dt
+    if rem <= 0.0: hit_cd.erase(key)
+    else: hit_cd[key] = rem
+   if rb_a.contact_monitor and dv_w.length() >= 0.45:
+    for col in rb_a.get_colliding_bodies():
+     if not (col is RigidBody3D) or attackers.has(col):
+      continue
+     var cid := col.get_instance_id()
+     if hit_cd.has(cid):
+      continue
+     var col_m := maxf(0.1, (col as RigidBody3D).mass)
+     var v_close := dv_w.length() * (rb_a.mass + col_m) / maxf(1.12 * col_m, 0.01)
+     if v_close >= 4.5:
+      hit_cd[cid] = 0.55
+      var incoming_local: Vector3 = (global_basis.inverse() * (-dv_w)).normalized()
+      ai.on_damaged(incoming_local, elapsed, rb_a.position, game.gravity_index)
+      state["stun_until"] = maxf(float(state.get("stun_until", 0.0)), elapsed + 0.55)
+      emit_sound(col.global_position, 14.0, "impact")
+      damage(rb_a, clampf(col_m * v_close * 0.018, 1.0, 4.0), "fast prop impact")
+      break
+   if not attackers.has(alien) or not is_instance_valid(alien):
+    continue
+   state["prev_vel"] = rb_a.linear_velocity
+   state["vel"] = global_basis.inverse() * rb_a.linear_velocity
+   state["hit_cd"] = hit_cd
+   ai.decide(self,alien,elapsed)
+   var auth := 0.20 if elapsed < float(state.get("stun_until", 0.0)) else 1.0
+   ai.step(self,alien,dt,game.gravity_index,auth)
+  else:
+   var vel: Vector3 = state.get("vel", Vector3.ZERO)
+   if vel.length_squared() > 0.0025:
+    var step_to: Vector3 = alien.position + vel * dt
+    var wall_hit := ray(alien.position, step_to, 1)
+    if not wall_hit.is_empty():
+     var n_local: Vector3 = (global_basis.inverse() * wall_hit.normal).normalized()
+     vel = vel.bounce(n_local) * 0.45
+    else:
+     alien.position = step_to
+    vel *= exp(-dt * 2.4)
+    state["vel"] = vel
+   ai.decide(self,alien,elapsed)
+   if elapsed >= float(state.get("stun_until", 0.0)):
+    ai.step(self,alien,dt,game.gravity_index)
   var engaging: bool = ai.action=="engage" and is_instance_valid(ai.target)
   var base_eye: Vector3 = Vector3(.22,.16,.08) if not attacker_meshes.is_empty() else Vector3(.57,.39,.18)
   if engaging and state.fire-elapsed<.45:

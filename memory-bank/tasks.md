@@ -119,7 +119,7 @@
 | T27 | Unified game-wide physics | in_progress | HIGH | 2027-01-01 15:30:02 GMT+5:30 | [Details](tasks/T27.md) |
 | T27a | Single-solver MaterialBody contract and parity bugfixes | completed | HIGH | 2027-01-01 15:42:06 GMT+5:30 | [Details](tasks/T27a.md) |
 | T27b | Dynamics Chamber v2 active-muscle humanoid and 6-leg GRF creature | completed | HIGH | 2027-01-01 15:55:10 GMT+5:30 | [Details](tasks/T27b.md) |
-| T27c | Graduate station robots, creatures, and humans to native RigidBody3D | pending | HIGH | 2027-01-01 15:30:01 GMT+5:30 | [Details](tasks/T27c.md) |
+| T27c | Graduate station robots, creatures, and humans to native RigidBody3D | completed | HIGH | 2027-01-01 18:52:56 GMT+5:30 | [Details](tasks/T27c.md) |
 | T27d | Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling | pending | HIGH | 2027-01-01 15:30:01 GMT+5:30 | [Details](tasks/T27d.md) |
 | T27e | Two-way pilot and exoskeleton momentum and mass parity | pending | MEDIUM | 2027-01-01 15:30:02 GMT+5:30 | [Details](tasks/T27e.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |

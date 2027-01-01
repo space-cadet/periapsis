@@ -1,6 +1,6 @@
 extends "res://tests/lab_test.gd"
 
-const Phys = preload("res://resident_physics.gd")
+const Phys = preload("res://physics_actor.gd")
 
 func total_water(g) -> float:
 	var amount: float = g.reservoir + g.vapour
@@ -72,7 +72,7 @@ func run():
 	var saw_recover := [false, false, false]
 	var saw_fall := [false, false, false]
 	lab.set_gravity(0)
-	await ticks(25)
+	await ticks(12)
 	for i in 3:
 		check(r.phys[i].mode == Phys.Mode.FALLING and r.phys[i].vel.y < -0.5, "Actor %d falls under Earth gravity (vy=%.2f)" % [i, r.phys[i].vel.y])
 		saw_fall[i] = true
