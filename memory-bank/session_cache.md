@@ -2,33 +2,35 @@
 
 # Session Cache
 
-- **Events Applied**: 1109
+- **Events Applied**: 1113
 - **Tasks Tracked**: 153
-- **Edits Recorded**: 267
+- **Edits Recorded**: 269
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
-- **Current Focus Task**: T28d
-- **Latest Activity**: 2027-01-01 20:53:23 GMT+5:30 [T28d] — Staged all 22 new spacecraft & weaponry GLBs into build-android.sh (81 unique art/ GLBs, 85 total .bytes models), built and v2/v3-verified signed Builds/Asterion.apk (90M, org.periapsis.asterion 0.8.8-10 / versionCode=39) with all 22 new assets/<id>.bytes confirmed present. Updated spacecraft-and-weaponry.md, asset-pipeline.md, shuttle-flight.md, and techContext.md. On-device OnePlus Nord 4 perf_bench.gd run remains open (no adb device attached).
+- **Latest Session File**: [sessions/2027-01-01-night.md](sessions/2027-01-01-night.md)
+- **Current Focus Task**: T27b
+- **Latest Activity**: 2027-01-01 21:36:34 GMT+5:30 [T19e] — Credit Gemini for the 22 human and alien spacecraft and weapon models in d4c1b8c and their T28a–d integration through c1f1252.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 20:53:23 GMT+5:30
-- **Summary**: T28a-T28c shipped and pushed (f024d44, d856418, 951a2a5). T28d APK staging complete (90M signed APK with all 81 art/ GLBs verified). Remaining open check: physical OnePlus Nord 4 launch and perf_bench.gd run (plus optional Mac Metal visual QA captures of T28b/T28c).
+- **Recorded**: 2027-01-01 21:29:27 GMT+5:30
+- **Summary**: At c1f1252 all 87 chamber checks and the residents, fleet hardpoints and orbital encounters suites passed. A separate 12 cm lift produced 31 supported ticks without foot contact. Preserve the intentional chamber zero-G launch. T28d signed APK staging is complete.
 
 ### Next
 
-- Connect OnePlus Nord 4 over adb, install Builds/Asterion.apk, and run tools/run_android_bench.sh to capture frame-pacing baseline and close T28d/T28
+- Add the 12 cm lift regression and require load-bearing contact for support. Compare movement visually with atrium residents.
+- T28d: run tools/run_android_bench.sh on the OnePlus Nord 4 after installing the signed APK.
 
 ### Open Questions
 
-- No Android device attached via adb during T28d build; physical Nord 4 perf_bench.gd check pending
+- Nord 4 launch and frame pacing remain unverified.
 
 ### References
 
+- `memory-bank/implementation-details/physics.md`
+- `memory-bank/implementation-details/unified-physics-plan.md`
+- `memory-bank/implementation-details/inhabitants.md`
+- `memory-bank/implementation-details/mobile-controls.md`
 - `memory-bank/implementation-details/spacecraft-and-weaponry.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/shuttle-flight.md`
-- `memory-bank/techContext.md`
 
 ## Active Tasks
 
@@ -131,6 +133,7 @@
 - **T26h** (pending): Finite perception boundaries and spatial neighborhood scoping
 - **T26i** (in_progress): System-One decision routing and live world-model grounding
 - **T27** (in_progress): Unified game-wide physics
+- **T27b** (in_progress): Dynamics Chamber v2 active-muscle humanoid and 6-leg GRF creature
 - **T27d** (pending): Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling
 - **T27e** (pending): Two-way pilot and exoskeleton momentum and mass parity
 - **T28** (in_progress): Spacecraft fleet and human/alien weaponry integration

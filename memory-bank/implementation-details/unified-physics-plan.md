@@ -1,6 +1,6 @@
 # Unified Game-Wide Physics Plan (T27)
 
-*Date: 2027-01-01 | Status: `T27a`–`T27c` completed (`T27d`–`T27e` pending)*
+*Date: 2027-01-01 | Status: `T27a` and `T27c` completed, `T27b` reopened (`T27d`–`T27e` pending)*
 
 ## 1. Goal & Core Principle
 
@@ -56,7 +56,7 @@ Tracked under top-level task **`T27`** (`T27a`–`T27e`), building on `T12d`, `T
 | Subtask | Scope | Key Verification Gate | Status |
 |---|---|---|---|
 | `T27a` | `MaterialBody` single-source contract, `vitality.damage`, local-space impulses, crew wiring, solid layers, dead helper cleanup | Updated headless physics/vitality/chamber tests (`physics_chamber_test.gd` + full suite) | Completed (`0fad8c0`) |
-| `T27b` | `ActiveHumanoid` v2 (GRF + Capture-Point, implicit Jolt drives, CC0 mocap tracking, clavicles) & 6-leg GRF `ActiveSkitter` in Dynamics Chamber | Headless assertions + Mac Metal & Nord 4 visual/feel inspection | Completed (`9efd0d6`); Jolt angular-limit & pose fixes completed in `T27c` |
+| `T27b` | `ActiveHumanoid` v2 (GRF + Capture-Point, implicit Jolt drives, CC0 mocap tracking, clavicles) & 6-leg GRF `ActiveSkitter` in Dynamics Chamber | Headless assertions + Mac Metal & Nord 4 visual/feel inspection | Reopened for unsupported lift under gravity. Raise the idle rig 12 cm and verify zero support until contact. Preserve the [deliberate zero-G launch](physics.md). |
 | `T27c` | Graduate `drill.gd`, `breach.gd`, `Pip`, skitters/keepers, `Anya`, and crew onto native Jolt `RigidBody3D`s (`game/physics_actor.gd`); preserve 53-bone CC0 mocap; fix `ActiveHumanoid` inverted 6DOF limits/`WAVE`/`GUARD`/Zero-G; retire `resident_physics.gd`, `HitProxy`, `step_world_coupling`, `held_resident`; add whole-station 3-floor `StationNav`, `&"autonomous_actor"` door-opening group, and `PhysicsActor.follow_goal_world` | **20/20** headless suites (`physics_chamber_test.gd` **87/87** incl. Tests 15 & 16) + **11+6** Mac Metal visual QA frames + OnePlus Nord 4 playtest confirmed | Completed (`38c8d6b` + `948230f`, 2027-01-01) |
 | `T27d` | Momentum-preserving Tier-0/Tier-1 `RigidBody3D` Physical LOD (and `organic_hunter` `T13c` hookup) | Nord 4 `perf_bench.gd` CPU frame pacing check under full population | Pending |
 | `T27e` | Two-way pilot collision impulse exchange, exoskeleton mass (`~260 kg`), `RigidBody3D` parked exo, optional 0G angular recoil | Headless lab/hold/exo momentum checks + Nord 4 feel check | Pending |

@@ -37,7 +37,7 @@ The terminal's Actions page toggles residents, starts or ends an atrium attack, 
 
 MORE → Settings → AI & voice opens masked key entry, provider selection, searchable model rates and voice previews. Sound settings provide separate sliders and mute toggles for station ambience, footsteps, objects, creatures, falls, breathing, combat and music. On Mac use F2 or Esc then Settings. The provider panel returns to the terminal; touch preferences, audio levels and credentials remain separate from checkpoint saves.
 
-Asterion `0.8.3` adds a 6-wedge radial action wheel (`game/touch.gd`), 3-slot weapon cycling (`rifle`, `pistol`, `mag_tool`), and a contextual `Y`/`H` world prompt (`game/world_prompt.gd`) for supply lockers and dropped packs.
+Asterion `0.8.3` adds a 6-wedge radial action wheel (`game/touch.gd`), three equipped weapon slots, and a contextual `Y`/`H` world prompt (`game/world_prompt.gd`) for supply lockers and dropped packs. SWAP cycles the three equipped slots. The Armory tab changes which unlocked weapon occupies each slot from the [12-weapon catalog](spacecraft-and-weaponry.md).
 
 ## Unified Settings & Graphics Controls (0.8.8-9)
 

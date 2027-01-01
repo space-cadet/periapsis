@@ -2,7 +2,7 @@
 
 *Date: 2027-01-01 | Status: `T28a`–`T28c` shipped & verified; `T28d` signed APK (`90 MB`, `81` `art/` GLBs) built & verified — physical OnePlus Nord 4 `perf_bench.gd` run remains open*
 
-Standalone 22-model 3D asset catalog generated with Blender 4.5.3 LTS (`BLENDER_EEVEE_NEXT`, `AgX - Punchy`), using shared PBR/export helpers in [fleet_armory_common.py](../../tools/fleet_armory_common.py) and [blender_audit.py](../../tools/blender_audit.py). All 22 GLBs passed headless Godot 4.8 verification (`FLEET_ARMORY_VERIFY total=22 passed=22 fails=0`) and multi-round visual QA (`PASS`).
+Gemini modelled the 22 human and alien spacecraft and weapon assets (T19e, commit `d4c1b8c`) with Blender 4.5.3 LTS (`BLENDER_EEVEE_NEXT`, `AgX - Punchy`), using shared PBR/export helpers in [fleet_armory_common.py](../../tools/fleet_armory_common.py) and [blender_audit.py](../../tools/blender_audit.py). All 22 GLBs passed headless Godot 4.8 verification (`FLEET_ARMORY_VERIFY total=22 passed=22 fails=0`) and multi-round visual QA (`PASS`).
 
 ## Integration Architecture (`T28`)
 

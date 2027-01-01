@@ -2,6 +2,14 @@
 
 # Edit History
 
+- **2027-01-01 21:36:34 GMT+5:30** (night) [T19e]: Credit Gemini for the 22 human and alien spacecraft and weapon models in d4c1b8c and their T28a–d integration through c1f1252.
+  - Modified: `memory-bank/implementation-details/spacecraft-and-weaponry.md`
+- **2027-01-01 21:29:27 GMT+5:30** (night) [T27b]: Reopened for unsupported standing under gravity only. Preserve the deliberate zero-G launch so chamber occupants visibly drift and rotate. Reviewed T27c navigation and T28a loadout docs.
+  - Modified: `memory-bank/implementation-details/physics.md`
+  - Modified: `memory-bank/implementation-details/unified-physics-plan.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/mobile-controls.md`
+  - Created: `memory-bank/edits/2027-01-01/212847-T27b.md`
 - **2027-01-01 20:53:23 GMT+5:30** (evening) [T28d]: Staged all 22 new spacecraft & weaponry GLBs into build-android.sh (81 unique art/ GLBs, 85 total .bytes models), built and v2/v3-verified signed Builds/Asterion.apk (90M, org.periapsis.asterion 0.8.8-10 / versionCode=39) with all 22 new assets/<id>.bytes confirmed present. Updated spacecraft-and-weaponry.md, asset-pipeline.md, shuttle-flight.md, and techContext.md. On-device OnePlus Nord 4 perf_bench.gd run remains open (no adb device attached).
   - Modified: `build-android.sh`
   - Modified: `memory-bank/implementation-details/spacecraft-and-weaponry.md`
