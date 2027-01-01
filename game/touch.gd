@@ -532,10 +532,19 @@ func draw_wheel():
  var has_med: bool = game.get("medkits")!=null
  var med_sub := "%d/%d"%[game.medkits,game.MEDKIT_MAX] if has_med else "N/A"
  var save_sub := "LOCKED" if game.get("breach")!=null else "SLOT"
+ var sp0: Dictionary = game.active_weapon_spec(0) if game.has_method("active_weapon_spec") else {}
+ var sp1: Dictionary = game.active_weapon_spec(1) if game.has_method("active_weapon_spec") else {}
+ var sp2: Dictionary = game.active_weapon_spec(2) if game.has_method("active_weapon_spec") else {}
+ var lbl0: String = str(sp0.get("short_label", "RIFLE"))
+ var lbl1: String = str(sp1.get("short_label", "PISTOL"))
+ var lbl2: String = str(sp2.get("short_label", "SCANNER"))
+ var sub1 := "READY" if int(sp1.get("mag_size", 8)) == 0 else ("%d/%d" % [game.ammo[1], game.reserve[1]])
+ var k2 := str(sp2.get("kind", "scanner"))
+ var sub2 := ("%d LEFT" % int(game.utility_ammo.get(str(sp2.get("id", "")), 0))) if k2 in ["grenade", "singularity"] else "MAG-TOOL"
  var items := [
-  ["RIFLE","%d/%d"%[game.ammo[0],game.reserve[0]],game.slot==0],
-  ["PISTOL","%d/%d"%[game.ammo[1],game.reserve[1]],game.slot==1],
-  ["SCANNER","MAG-TOOL",game.slot==2],
+  [lbl0,"%d/%d"%[game.ammo[0],game.reserve[0]],game.slot==0],
+  [lbl1,sub1,game.slot==1],
+  [lbl2,sub2,game.slot==2],
   ["LIGHT","ON" if game.lamp.visible else "OFF",game.lamp.visible],
   ["FIRST AID",med_sub,has_med and game.medkits>0 and game.vitality.health(game.pilot)<100.0],
   ["SAVE",save_sub,false]]
@@ -613,7 +622,8 @@ func _draw():
   if code==KEY_SHIFT and game.held:
    caption = "TURN"
   if code==KEY_F:
-   caption = "THROW" if game.held else ("SCAN" if game.slot==2 else "FIRE")
+   var skind := str(game.active_weapon_spec(game.slot).get("kind", "hitscan")) if game.has_method("active_weapon_spec") else "hitscan"
+   caption = "THROW" if (game.held or skind in ["grenade", "singularity"]) else ("SLASH" if skind == "melee" else ("SCAN" if game.slot == 2 else "FIRE"))
   glyph(code,c-Vector2(0,radius*.21),accent)
   text_at(c+Vector2(0,radius*.36),caption,19 if radius>=50 else 15,Color(WHITE,accent.a))
  if wheel_open and mode==PLAY:

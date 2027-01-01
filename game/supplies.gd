@@ -247,9 +247,15 @@ func resupply_ammo(id: String) -> bool:
 	if stock.rifle <= 0 and stock.pistol <= 0:
 		game.info("Cargo Armory empty")
 		return false
-	var need_r: int = game.RESERVE_MAX[0] - game.reserve[0]
-	var need_p: int = game.RESERVE_MAX[1] - game.reserve[1]
-	if need_r <= 0 and need_p <= 0:
+	var max_r: int = game.slot_reserve_max(0) if game.has_method("slot_reserve_max") else int(game.RESERVE_MAX[0])
+	var max_p: int = game.slot_reserve_max(1) if game.has_method("slot_reserve_max") else int(game.RESERVE_MAX[1])
+	var need_r: int = max_r - game.reserve[0]
+	var need_p: int = max_p - game.reserve[1]
+	var gren_topped := false
+	if game.get("utility_ammo") is Dictionary and int(game.utility_ammo.get("human_grenade", 0)) < 3:
+		game.utility_ammo["human_grenade"] = 3
+		gren_topped = true
+	if need_r <= 0 and need_p <= 0 and not gren_topped:
 		game.info("Ammunition reserves full")
 		return false
 	var got_r: int = mini(need_r, stock.rifle)
@@ -322,6 +328,14 @@ func _remove_drop_at(index: int):
 	drops.remove_at(index)
 
 func on_alien_defeated(world_pos: Vector3):
+	if game != null and game.has_method("unlock_weapon"):
+		var wc = preload("res://weapon_catalog.gd")
+		for aid in wc.alien_ids():
+			if game.unlock_weapon(aid):
+				var label := str(wc.spec(aid).get("label", aid))
+				game.station.note("Salvaged alien weapon: " + label)
+				game.info("SALVAGED: " + label + " (Armory)")
+				break
 	if rng.randf() > COMBAT_DROP_CHANCE:
 		return
 	var w_rifle := 0.45
@@ -374,7 +388,8 @@ func collect_drop(index: int, silent_if_full := false) -> bool:
 	var gained := 0
 	match kind:
 		"rifle_ammo":
-			var need_r: int = game.RESERVE_MAX[0] - game.reserve[0]
+			var max_r: int = game.slot_reserve_max(0) if game.has_method("slot_reserve_max") else int(game.RESERVE_MAX[0])
+			var need_r: int = max_r - game.reserve[0]
 			if need_r <= 0:
 				if not silent_if_full:
 					game.info("Rifle reserve full")
@@ -382,7 +397,8 @@ func collect_drop(index: int, silent_if_full := false) -> bool:
 			gained = mini(int(entry.amount), need_r)
 			game.reserve[0] += gained
 		"pistol_ammo":
-			var need_p: int = game.RESERVE_MAX[1] - game.reserve[1]
+			var max_p: int = game.slot_reserve_max(1) if game.has_method("slot_reserve_max") else int(game.RESERVE_MAX[1])
+			var need_p: int = max_p - game.reserve[1]
 			if need_p <= 0:
 				if not silent_if_full:
 					game.info("Pistol reserve full")

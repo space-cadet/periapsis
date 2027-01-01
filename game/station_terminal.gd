@@ -2,10 +2,11 @@ extends CanvasLayer
 
 const Map = preload("res://station_map.gd")
 const Settings = preload("res://api_settings.gd")
+const WeaponCatalog = preload("res://weapon_catalog.gd")
 const ICE := Color("80e4ed")
 const WHITE := Color("e5f4f5")
 const AMBER := Color("ffbd79")
-const TABS := ["Profile","Map","Residents","Journal","Actions","Settings"]
+const TABS := ["Profile","Map","Residents","Journal","Armory","Actions","Settings"]
 var game
 var state
 var page := ""
@@ -220,12 +221,13 @@ func open(tab := "Profile"):
   settings()
   return
  for i in TABS.size():
-  button(TABS[i],32+i*173,94,163,open.bind(TABS[i]),tab==TABS[i])
+  button(TABS[i],32+i*148,94,140,open.bind(TABS[i]),tab==TABS[i])
  match tab:
   "Profile": profile()
   "Map": chart()
   "Residents": directory()
   "Journal": journal()
+  "Armory": armory()
   "Actions": actions()
   "Settings": settings()
   "Pip","Anya": messages(0 if tab=="Pip" else 1)
@@ -439,11 +441,58 @@ func flip(delta: int):
  log_offset += delta
  open("Journal")
 
+func armory():
+ var titles := ["PRIMARY  ·  SLOT 1", "SECONDARY  ·  SLOT 2", "UTILITY / ORDNANCE  ·  SLOT 3"]
+ var slot_ys := [160, 344, 466]
+ var slot_hs := [174, 112, 112]
+ for s in 3:
+  card(32, slot_ys[s], 1032, slot_hs[s], titles[s])
+  var ids := WeaponCatalog.ids_for_slot(s)
+  var active_id: String = game.active_weapon_id(s) if game.has_method("active_weapon_id") else WeaponCatalog.DEFAULT_LOADOUT[s]
+  var cols := 3
+  for i in ids.size():
+   var wid := ids[i]
+   var sp := WeaponCatalog.spec(wid)
+   var unlocked: bool = wid in game.unlocked_weapons if game.get("unlocked_weapons") is Array else bool(sp.get("starter", false))
+   var r := i / cols
+   var c := i % cols
+   var caption := str(sp.get("label", wid))
+   if not unlocked:
+    caption += " [LOCKED]"
+   elif str(sp.get("faction", "human")) == "alien":
+    caption += " *"
+   var btn := button(caption, 48 + c * 336, slot_ys[s] + 40 + r * 60, 322, _equip_armory_weapon.bind(s, wid), active_id == wid and unlocked, 48)
+   btn.disabled = not unlocked
+ var locked_left := false
+ for aid in WeaponCatalog.alien_ids():
+  if not (aid in game.unlocked_weapons):
+   locked_left = true
+   break
+ button("Unlock all alien salvage" if locked_left else "All alien salvage unlocked", 32, 588, 340, _unlock_all_alien, false, 44).disabled = not locked_left
+ label("Select gear for the 3-slot belt. Defeating breach attackers also unlocks alien salvage (*).", 392, 598, 670, 14, Color("96b8c4"))
+
+func _equip_armory_weapon(slot_idx: int, wid: String):
+ if game.has_method("set_slot_weapon") and game.set_slot_weapon(slot_idx, wid, true):
+  game.equip(slot_idx)
+  var sp := WeaponCatalog.spec(wid)
+  game.info("Equipped %s" % str(sp.get("label", wid)))
+ open("Armory")
+
+func _unlock_all_alien():
+ if game.has_method("unlock_weapon"):
+  for aid in WeaponCatalog.alien_ids():
+   game.unlock_weapon(aid)
+  game.info("All alien salvage unlocked in Armory")
+ open("Armory")
+
 func actions():
  var plaza: bool = game.in_atrium()
  var active: bool = game.breach!=null
  card(32,166,1032,122,"EQUIPMENT & SUIT")
- var gear := [["Rifle",KEY_1,game.slot==0],["Pistol",KEY_2,game.slot==1],["Scanner",KEY_3,game.slot==2],["Light",KEY_L,game.lamp.visible],["Mag-boots: "+("ON" if game.boots else "OFF"),KEY_B,game.boots]]
+ var l0: String = str(game.active_weapon_spec(0).get("short_label","Rifle")).capitalize() if game.has_method("active_weapon_spec") else "Rifle"
+ var l1: String = str(game.active_weapon_spec(1).get("short_label","Pistol")).capitalize() if game.has_method("active_weapon_spec") else "Pistol"
+ var l2: String = "Scanner" if (game.has_method("active_weapon_id") and game.active_weapon_id(2)=="mag_tool") else (str(game.active_weapon_spec(2).get("short_label","Scanner")).capitalize() if game.has_method("active_weapon_spec") else "Scanner")
+ var gear := [[l0,KEY_1,game.slot==0],[l1,KEY_2,game.slot==1],[l2,KEY_3,game.slot==2],["Light",KEY_L,game.lamp.visible],["Mag-boots: "+("ON" if game.boots else "OFF"),KEY_B,game.boots]]
  for i in gear.size():
   button(gear[i][0],46+i*202,212,192,perform.bind(gear[i][1]),gear[i][2],54)
  card(32,300,1032,136,"STATION & SCENARIOS")

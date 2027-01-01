@@ -335,16 +335,18 @@ func player_shot(hit: Dictionary,direction: Vector3):
  var target := closest_segment_target(start,end,hit,true,true,false)
  if target.is_empty():
   return
- var amount := 10.0 if game.slot==0 else 6.0
+ var wspec: Dictionary = game.active_weapon_spec(game.slot) if game.has_method("active_weapon_spec") else {}
+ var alien_dmg := float(wspec.get("dmg_alien", 2.0 if game.slot==0 else 1.0))
+ var imp_ns := float(wspec.get("impulse_ns", MaterialBody.weapon_impulse(game.slot)))
  var cause := "rifle fire" if game.slot==0 else "secondary fire"
  if target.kind=="alien":
   if attackers.has(target.actor):
    attackers[target.actor].mind.on_damaged((global_basis.inverse()*direction).normalized(),elapsed,target.actor.position,game.gravity_index)
-  damage(target.actor,2.0 if game.slot==0 else 1.0,cause)
+  damage(target.actor,alien_dmg,cause)
   if is_instance_valid(target.actor) and attackers.has(target.actor) and target.actor is RigidBody3D:
    var rb_al: RigidBody3D = target.actor
    rb_al.sleeping = false
-   rb_al.apply_impulse(direction.normalized() * MaterialBody.weapon_impulse(game.slot), to_global(target.point) - rb_al.global_position)
+   rb_al.apply_impulse(direction.normalized() * imp_ns, to_global(target.point) - rb_al.global_position)
    attackers[rb_al]["stun_until"] = maxf(float(attackers[rb_al].get("stun_until", 0.0)), elapsed + 0.14)
   var station = game.get("station")
   if station!=null:

@@ -2,6 +2,18 @@
 
 # Edit History
 
+- **2027-01-01 20:41:34 GMT+5:30** (evening) [T28a]: Completed T28a handheld armory: weapon_catalog.gd (12 handheld/utility weapons preserving legacy baseline rifle/pistol stats), throwable_ordnance.gd (Jolt human_grenade and alien_singularity_orb with pull_force tuned to 120.0), lab/atrium/breach/supplies/touch/station_terminal/checkpoint integration, and weapon_armory_test.gd. Verified 9/9 headless Godot suites pass sequentially.
+  - Created: `game/weapon_catalog.gd`
+  - Created: `game/throwable_ordnance.gd`
+  - Created: `game/tests/weapon_armory_test.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/breach.gd`
+  - Modified: `game/supplies.gd`
+  - Modified: `game/touch.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `game/checkpoint.gd`
+  - Modified: `memory-bank/implementation-details/spacecraft-and-weaponry.md`
 - **2027-01-01 20:32:33 GMT+5:30** (evening) [T19e]: Built, redesigned (smooth human_freighter and stealth UAV human_recon_drone), 3-round visually QA'd (PASS), and Godot 4.8 verified (FLEET_ARMORY_VERIFY 22/22) standalone 22-model human & alien spacecraft/weaponry catalog (~18.7 MB GLBs, 88 EEVEE renders, 2 contact sheets, 2 Metal 4.0 lineups); created umbrella task T28 (T28a-T28d) and synced knowledge docs.
   - Created: `tools/fleet_armory_common.py`
   - Created: `tools/human_spacecraft.py`

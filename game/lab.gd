@@ -1,6 +1,8 @@
 extends Node3D
 
 const MaterialBody := preload("res://material_body.gd")
+const WeaponCatalog := preload("res://weapon_catalog.gd")
+const ThrowableOrdnance := preload("res://throwable_ordnance.gd")
 const G = [9.81, 3.71, 1.62, 0.0]
 const WORLDS = ["EARTH", "MARS", "MOON", "ZERO G"]
 const ITEMS = ["RIFLE", "PISTOL", "SCANNER"]
@@ -54,7 +56,12 @@ const RESERVE_START := [36,24]
 const RESERVE_MAX := [60,40]
 var ammo := [12,8]
 var reserve := [36,24]
+var loadout: Array[String] = ["rifle", "pistol", "mag_tool"]
+var unlocked_weapons: Array[String] = WeaponCatalog.starter_unlocked()
+var utility_ammo := {"human_grenade": 3, "alien_singularity_orb": 2}
+var ordnance: Node3D
 var weapon_meshes := {}
+var _tracer_nodes: Array[Dictionary] = []
 var cooldown := 0.0
 var timer := 0.0
 var gripping := false
@@ -172,6 +179,9 @@ func _ready():
  head.add_child(equipment)
  suit.make_sleeves(head)
  equip(0)
+ ordnance = ThrowableOrdnance.new()
+ ordnance.name = "ThrowableOrdnance"
+ add_child(ordnance)
  for label in [hud,notice,cross]:
   add_child(label)
   label.add_theme_font_size_override("font_size",18)
@@ -195,10 +205,74 @@ func _ready():
  if test_mode:
   verify()
 
+func active_weapon_id(slot_idx := -1) -> String:
+ var idx := slot if slot_idx < 0 else slot_idx
+ if idx >= 0 and idx < loadout.size():
+  return loadout[idx]
+ return WeaponCatalog.DEFAULT_LOADOUT[clampi(idx, 0, 2)]
+
+func active_weapon_spec(slot_idx := -1) -> Dictionary:
+ return WeaponCatalog.spec(active_weapon_id(slot_idx))
+
+func slot_mag_size(slot_idx: int) -> int:
+ return int(active_weapon_spec(slot_idx).get("mag_size", 0))
+
+func slot_reserve_max(slot_idx: int) -> int:
+ return int(active_weapon_spec(slot_idx).get("reserve_max", 0))
+
+func unlock_weapon(id: String) -> bool:
+ if not WeaponCatalog.has_id(id) or id in unlocked_weapons:
+  return false
+ unlocked_weapons.append(id)
+ var sp := WeaponCatalog.spec(id)
+ if int(sp.get("slot_group", 0)) == 2 and str(sp.get("kind", "")) in ["grenade", "singularity"]:
+  utility_ammo[id] = maxi(int(utility_ammo.get(id, 0)), int(sp.get("reserve_start", 2)))
+ return true
+
+func set_slot_weapon(slot_idx: int, id: String, refill := true) -> bool:
+ if slot_idx < 0 or slot_idx >= 3 or not WeaponCatalog.has_id(id):
+  return false
+ var sp := WeaponCatalog.spec(id)
+ if int(sp.get("slot_group", -1)) != slot_idx:
+  return false
+ if not (id in unlocked_weapons):
+  return false
+ loadout[slot_idx] = id
+ if slot_idx < 2:
+  if refill:
+   ammo[slot_idx] = int(sp.get("mag_size", 0))
+   reserve[slot_idx] = int(sp.get("reserve_start", 0))
+  else:
+   ammo[slot_idx] = clampi(ammo[slot_idx], 0, int(sp.get("mag_size", 0)))
+   reserve[slot_idx] = clampi(reserve[slot_idx], 0, int(sp.get("reserve_max", 0)))
+ elif str(sp.get("kind", "")) in ["grenade", "singularity"] and refill:
+  utility_ammo[id] = maxi(int(utility_ammo.get(id, 0)), int(sp.get("reserve_start", 2)))
+ if slot == slot_idx:
+  equip(slot)
+ return true
+
+func cycle_slot_weapon(slot_idx: int) -> String:
+ var pool := WeaponCatalog.ids_for_slot(slot_idx)
+ var avail: Array[String] = []
+ for wid in pool:
+  if wid in unlocked_weapons:
+   avail.append(wid)
+ if avail.is_empty():
+  return active_weapon_id(slot_idx)
+ var cur := active_weapon_id(slot_idx)
+ var next_idx := (avail.find(cur) + 1) % avail.size()
+ set_slot_weapon(slot_idx, avail[next_idx], true)
+ return avail[next_idx]
+
 func _load_weapon_meshes(slot_idx: int) -> Array:
- if weapon_meshes.has(slot_idx):
-  return weapon_meshes[slot_idx]
- var candidates: Array = [["rifle"],["pistol"],["mag_tool","scanner"]][slot_idx]
+ var wid := active_weapon_id(slot_idx)
+ if weapon_meshes.has(wid):
+  return weapon_meshes[wid]
+ var sp := WeaponCatalog.spec(wid)
+ var model_id := str(sp.get("model_id", wid))
+ var candidates: Array = [model_id]
+ if model_id == "mag_tool":
+  candidates.append("scanner")
  var art_loader = preload("res://art_model.gd")
  var turn := Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
  var entries := []
@@ -220,7 +294,7 @@ func _load_weapon_meshes(slot_idx: int) -> Array:
   scene.free()
   if not entries.is_empty():
    break
- weapon_meshes[slot_idx] = entries
+ weapon_meshes[wid] = entries
  return entries
 
 func equip(index: int):
@@ -326,6 +400,57 @@ func impulse(force: Vector3):
  if not boots or not pilot.is_on_floor():
   pilot.velocity -= force/pilot_mass_kg()
 
+func _spawn_beam(start_pt: Vector3, end_pt: Vector3, tint: Color, radius := 0.018):
+ var delta := end_pt - start_pt
+ var dist := delta.length()
+ if dist < 0.05:
+  return
+ var mi := MeshInstance3D.new()
+ var cm := CylinderMesh.new()
+ cm.top_radius = radius
+ cm.bottom_radius = radius
+ cm.height = dist
+ mi.mesh = cm
+ var mat := StandardMaterial3D.new()
+ mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+ mat.albedo_color = tint
+ mi.material_override = mat
+ add_child(mi)
+ var mid := (start_pt + end_pt) * 0.5
+ var up := delta.normalized()
+ var basis := Basis()
+ basis.y = up
+ var ref := Vector3.RIGHT if absf(up.dot(Vector3.RIGHT)) < 0.9 else Vector3.FORWARD
+ basis.x = up.cross(ref).normalized()
+ basis.z = basis.x.cross(up).normalized()
+ mi.global_transform = Transform3D(basis, mid)
+ var tw := create_tween()
+ tw.tween_property(mi, "scale", Vector3(0.05, 1.0, 0.05), 0.14)
+ tw.tween_callback(mi.queue_free)
+
+func _dispatch_shot_hit(hit: Dictionary, shot_dir: Vector3, wspec: Dictionary, apply_rigid_imp := true):
+ if get("station"):
+  var stats = get("station").stats
+  if drill.counter.visible and get("breach")==null and drill.bots.has(hit.get("collider")):
+   stats.hits += 1
+ if get("breach")!=null and has_method("atrium_shot"):
+  call("atrium_shot",hit,shot_dir)
+ elif drill and drill.counter.visible:
+  drill.shoot(hit,shot_dir)
+ elif has_method("atrium_shot"):
+  call("atrium_shot",hit,shot_dir)
+ if apply_rigid_imp and hit.get("collider") is RigidBody3D:
+  var hit_rb: RigidBody3D = hit.collider
+  var managed: bool = hit_rb.has_meta("physics_actor") or (get("drill") != null and drill.bots.has(hit_rb)) or (get("breach") != null and get("breach").attackers.has(hit_rb))
+  if not managed:
+   var imp_ns := float(wspec.get("impulse_ns", MaterialBody.weapon_impulse(slot)))
+   hit_rb.apply_impulse(shot_dir * imp_ns, hit.position - hit_rb.global_position)
+  if hit_rb.has_meta("active_humanoid"):
+   var ah_hit = hit_rb.get_meta("active_humanoid")
+   if ah_hit != null and ah_hit.has_method("on_external_impact"):
+    var imp_len := float(wspec.get("impulse_ns", MaterialBody.weapon_impulse(slot)))
+    ah_hit.on_external_impact(imp_len, hit_rb == ah_hit.head)
+
 func fire():
  if orbit:
   orbit = false
@@ -358,13 +483,49 @@ func fire():
    _release_held()
   cooldown = 0.4
   return
- var hit := ray(Vector3.FORWARD*50,7)
- if slot==2:
+ var wid := active_weapon_id(slot)
+ var wspec := WeaponCatalog.spec(wid)
+ var kind := str(wspec.get("kind", "hitscan"))
+ if kind == "scanner":
+  var hit := ray(Vector3.FORWARD*50,7)
   if hit:
    var target: Node = hit.collider
    var mass := "   %.0f kg"%target.mass if target is RigidBody3D else "   fixed"
    info("%.2f m"%head.global_position.distance_to(hit.position)+mass)
-  cooldown = 0.3
+  cooldown = float(wspec.get("cooldown", 0.3))
+  return
+ if kind in ["grenade", "singularity"]:
+  var left := int(utility_ammo.get(wid, 0))
+  if left <= 0:
+   if get("soundscape"):
+    get("soundscape").cue("Objects","clank",head.global_position,-12.0,1.9)
+   info("No %s left — resupply at armory" % str(wspec.get("label", wid)).to_lower())
+   return
+  utility_ammo[wid] = left - 1
+  if ordnance != null:
+   ordnance.launch(wid, head.global_position + direction * 0.55, direction)
+  suit.recoil_rate += float(wspec.get("recoil_rate", 1.5))
+  cooldown = float(wspec.get("cooldown", 0.75))
+  impulse(direction * float(wspec.get("impulse_ns", 10.0)))
+  info("%s thrown (%d left)" % [str(wspec.get("label", wid)), utility_ammo[wid]])
+  return
+ if kind == "melee":
+  var reach := float(wspec.get("range_m", 2.8))
+  var mhit := ray(Vector3.FORWARD * reach, 7)
+  if get("breach") != null:
+   get("breach").emit_sound(head.global_position, float(wspec.get("noise", 8.0)), "shot")
+  if get("station"):
+   get("station").stats.shots += 1
+  if mhit:
+   _dispatch_shot_hit(mhit, direction, wspec, true)
+  elif get("drill") != null:
+   drill.sparks(head.global_position + direction * 1.4, -direction, 8, wspec.get("vfx_color", Color("b64aff")))
+  if get("soundscape"):
+   get("soundscape").cue("Objects","lift",head.global_position,-6.0,float(wspec.get("pitch", 1.9)))
+  suit.recoil_rate += float(wspec.get("recoil_rate", 2.2))
+  cooldown = float(wspec.get("cooldown", 0.4))
+  impulse(direction * float(wspec.get("impulse_ns", 14.0)))
+  head.rotation.x = minf(1.45, head.rotation.x + float(wspec.get("kick", 0.014)))
   return
  if ammo[slot]==0:
   if reserve[slot]>0:
@@ -376,43 +537,61 @@ func fire():
   return
  ammo[slot]-=1
  if get("breach")!=null:
-  get("breach").emit_sound(head.global_position,24.0 if slot==0 else 16.0,"shot")
+  get("breach").emit_sound(head.global_position, float(wspec.get("noise", 24.0 if slot==0 else 16.0)), "shot")
  if get("station"):
-  var stats = get("station").stats
-  stats.shots += 1
-  if drill.counter.visible and get("breach")==null and drill.bots.has(hit.get("collider")):
-   stats.hits += 1
- if get("breach")!=null and has_method("atrium_shot"):
-  call("atrium_shot",hit,direction)
- elif drill and drill.counter.visible:
-  drill.shoot(hit,direction)
- elif has_method("atrium_shot"):
-  call("atrium_shot",hit,direction)
- suit.recoil_rate += 2.1 if slot==0 else 1.45
- cooldown = 0.17 if slot==0 else 0.32
- var shot := direction * MaterialBody.weapon_impulse(slot)
- impulse(shot)
- if hit.get("collider") is RigidBody3D:
-  var hit_rb: RigidBody3D = hit.collider
-  var managed: bool = hit_rb.has_meta("physics_actor") or (get("drill") != null and drill.bots.has(hit_rb)) or (get("breach") != null and get("breach").attackers.has(hit_rb))
-  if not managed:
-   hit_rb.apply_impulse(shot,hit.position-hit_rb.global_position)
-  if hit_rb.has_meta("active_humanoid"):
-   var ah_hit = hit_rb.get_meta("active_humanoid")
-   if ah_hit != null and ah_hit.has_method("on_external_impact"):
-    ah_hit.on_external_impact(shot.length(), hit_rb == ah_hit.head)
- head.rotation.x = minf(1.45,head.rotation.x+0.021)
+  get("station").stats.shots += 1
+ var imp_ns := float(wspec.get("impulse_ns", MaterialBody.weapon_impulse(slot)))
+ if kind == "pellet":
+  var pellets := maxi(1, int(wspec.get("pellets", 6)))
+  var spread := float(wspec.get("spread", 0.06))
+  for i in pellets:
+   var ang := TAU * float(i) / float(pellets)
+   var ring_r := spread * (0.35 if i == 0 else 1.0)
+   var local_dir := Vector3(cos(ang) * ring_r, sin(ang) * ring_r, -1.0).normalized()
+   var world_dir := (head.global_basis * local_dir).normalized()
+   var phit := ray(local_dir * 50.0, 7)
+   _dispatch_shot_hit(phit, world_dir, wspec, true)
+ elif kind == "pierce":
+  var pierce_max := maxi(1, int(wspec.get("pierce_max", 4)))
+  var excludes: Array = [pilot.get_rid()]
+  var last_end := head.global_position + direction * 50.0
+  for p_i in pierce_max:
+   var q := PhysicsRayQueryParameters3D.create(head.global_position, head.global_position + direction * 50.0, 7, excludes)
+   var phit := get_world_3d().direct_space_state.intersect_ray(q)
+   if phit.is_empty():
+    break
+   last_end = phit.position
+   _dispatch_shot_hit(phit, direction, wspec, true)
+   var col_obj = phit.get("collider")
+   if col_obj is StaticBody3D and (col_obj as StaticBody3D).collision_layer == 1:
+    break
+   if col_obj is CollisionObject3D:
+    excludes.append((col_obj as CollisionObject3D).get_rid())
+   else:
+    break
+  _spawn_beam(head.global_position + head.global_basis * Vector3(0.14, -0.10, -0.45), last_end, wspec.get("vfx_color", Color("62f2ff")), 0.018)
+ else:
+  var hit := ray(Vector3.FORWARD*50,7)
+  _dispatch_shot_hit(hit, direction, wspec, true)
+ suit.recoil_rate += float(wspec.get("recoil_rate", 2.1 if slot==0 else 1.45))
+ cooldown = float(wspec.get("cooldown", 0.17 if slot==0 else 0.32))
+ impulse(direction * imp_ns)
+ head.rotation.x = minf(1.45,head.rotation.x + float(wspec.get("kick", 0.021)))
 
 func reload() -> bool:
  var w := slot if slot<2 else weapon
- var need: int = MAG_SIZE[w]-ammo[w]
+ var mag_max := slot_mag_size(w)
+ if mag_max <= 0:
+  info("No reload needed")
+  return false
+ var need: int = mag_max - ammo[w]
  if need<=0:
   info("Magazine full")
   return false
  if reserve[w]<=0:
   if get("soundscape"):
    get("soundscape").cue("Objects","clank",head.global_position,-12.0,1.9)
-  info("No %s reserve ammo"%ITEMS[w].to_lower())
+  info("No %s reserve ammo"%str(active_weapon_spec(w).get("label", ITEMS[w])).to_lower())
   return false
  var take: int = mini(need,reserve[w])
  ammo[w] += take
@@ -420,7 +599,7 @@ func reload() -> bool:
  cooldown = maxf(cooldown,0.45)
  if get("soundscape"):
   get("soundscape").cue("Objects","clank",head.global_position,-8.0,1.45)
- info("Reloaded %s   %d / %d"%[ITEMS[w].to_lower(),ammo[w],reserve[w]])
+ info("Reloaded %s   %d / %d"%[str(active_weapon_spec(w).get("label", ITEMS[w])).to_lower(),ammo[w],reserve[w]])
  return true
 
 func _unhandled_input(event):

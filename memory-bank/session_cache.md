@@ -2,34 +2,26 @@
 
 # Session Cache
 
-- **Events Applied**: 1093
+- **Events Applied**: 1098
 - **Tasks Tracked**: 153
-- **Edits Recorded**: 263
+- **Edits Recorded**: 264
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
-- **Current Focus Task**: T28a
-- **Latest Activity**: 2027-01-01 20:32:33 GMT+5:30 [T19e] — Built, redesigned (smooth human_freighter and stealth UAV human_recon_drone), 3-round visually QA'd (PASS), and Godot 4.8 verified (FLEET_ARMORY_VERIFY 22/22) standalone 22-model human & alien spacecraft/weaponry catalog (~18.7 MB GLBs, 88 EEVEE renders, 2 contact sheets, 2 Metal 4.0 lineups); created umbrella task T28 (T28a-T28d) and synced knowledge docs.
+- **Current Focus Task**: T28b
+- **Latest Activity**: 2027-01-01 20:41:34 GMT+5:30 [T28a] — Completed T28a handheld armory: weapon_catalog.gd (12 handheld/utility weapons preserving legacy baseline rifle/pistol stats), throwable_ordnance.gd (Jolt human_grenade and alien_singularity_orb with pull_force tuned to 120.0), lab/atrium/breach/supplies/touch/station_terminal/checkpoint integration, and weapon_armory_test.gd. Verified 9/9 headless Godot suites pass sequentially.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 20:32:33 GMT+5:30
-- **Summary**: 22-model human & alien spacecraft/weaponry catalog verified (PASS, Godot 22/22) and T28a-T28d integration plan recorded alongside completed T23a/T27c. Ready to implement T28a Handheld Armory (weapon_catalog.gd, throwable_ordnance.gd, Armory tab).
+- **Recorded**: 2027-01-01 20:41:34 GMT+5:30
+- **Summary**: T28a handheld armory complete and verified (9/9 sequential suites). Starting T28b Bay 01 playable fleet, articulated turrets, and orbital landmarks.
 
 ### Next
 
-- Implement T28a: data-driven handheld armory (weapon_catalog.gd, throwable_ordnance.gd, Armory tab, alien salvage, weapon_armory_test.gd)
-- Implement T28b: Bay 01 playable fleet (ship_catalog.gd), modular ship turrets, and orbital landmarks
-- Implement T28c: Active Jolt orbital combat & alien breach dropships (orbital_encounters.gd)
-- Implement T28d: Android APK staging (build-android.sh) and Nord 4 perf_bench.gd profiling
-- Also pending from physics track: T27d Tier-0/Tier-1 Physical LOD and T27e pilot/exoskeleton momentum parity
+- Implement game/ship_catalog.gd, Bay 01 hull/turret swapping in shuttle_dock.gd, and orbital landmarks in shuttle_course.gd
 
 ### References
 
 - `memory-bank/implementation-details/spacecraft-and-weaponry.md`
-- `memory-bank/implementation-details/asset-pipeline.md`
-- `memory-bank/implementation-details/3d-model-generation.md`
-- `memory-bank/implementation-details/shuttle-flight.md`
-- `memory-bank/systemPatterns.md`
 
 ## Active Tasks
 
@@ -134,9 +126,8 @@
 - **T27** (in_progress): Unified game-wide physics
 - **T27d** (pending): Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling
 - **T27e** (pending): Two-way pilot and exoskeleton momentum and mass parity
-- **T28** (pending): Spacecraft fleet and human/alien weaponry integration
-- **T28a** (pending): Data-driven handheld armory, Zero-G recoil, throwables and alien salvage
-- **T28b** (pending): Bay 01 playable fleet, modular ship hardpoints and orbital landmarks
+- **T28** (in_progress): Spacecraft fleet and human/alien weaponry integration
+- **T28b** (in_progress): Bay 01 playable fleet, modular ship hardpoints and orbital landmarks
 - **T28c** (pending): Active Jolt orbital combat and alien breach dropships
 - **T28d** (pending): Android APK asset staging, tests and Nord 4 profiling
 - **T3** (in_progress): First playable boarding

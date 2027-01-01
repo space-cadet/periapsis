@@ -34,6 +34,12 @@ func save_game(game, automatic := false):
   "held":game.cargo.find(game.held),"third":game.third,"orbit":game.orbit,"angles":game.orbit_angles,
   "movement":game.movement_snapshot()
  }
+ if game.get("loadout") is Array:
+  data["loadout"] = game.loadout.duplicate()
+ if game.get("unlocked_weapons") is Array:
+  data["unlocked_weapons"] = game.unlocked_weapons.duplicate()
+ if game.get("utility_ammo") is Dictionary:
+  data["utility_ammo"] = game.utility_ammo.duplicate()
  if in_dock and game.has_method("shuttle_save_snapshot"):
   var shuttle_snap: Dictionary = game.shuttle_save_snapshot()
   if not shuttle_snap.is_empty():
@@ -74,18 +80,43 @@ func valid(data,game) -> bool:
  for entry in data.bodies:
   if not entry is Array or entry.size()!=3 or not entry[0] is Transform3D or not entry[1] is Vector3 or not entry[2] is Vector3:
    return false
+ var wc = preload("res://weapon_catalog.gd")
+ var saved_loadout: Array = wc.DEFAULT_LOADOUT
+ if data.has("loadout"):
+  if not (data.loadout is Array) or data.loadout.size() != 3:
+   return false
+  for i in 3:
+   var wid = data.loadout[i]
+   if not (wid is String) or not wc.has_id(wid) or int(wc.spec(wid).get("slot_group", -1)) != i:
+    return false
+  saved_loadout = data.loadout
+ if data.has("unlocked_weapons"):
+  if not (data.unlocked_weapons is Array):
+   return false
+  for wid in data.unlocked_weapons:
+   if not (wid is String) or not wc.has_id(wid):
+    return false
+ if data.has("utility_ammo"):
+  if not (data.utility_ammo is Dictionary):
+   return false
+  for k in data.utility_ammo.keys():
+   var v = data.utility_ammo[k]
+   if not (k is String) or not wc.has_id(k) or not (v is int) or v < 0 or v > 20:
+    return false
  if not data.ammo is Array or data.ammo.size()!=2:
   return false
  for i in 2:
   var count = data.ammo[i]
-  if not (count is int) or count<0 or count>game.MAG_SIZE[i]:
+  var max_mag: int = int(wc.spec(str(saved_loadout[i])).get("mag_size", game.MAG_SIZE[i]))
+  if not (count is int) or count<0 or count>max_mag:
    return false
  if data.has("reserve"):
   if not data.reserve is Array or data.reserve.size()!=2:
    return false
   for i in 2:
    var res = data.reserve[i]
-   if not (res is int or (res is float and is_finite(res))) or res<0 or res>game.RESERVE_MAX[i]:
+   var max_res: int = int(wc.spec(str(saved_loadout[i])).get("reserve_max", game.RESERVE_MAX[i]))
+   if not (res is int or (res is float and is_finite(res))) or res<0 or res>max_res:
     return false
  return data.pilot is Transform3D and data.head is Transform3D and data.velocity is Vector3 and data.angles is Vector2 and data.gravity in range(4) and data.slot in range(3) and data.weapon in range(2) and data.held in range(-1,game.cargo.size()) and data.movement is Dictionary and game.valid_movement(data.movement)
 
@@ -110,6 +141,28 @@ func restore_game(game, automatic := false):
  game.head.transform = data.head
  game.boots = data.boots
  game.lamp.visible = data.lamp
+ var wc = preload("res://weapon_catalog.gd")
+ if game.get("unlocked_weapons") is Array:
+  game.unlocked_weapons.clear()
+  if data.has("unlocked_weapons"):
+   for wid in data.unlocked_weapons:
+    game.unlocked_weapons.append(str(wid))
+  else:
+   for wid in wc.starter_unlocked():
+    game.unlocked_weapons.append(wid)
+ if game.get("loadout") is Array:
+  var loaded_lo: Array = data.get("loadout", wc.DEFAULT_LOADOUT)
+  for i in 3:
+   game.loadout[i] = str(loaded_lo[i])
+   if not (game.loadout[i] in game.unlocked_weapons):
+    game.unlocked_weapons.append(game.loadout[i])
+ if game.get("utility_ammo") is Dictionary:
+  if data.has("utility_ammo"):
+   for k in data.utility_ammo.keys():
+    game.utility_ammo[str(k)] = int(data.utility_ammo[k])
+  else:
+   game.utility_ammo["human_grenade"] = 3
+   game.utility_ammo["alien_singularity_orb"] = 2
  game.ammo = [int(data.ammo[0]),int(data.ammo[1])]
  if data.has("reserve"):
   game.reserve = [int(data.reserve[0]),int(data.reserve[1])]

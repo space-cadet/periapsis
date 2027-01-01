@@ -1406,13 +1406,16 @@ func apply_resident_shot(actor: Node3D, hit_world: Vector3, direction: Vector3) 
  if mass <= 0.0:
   mass = 16.0
  var shot_dir := direction.normalized()
- var mag := MaterialBody.weapon_impulse(slot)
+ var wspec: Dictionary = active_weapon_spec(slot)
+ var mag := float(wspec.get("impulse_ns", MaterialBody.weapon_impulse(slot)))
  var local_impulse: Vector3 = parent_node.global_basis.inverse()*(shot_dir*mag)
  var hit_offset: Vector3 = parent_node.global_basis.inverse()*(hit_world-actor.global_position)
  physics.apply_impulse(local_impulse,mass,hit_offset)
- vitality.damage(actor,10.0 if slot==0 else 6.0,"rifle fire" if slot==0 else "secondary fire")
+ var res_dmg := float(wspec.get("dmg_resident", 10.0 if slot==0 else 6.0))
+ var cause := "rifle fire" if slot==0 else "secondary fire"
+ vitality.damage(actor,res_dmg,cause)
  residents.disposition(actor).scare(residents.clock,residents.to_local(actor.global_position),0.45,"shot")
- drill.sparks(hit_world,-shot_dir,12,Color("ff9e38"))
+ drill.sparks(hit_world,-shot_dir,12,wspec.get("vfx_color", Color("ff9e38")))
  drill.sound("clang",hit_world,-8)
  if breach and index==0:
   breach.jammed_until = breach.elapsed+1.7
