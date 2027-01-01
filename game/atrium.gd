@@ -793,6 +793,8 @@ func enter_shuttle_dock(from_save := false) -> bool:
  get_tree().root.add_child(dock)
  dock.select_ship(selected_ship_id, true)
  dock.select_turret(selected_turret_id)
+ if is_instance_valid(dock.encounters) and dock.encounters.has_signal("dropship_intercepted"):
+  dock.encounters.dropship_intercepted.connect(_on_orbital_dropship_intercepted)
  if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed"):
   dock.shuttle.flight_mode_changed.connect(_on_shuttle_flight_mode_changed)
  if dock.shuttle:
@@ -1169,13 +1171,25 @@ func _on_shuttle_board_changed(is_boarded: bool):
  if not restoring_shuttle and in_shuttle_dock():
   station.save()
 
+func _on_orbital_dropship_intercepted():
+ if has_method("unlock_weapon"):
+  var wc = preload("res://weapon_catalog.gd")
+  for aid in wc.alien_ids():
+   if unlock_weapon(aid):
+    station.note("Salvaged from Alien Weaver dropship: " + str(wc.spec(aid).get("label", aid)))
+    info("SALVAGED: " + str(wc.spec(aid).get("label", aid)) + " (Armory)")
+    break
+
 func return_from_shuttle_dock() -> bool:
  if not in_shuttle_dock():
   return false
  var dock = shuttle_dock
+ var trigger_breach: bool = bool(dock.get("pending_station_breach"))
  if dock.boarded:
   dock.exit_shuttle()
  shuttle_dock = null
+ if is_instance_valid(dock.encounters) and dock.encounters.has_signal("dropship_intercepted") and dock.encounters.dropship_intercepted.is_connected(_on_orbital_dropship_intercepted):
+  dock.encounters.dropship_intercepted.disconnect(_on_orbital_dropship_intercepted)
  if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed") and dock.shuttle.flight_mode_changed.is_connected(_on_shuttle_flight_mode_changed):
   dock.shuttle.flight_mode_changed.disconnect(_on_shuttle_flight_mode_changed)
  if dock.return_requested.is_connected(return_from_shuttle_dock):
@@ -1210,7 +1224,11 @@ func return_from_shuttle_dock() -> bool:
  station.previous = Vector3.INF
  if not restoring_shuttle:
   station.save()
- info("Returned to Atrium from Shuttle Dock")
+ if trigger_breach and breach == null:
+  toggle_breach()
+  info("BREACH ALERT: Alien Weaver dropship reached Asterion!")
+ else:
+  info("Returned to Atrium from Shuttle Dock")
  return true
 
 func switch_location():

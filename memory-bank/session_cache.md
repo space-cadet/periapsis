@@ -2,22 +2,22 @@
 
 # Session Cache
 
-- **Events Applied**: 1102
+- **Events Applied**: 1106
 - **Tasks Tracked**: 153
-- **Edits Recorded**: 265
+- **Edits Recorded**: 266
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
-- **Current Focus Task**: T28c
-- **Latest Activity**: 2027-01-01 20:45:28 GMT+5:30 [T28b] — Completed T28b Bay 01 playable fleet, articulated ship hardpoints, and external orbital landmarks: created ship_catalog.gd (4 hulls, 3 turrets), updated shuttle_flight.gd, shuttle_dock.gd, shuttle_course.gd (MooredCorvette, AlienMonolith, 4x SentinelPod, ambient freighter/recon drone), atrium.gd, station_terminal.gd (Bay 01 Fleet & Turrets Armory mode), checkpoint.gd, and fleet_hardpoints_test.gd. Verified 7/7 sequential suites pass.
+- **Current Focus Task**: T28d
+- **Latest Activity**: 2027-01-01 20:52:24 GMT+5:30 [T28c] — Completed T28c active Jolt orbital combat and breach dropship handoff: created orbital_encounters.gd (opt-in alien_dart x2 + alien_weaver breach dropship armed with alien_beam_emitter & alien_plasma_mortar, KEY_F7/monolith/sentinel/Armory triggers, dropship_intercepted salvage unlock, breach_escalated -> Atrium toggle_breach()), wired into shuttle_dock.gd, atrium.gd, and station_terminal.gd, and verified 5/5 sequential suites pass.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 20:45:28 GMT+5:30
-- **Summary**: T28b Bay 01 fleet, turrets, and orbital landmarks complete and verified (7/7 sequential suites). Starting T28c active Jolt orbital encounters and breach handoff.
+- **Recorded**: 2027-01-01 20:52:24 GMT+5:30
+- **Summary**: T28c orbital combat and breach handoff complete and verified (5/5 sequential suites). Starting T28d Android APK staging and final Memory Bank sync.
 
 ### Next
 
-- Wire orbital_encounters.gd into shuttle_dock.gd, station_terminal.gd, and atrium.gd and verify orbital_encounters_test.gd plus regressions
+- Append 22 new GLB IDs to build-android.sh, build and verify signed Builds/Asterion.apk, and finalize docs/MB sync
 
 ### References
 
@@ -127,8 +127,7 @@
 - **T27d** (pending): Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling
 - **T27e** (pending): Two-way pilot and exoskeleton momentum and mass parity
 - **T28** (in_progress): Spacecraft fleet and human/alien weaponry integration
-- **T28c** (in_progress): Active Jolt orbital combat and alien breach dropships
-- **T28d** (pending): Android APK asset staging, tests and Nord 4 profiling
+- **T28d** (in_progress): Android APK asset staging, tests and Nord 4 profiling
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route
 - **T3b** (in_progress): Movement and aiming

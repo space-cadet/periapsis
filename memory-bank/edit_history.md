@@ -2,6 +2,13 @@
 
 # Edit History
 
+- **2027-01-01 20:52:24 GMT+5:30** (evening) [T28c]: Completed T28c active Jolt orbital combat and breach dropship handoff: created orbital_encounters.gd (opt-in alien_dart x2 + alien_weaver breach dropship armed with alien_beam_emitter & alien_plasma_mortar, KEY_F7/monolith/sentinel/Armory triggers, dropship_intercepted salvage unlock, breach_escalated -> Atrium toggle_breach()), wired into shuttle_dock.gd, atrium.gd, and station_terminal.gd, and verified 5/5 sequential suites pass.
+  - Created: `game/orbital_encounters.gd`
+  - Created: `game/tests/orbital_encounters_test.gd`
+  - Modified: `game/shuttle_dock.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/station_terminal.gd`
+  - Modified: `memory-bank/implementation-details/spacecraft-and-weaponry.md`
 - **2027-01-01 20:45:28 GMT+5:30** (evening) [T28b]: Completed T28b Bay 01 playable fleet, articulated ship hardpoints, and external orbital landmarks: created ship_catalog.gd (4 hulls, 3 turrets), updated shuttle_flight.gd, shuttle_dock.gd, shuttle_course.gd (MooredCorvette, AlienMonolith, 4x SentinelPod, ambient freighter/recon drone), atrium.gd, station_terminal.gd (Bay 01 Fleet & Turrets Armory mode), checkpoint.gd, and fleet_hardpoints_test.gd. Verified 7/7 sequential suites pass.
   - Created: `game/ship_catalog.gd`
   - Created: `game/tests/fleet_hardpoints_test.gd`

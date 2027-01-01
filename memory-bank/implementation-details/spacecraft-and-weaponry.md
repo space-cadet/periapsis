@@ -29,7 +29,7 @@ Standalone 22-model 3D asset catalog generated with Blender 4.5.3 LTS (`BLENDER_
 |---|---|---|---|
 | `T28a` | `weapon_catalog.gd`, `throwable_ordnance.gd`, `lab.gd`/`atrium.gd`/`breach.gd`/`supplies.gd`/`touch.gd`/`station_terminal.gd`/`checkpoint.gd` wiring | `weapon_armory_test.gd` + full existing combat/supplies/terminal/controls/atrium/hold/lab suites pass | Completed (9/9 sequential pass; `pull_force` tuned to `120.0`) |
 | `T28b` | `ship_catalog.gd`, Bay 01 ship & turret swapper in `shuttle_dock.gd`, external `human_corvette`/`alien_monolith`/`alien_sentinel_pod` landmarks in `shuttle_course.gd` | Shuttle dock/flight/integration tests + headless landmark assertions + Metal QA | Completed (7/7 sequential pass; Metal visual QA pending) |
-| `T28c` | `orbital_encounters.gd` active Jolt `alien_dart` & `alien_weaver` armed with `alien_beam_emitter`/`alien_plasma_mortar` | Orbital combat headless test + Metal visual QA + breach handoff check | Pending |
+| `T28c` | `orbital_encounters.gd` active Jolt `alien_dart` & `alien_weaver` armed with `alien_beam_emitter`/`alien_plasma_mortar` | Orbital combat headless test + Metal visual QA + breach handoff check | Completed (5/5 sequential pass; Metal visual QA pending) |
 | `T28d` | `build-android.sh` staging, APK verification, and OnePlus Nord 4 `perf_bench.gd` check | Signed APK entries verified + Nord 4 launch & frame-pacing baseline | Pending |
 
 ## Contact Sheets & Godot 4.8 Metal Lineups

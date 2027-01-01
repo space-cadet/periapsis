@@ -502,8 +502,17 @@ func _armory_fleet():
   var tp := ShipCatalog.turret_spec(tid)
   button(str(tp.get("label", tid)), 48 + i * 336, 428, 322, _select_bay_turret.bind(tid), cur_turret == tid, 58)
  button("Handheld Weapons", 32, 588, 260, _set_armory_mode.bind("weapons"), false, 44)
- var status_msg := "Dock in Bay 01 to swap ships." if ship_locked else "Craft & hardpoint turrets apply in Bay 01."
- label(status_msg, 312, 598, 740, 14, Color("96b8c4"))
+ if in_dock and is_instance_valid(game.shuttle_dock.encounters):
+  button("Launch Orbital Skirmish", 312, 588, 280, _launch_orbital_skirmish, false, 44)
+  label("Dock in Bay 01 to swap ships." if ship_locked else "Craft & hardpoint turrets apply in Bay 01.", 610, 598, 450, 14, Color("96b8c4"))
+ else:
+  var status_msg := "Dock in Bay 01 to swap ships." if ship_locked else "Craft & hardpoint turrets apply in Bay 01."
+  label(status_msg, 312, 598, 740, 14, Color("96b8c4"))
+
+func _launch_orbital_skirmish():
+ close()
+ if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and is_instance_valid(game.shuttle_dock.encounters):
+  game.shuttle_dock.encounters.start_wave(1)
 
 func _select_bay_ship(sid: String):
  if game.get("selected_ship_id") != null:

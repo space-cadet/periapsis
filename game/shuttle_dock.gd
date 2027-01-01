@@ -8,6 +8,7 @@ const Art := preload("res://art_model.gd")
 const Flight := preload("res://shuttle_flight.gd")
 const Course := preload("res://shuttle_course.gd")
 const ShipCatalog := preload("res://ship_catalog.gd")
+const Encounters := preload("res://orbital_encounters.gd")
 
 const STEEL := Color("263d4b")
 const DEEP := Color("101f2a")
@@ -25,6 +26,8 @@ var owns_pilot := false
 var embedded := false
 var shuttle
 var course
+var encounters
+var pending_station_breach := false
 var home_node: Node3D
 var home := Transform3D.IDENTITY
 var boarded := false
@@ -171,6 +174,10 @@ func _ready():
 	course.name = "FlightCourse"
 	add_child(course)
 	course.setup(self)
+	encounters = Encounters.new()
+	encounters.name = "OrbitalEncounters"
+	add_child(encounters)
+	encounters.setup(self)
 	if voice_coach == null:
 		voice_coach = preload("res://station_audio.gd").new()
 		voice_coach.name = "FlightVoiceCoach"
@@ -2082,6 +2089,8 @@ func _input(event):
 		if key_event.pressed:
 			if key_event.keycode == KEY_E and not embedded:
 				_on_action_pressed()
+			elif key_event.keycode == KEY_F7 and boarded and shuttle != null and shuttle.flight_mode == Flight.FlightMode.FREE and is_instance_valid(encounters):
+				encounters.start_wave(1)
 			elif key_event.keycode == KEY_ESCAPE and boarded:
 				_on_exit_pressed()
 			_update_walk_axis()
@@ -2407,6 +2416,8 @@ func _on_exit_pressed():
 func _on_dock_requested():
 	if shuttle.can_dock(home):
 		shuttle.dock(home)
+		if is_instance_valid(encounters):
+			encounters.clear_wave()
 		bay_doors_target = 0.0
 		_play_sfx("clank", -6.0, 0.68)
 		input_hint = "Docked in Bay 01 · Tap EXIT SHUTTLE to disembark"
@@ -2430,6 +2441,8 @@ func recover_to_bay() -> bool:
 	shuttle.flight_mode_changed.emit(shuttle.flight_mode)
 	stuck_timer = 0.0
 	bay_doors_target = 0.0
+	if is_instance_valid(encounters):
+		encounters.clear_wave()
 	_play_sfx("clank", -6.0, 0.72)
 	input_hint = "Recovered to Bay 01 · Tap LAUNCH or EXIT SHUTTLE"
 	speak_guide("Emergency tow complete. Clamped in Bay One.", true)
