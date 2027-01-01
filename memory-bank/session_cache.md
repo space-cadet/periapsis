@@ -2,24 +2,24 @@
 
 # Session Cache
 
-- **Events Applied**: 1054
+- **Events Applied**: 1057
 - **Tasks Tracked**: 148
-- **Edits Recorded**: 258
+- **Edits Recorded**: 259
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-afternoon.md](sessions/2027-01-01-afternoon.md)
-- **Current Focus Task**: T27b
-- **Latest Activity**: 2027-01-01 15:42:06 GMT+5:30 [T27a] — Completed T27a on branch feat/t27-unified-physics: added canonical MaterialBody weapon/throw/pilot/layer constants, fixed vitality.damage() crate-impact call, added dynamic GROUP_RIGID monitoring and crew0-2 vitality tracking (whitelisted in station_state.gd), fixed residents.gd local-space impulse transform and Pip/Skitter HitProxy vertical offsets, replaced fake grounded hops in resident_physics.gd with true J/m horizontal recoil slide, unified mass/shot/Newton's-3rd-law throw recoil across atrium.gd/lab.gd/hold.gd, set pilot.collision_mask = 5 with held_resident and supply-drop collision exceptions, removed dead helpers from physics_chamber.gd, and verified 12/14 headless suites (54/54 in physics_chamber_test.gd; 2 pre-existing unrelated failures in atrium_test.gd and supplies_test.gd noted).
+- **Current Focus Task**: T27c
+- **Latest Activity**: 2027-01-01 15:55:10 GMT+5:30 [T27b] — Completed T27b Dynamics Chamber v2 on branch feat/t27-unified-physics: upgraded active_humanoid.gd with Jolt implicit Generic6DOFJoint3D angular motor servos (angular_damp 0.35 active / 0.90 Zero G, elbow Y/Z limits widened to +-28 deg), mesh-stripped CC0 mocap reference rig (Idle/Walk/Float), active clavicle sync, foot-contact-gated Coulomb GRF (with Newton's-3rd-law reaction on dynamic supports), and velocity-excess Capture-Point balance & catch-stepping; added native 18 kg 6-leg GRF active_skitter.gd wired into physics_chamber.gd; expanded physics_chamber_test.gd (67/67 pass) and verified 17/17 headless suites passing (including fixed atrium_test and supplies_test).
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 15:42:06 GMT+5:30
-- **Summary**: Completed T27a parity bugfixes on branch feat/t27-unified-physics (12/14 headless suites pass; 54/54 in physics_chamber_test.gd). Pre-existing atrium_test (holo_starmap_table) and supplies_test (crew_engineer KEY_Y prompt intercept) noted. Ready to start T27b Dynamics Chamber v2.
+- **Recorded**: 2027-01-01 15:55:10 GMT+5:30
+- **Summary**: Completed T27b Dynamics Chamber v2 on branch feat/t27-unified-physics (17/17 headless suites passing, 67/67 in physics_chamber_test.gd, including fixed atrium_test and supplies_test). Ready for Mac Metal / Nord 4 playtest of ActiveHumanoid v2 and 6-leg GRF ActiveSkitter before starting T27c station-wide graduation.
 
 ### Next
 
-- Start T27b: upgrade active_humanoid.gd (foot-contact GRF + Capture-Point catch-stepping, implicit Jolt joint drives, CC0 mocap pose-tracking, clavicle sync) and build 6-leg GRF skitter specimen in Dynamics Chamber.
-- Inspect and fix the two pre-existing test regressions if desired (holo_starmap_table blocking atrium_test x=0 lane; crew_engineer intercepting KEY_Y over Medical Cabinet in supplies_test).
-- Continue with T27c-T27e: graduate station robots/creatures/humans onto native RigidBody3D with Tier-0/Tier-1 Physical LOD, retire resident_physics.gd/HitProxy, and add two-way pilot/exoskeleton parity.
+- Playtest Dynamics Chamber 05 on Mac Metal (./Explore Asterion.command) or rebuild/install Nord 4 APK to judge ActiveHumanoid v2 motion, balance, clavicles, and 6-leg GRF ActiveSkitter feel.
+- Start T27c: graduate drill.gd drones, breach.gd attackers, Pip, skitters/keepers, organic_hunter (T13c), Anya, and crew variants to native RigidBody3D archetypes and retire resident_physics.gd, HitProxy, step_world_coupling, and held_resident.
+- Continue with T27d (Tier-0/Tier-1 Physical LOD + Nord 4 perf_bench.gd) and T27e (two-way pilot and exoskeleton momentum/mass parity).
 
 ### References
 
@@ -127,7 +127,6 @@
 - **T26h** (pending): Finite perception boundaries and spatial neighborhood scoping
 - **T26i** (in_progress): System-One decision routing and live world-model grounding
 - **T27** (in_progress): Unified game-wide physics
-- **T27b** (pending): Dynamics Chamber v2 active-muscle humanoid and 6-leg GRF creature
 - **T27c** (pending): Graduate station robots, creatures, and humans to native RigidBody3D
 - **T27d** (pending): Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling
 - **T27e** (pending): Two-way pilot and exoskeleton momentum and mass parity

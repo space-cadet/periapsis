@@ -1,10 +1,14 @@
 extends Node3D
-## Lifelike 15-body Jolt active-muscle humanoid driving a live skinned 53-bone MPFB2 mesh.
+## Active-muscle 16-body Jolt humanoid (v2) driving a live skinned 53-bone MPFB2 mesh.
 ## Character local frame at spawn (before chamber rotation):
 ##   +Z = forward, +Y = up, +X = left, -X = right.
-## Every RigidBody3D is spawned with basis = self.global_basis (pure character frame),
-## while child CollisionShape3Ds are rotated inside each body to hug the exact MPFB2 limb segment.
-## All muscle actuation uses Newton's-3rd-law equal-and-opposite torque pairs between parent and child.
+## Uses:
+##   - Lightweight mesh-stripped CC0 mocap reference Skeleton3D/AnimationPlayer
+##   - Jolt implicit Generic6DOFJoint3D angular motor servos (low angular_damp = 0.35)
+##   - Foot-contact-gated Ground-Reaction Forces clamped to the Coulomb friction cone
+##     (with Newton's-3rd-law reaction on dynamic RigidBody3D supports)
+##   - Capture-Point balance & catch-stepping (no skyhook torques on abdomen/chest/head)
+##   - Active clavicle sync on the rendered 53-bone Skeleton3D
 
 const MaterialBody := preload("res://material_body.gd")
 
@@ -19,10 +23,20 @@ var rig: Skeleton3D
 var anim_player: AnimationPlayer
 var _rig_rest_world := Transform3D.IDENTITY
 
-# 15 Jolt rigid bodies (total mass ~72.6 kg, max mass ratio 17.5:1)
+# Lightweight mesh-stripped CC0 mocap reference rig
+var _ref_model: Node3D
+var _ref_rig: Skeleton3D
+var _ref_anim: AnimationPlayer
+var _ref_bone_idx := {}
+var _rig_to_char_q := Quaternion.IDENTITY
+var _ref_rest_char_q := {}
+var active_ref_clip := ""
+
+# 16 Jolt rigid bodies (total mass ~72.6 kg)
 var parts: Array[RigidBody3D] = []
 var rids: Array[RID] = []
 var joints: Array[Generic6DOFJoint3D] = []
+var _joint_of := {} # child RigidBody3D -> Generic6DOFJoint3D
 var total_mass := 72.6
 
 var pelvis: RigidBody3D
@@ -49,18 +63,14 @@ var _bone_owner := {}           # bone_idx -> RigidBody3D
 var _rest_body_q := {}          # body -> Quaternion (spawn world rotation)
 var _rest_body_xform := {}      # body -> Transform3D (spawn world transform)
 var _rest_rel_q := {}           # child_body -> Quaternion (parent^-1 * child at rest)
-var _spine02_rest_pos := Vector3.ZERO
 var _neck01_rest_pos := Vector3.ZERO
-var _clav_l_rest := Transform3D.IDENTITY
-var _clav_r_rest := Transform3D.IDENTITY
+var _clav_l_from_chest := Transform3D.IDENTITY
+var _clav_r_from_chest := Transform3D.IDENTITY
 var _body_spawn_local := {}
 
-# Motion & reflex state
+# Motion, balance & reflex state
 var clock := 0.0
-var gait_phase := 0.0
 var walk_target_idx := 0
-var walk_home_local := Vector3.ZERO
-var walk_dir_local := Vector3(0.0, 0.0, 1.0)
 var walk_waypoints_world: Array[Vector3] = []
 var flinch_timer := 0.0
 var is_held := false
@@ -71,11 +81,22 @@ var _impact_cooldown := {}
 var _s_pelvis_h := 0.96
 var _s_fwd := Vector3.ZERO
 var _s_walk_vel := Vector3.ZERO
-var _s_pose := {}
+var _s_q := {}
 var _last_g_idx := -1
 var is_grounded := true
 var current_floor_y := 0.0
+var foot_support_frac := 1.0
+var capture_point_err := 0.0
+var catch_step_active := false
 var _initialized := false
+
+const TRACKED_BONES := [
+	"pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
+	"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
+	"clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
+	"thigh_l", "calf_l", "foot_l",
+	"thigh_r", "calf_r", "foot_r",
+]
 
 func setup(spawn_world_xform: Transform3D, model_choice := "crew_scientist", waypoints_world: Array[Vector3] = []):
 	global_transform = spawn_world_xform
@@ -96,6 +117,13 @@ func _build():
 	_build_joints()
 	_cache_rest_offsets()
 	_sync_skeleton()
+
+func _strip_meshes(node: Node):
+	var meshes := node.find_children("*", "MeshInstance3D", true, false)
+	for m in meshes:
+		if is_instance_valid(m) and m.get_parent() != null:
+			m.get_parent().remove_child(m)
+			m.free()
 
 func _load_model():
 	var art_loader = preload("res://art_model.gd")
@@ -118,25 +146,68 @@ func _load_model():
 		rig = rigs[0] as Skeleton3D
 		rig.reset_bone_poses()
 		_rig_rest_world = rig.global_transform
-		var tracked := [
-			"pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "head",
-			"clavicle_l", "upperarm_l", "lowerarm_l", "hand_l",
-			"clavicle_r", "upperarm_r", "lowerarm_r", "hand_r",
-			"thigh_l", "calf_l", "foot_l",
-			"thigh_r", "calf_r", "foot_r",
-		]
-		for bname in tracked:
+		for bname in TRACKED_BONES:
 			var idx := rig.find_bone(bname)
 			if idx >= 0:
 				_bone_idx[bname] = idx
-		if _bone_idx.has("spine_02"):
-			_spine02_rest_pos = rig.get_bone_global_rest(_bone_idx["spine_02"]).origin
 		if _bone_idx.has("neck_01"):
 			_neck01_rest_pos = rig.get_bone_global_rest(_bone_idx["neck_01"]).origin
-		if _bone_idx.has("clavicle_l"):
-			_clav_l_rest = rig.get_bone_global_rest(_bone_idx["clavicle_l"])
-		if _bone_idx.has("clavicle_r"):
-			_clav_r_rest = rig.get_bone_global_rest(_bone_idx["clavicle_r"])
+
+	# Lightweight mesh-stripped CC0 mocap reference rig (zero GPU cost)
+	_ref_model = art_loader.load_scene(model_id)
+	if _ref_model == null and not fallback_id.is_empty():
+		_ref_model = art_loader.load_scene(fallback_id)
+	if _ref_model != null:
+		_strip_meshes(_ref_model)
+		add_child(_ref_model)
+		_ref_model.transform = Transform3D.IDENTITY
+		var ref_rigs := _ref_model.find_children("*", "Skeleton3D", true, false)
+		if ref_rigs.size() > 0:
+			_ref_rig = ref_rigs[0] as Skeleton3D
+			_ref_rig.reset_bone_poses()
+			_rig_to_char_q = (global_basis.inverse() * _ref_rig.global_basis).get_rotation_quaternion().normalized()
+			for bname in TRACKED_BONES:
+				var ridx := _ref_rig.find_bone(bname)
+				if ridx >= 0:
+					_ref_bone_idx[bname] = ridx
+					var gr_q: Quaternion = _ref_rig.get_bone_global_rest(ridx).basis.get_rotation_quaternion()
+					_ref_rest_char_q[bname] = (_rig_to_char_q * gr_q).normalized()
+		var ref_anims := _ref_model.find_children("*", "AnimationPlayer", true, false)
+		if ref_anims.size() > 0:
+			_ref_anim = ref_anims[0] as AnimationPlayer
+			for clip in _ref_anim.get_animation_list():
+				var anim := _ref_anim.get_animation(clip)
+				if anim != null:
+					anim.loop_mode = Animation.LOOP_LINEAR
+			_play_ref_clip("Idle", 0.0, 1.0)
+
+func _play_ref_clip(clip_name: String, blend := 0.30, speed_scale := 1.0):
+	if _ref_anim == null:
+		return
+	var chosen := clip_name if _ref_anim.has_animation(clip_name) else ("Idle" if _ref_anim.has_animation("Idle") else "")
+	if chosen.is_empty():
+		return
+	_ref_anim.speed_scale = speed_scale
+	if active_ref_clip == chosen and _ref_anim.is_playing():
+		return
+	active_ref_clip = chosen
+	_ref_anim.play(chosen, blend)
+
+func _mocap_delta_q(bname: String) -> Quaternion:
+	if _ref_rig == null or not _ref_bone_idx.has(bname) or not _ref_rest_char_q.has(bname):
+		return Quaternion.IDENTITY
+	var ridx: int = int(_ref_bone_idx[bname])
+	var gp_q: Quaternion = _ref_rig.get_bone_global_pose(ridx).basis.get_rotation_quaternion()
+	var rest_char: Quaternion = _ref_rest_char_q[bname]
+	return ((_rig_to_char_q * gp_q) * rest_char.inverse()).normalized()
+
+func _mocap_rel_q(parent_bname: String, child_bname: String) -> Quaternion:
+	if _ref_rig == null:
+		return Quaternion.IDENTITY
+	var qp := _mocap_delta_q(parent_bname)
+	var qc := _mocap_delta_q(child_bname)
+	var qrel := (qp.inverse() * qc).normalized()
+	return -qrel if qrel.w < 0.0 else qrel
 
 func _fix_material_alpha(node: Node):
 	for child in node.find_children("*", "MeshInstance3D", true, false):
@@ -208,6 +279,7 @@ func _spawn_part(
 		"no_zero_g_kick": true,
 	})
 	body.can_sleep = false
+	body.angular_damp = 0.35
 	body.set_meta("active_humanoid", self)
 	body.set_meta("effective_grab_mass", total_mass)
 	var pm := PhysicsMaterial.new()
@@ -234,7 +306,6 @@ func _spawn_segment_capsule(part_name: String, label: String, p_start: Vector3, 
 	return _spawn_part(part_name, label, mid, mass_kg, cap, _capsule_align_basis(delta))
 
 func _build_rigid_bodies():
-	# Rest joint origins in character-local space (+Z forward, +Y up, +X left)
 	var p_pelvis := _bone_pos_local("pelvis", Vector3(0.0, 0.986, 0.006))
 	var p_sp1 := _bone_pos_local("spine_01", Vector3(0.0, 1.074, -0.028))
 	var p_sp3 := _bone_pos_local("spine_03", Vector3(0.0, 1.217, -0.026))
@@ -255,25 +326,20 @@ func _build_rigid_bodies():
 	var p_ca_r := _bone_pos_local("calf_r", Vector3(-0.157, 0.526, 0.030))
 	var p_fo_r := _bone_pos_local("foot_r", Vector3(-0.200, 0.075, 0.011))
 
-	# Pelvis (11 kg)
 	var pelvis_box := BoxShape3D.new()
 	pelvis_box.size = Vector3(0.30, 0.16, 0.24)
 	pelvis = _spawn_part("HumanoidPelvis", "Human Pelvis", p_pelvis, 11.0, pelvis_box)
 
-	# Abdomen (11 kg)
 	abdomen = _spawn_segment_capsule("HumanoidAbdomen", "Human Abdomen", p_sp1, p_sp3, 0.135, 11.0, 0.20)
 
-	# Chest (14 kg)
 	var chest_box := BoxShape3D.new()
 	chest_box.size = Vector3(0.34, 0.30, 0.24)
 	chest = _spawn_part("HumanoidChest", "Human Chest", (p_sp3 + p_neck) * 0.5, 14.0, chest_box)
 
-	# Head (5 kg)
 	var head_sphere := SphereShape3D.new()
 	head_sphere.radius = 0.115
 	head = _spawn_part("HumanoidHead", "Human Head", p_head + Vector3(0.0, 0.05, 0.01), 5.0, head_sphere)
 
-	# Arms (2.2 + 1.6 + 0.8 = 4.6 kg each)
 	upperarm_l = _spawn_segment_capsule("HumanoidUpperArmL", "Human Left Upper Arm", p_ua_l, p_la_l, 0.055, 2.2, 0.22)
 	forearm_l = _spawn_segment_capsule("HumanoidForearmL", "Human Left Forearm", p_la_l, p_ha_l, 0.048, 1.6, 0.20)
 	var hand_l_dir := (p_ha_l - p_la_l).normalized()
@@ -288,27 +354,24 @@ func _build_rigid_bodies():
 	hand_box_r.size = Vector3(0.075, 0.14, 0.055)
 	hand_r = _spawn_part("HumanoidHandR", "Human Right Hand", p_ha_r + hand_r_dir * 0.06, 0.8, hand_box_r, _capsule_align_basis(hand_r_dir))
 
-	# Legs (6.6 + 3.2 + 1.2 = 11.0 kg each)
 	thigh_l = _spawn_segment_capsule("HumanoidThighL", "Human Left Thigh", p_th_l, p_ca_l, 0.085, 6.6, 0.34)
 	shin_l = _spawn_segment_capsule("HumanoidShinL", "Human Left Shin", p_ca_l, p_fo_l, 0.065, 3.2, 0.34)
 	var foot_box_l := BoxShape3D.new()
 	foot_box_l.size = Vector3(0.10, 0.075, 0.22)
-	foot_l = _spawn_part("HumanoidFootL", "Human Left Foot", Vector3(p_fo_l.x, maxf(0.04, p_fo_l.y - 0.03), p_fo_l.z + 0.06), 1.2, foot_box_l, Basis.IDENTITY, Vector3.ZERO, 1.1, 0.04)
+	foot_l = _spawn_part("HumanoidFootL", "Human Left Foot", Vector3(p_fo_l.x, maxf(0.04, p_fo_l.y - 0.03), p_fo_l.z + 0.06), 1.2, foot_box_l, Basis.IDENTITY, Vector3.ZERO, 1.15, 0.04)
 
 	thigh_r = _spawn_segment_capsule("HumanoidThighR", "Human Right Thigh", p_th_r, p_ca_r, 0.085, 6.6, 0.34)
 	shin_r = _spawn_segment_capsule("HumanoidShinR", "Human Right Shin", p_ca_r, p_fo_r, 0.065, 3.2, 0.34)
 	var foot_box_r := BoxShape3D.new()
 	foot_box_r.size = Vector3(0.10, 0.075, 0.22)
-	foot_r = _spawn_part("HumanoidFootR", "Human Right Foot", Vector3(p_fo_r.x, maxf(0.04, p_fo_r.y - 0.03), p_fo_r.z + 0.06), 1.2, foot_box_r, Basis.IDENTITY, Vector3.ZERO, 1.1, 0.04)
+	foot_r = _spawn_part("HumanoidFootR", "Human Right Foot", Vector3(p_fo_r.x, maxf(0.04, p_fo_r.y - 0.03), p_fo_r.z + 0.06), 1.2, foot_box_r, Basis.IDENTITY, Vector3.ZERO, 1.15, 0.04)
 
-	# Compute exact total mass and tag every part for unified full-body grabbing
 	total_mass = 0.0
 	for b in parts:
 		total_mass += b.mass
 	for b in parts:
 		b.set_meta("effective_grab_mass", total_mass)
 
-	# Eliminate internal limb-to-limb self-collision jitter while retaining full Layer 1 world collision
 	for i in parts.size():
 		for j in range(i + 1, parts.size()):
 			parts[i].add_collision_exception_with(parts[j])
@@ -322,7 +385,6 @@ func _add_joint(jname: String, body_a: RigidBody3D, body_b: RigidBody3D, pivot_l
 	add_child(joint)
 	joint.node_a = body_a.get_path()
 	joint.node_b = body_b.get_path()
-	# Lock translations
 	joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
 	joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
 	joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
@@ -332,7 +394,6 @@ func _add_joint(jname: String, body_a: RigidBody3D, body_b: RigidBody3D, pivot_l
 	joint.set_param_y(Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
 	joint.set_param_z(Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, 0.0)
 	joint.set_param_z(Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
-	# Anatomical angular limits (X = pitch/flex, Y = yaw/twist, Z = roll/abduct)
 	joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
 	joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
 	joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
@@ -343,6 +404,7 @@ func _add_joint(jname: String, body_a: RigidBody3D, body_b: RigidBody3D, pivot_l
 	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.z))
 	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.z))
 	joints.append(joint)
+	_joint_of[body_b] = joint
 	_rest_rel_q[body_b] = body_a.global_basis.get_rotation_quaternion().inverse() * body_b.global_basis.get_rotation_quaternion()
 	return joint
 
@@ -363,28 +425,25 @@ func _build_joints():
 	var p_ca_r := _bone_pos_local("calf_r", Vector3(-0.157, 0.526, 0.030))
 	var p_fo_r := _bone_pos_local("foot_r", Vector3(-0.200, 0.075, 0.011))
 
-	# Spine & neck (3 joints)
-	_add_joint("LumbarJoint", pelvis, abdomen, p_sp1, Vector3(-25, -20, -25), Vector3(25, 20, 25))
-	_add_joint("ThoracicJoint", abdomen, chest, p_sp3, Vector3(-22, -25, -22), Vector3(22, 25, 22))
-	_add_joint("CervicalJoint", chest, head, p_neck, Vector3(-40, -55, -30), Vector3(40, 55, 30))
+	_add_joint("LumbarJoint", pelvis, abdomen, p_sp1, Vector3(-28, -22, -25), Vector3(32, 22, 25))
+	_add_joint("ThoracicJoint", abdomen, chest, p_sp3, Vector3(-25, -25, -22), Vector3(28, 25, 22))
+	_add_joint("CervicalJoint", chest, head, p_neck, Vector3(-42, -55, -30), Vector3(42, 55, 30))
 
-	# Arms (6 joints) — elbows cannot bend backward (rest is ~45 deg pre-bent)
-	_add_joint("ShoulderL", chest, upperarm_l, p_ua_l, Vector3(-165, -75, -50), Vector3(70, 75, 110))
-	_add_joint("ElbowL", upperarm_l, forearm_l, p_la_l, Vector3(-105, -12, -12), Vector3(42, 12, 12))
-	_add_joint("WristL", forearm_l, hand_l, p_ha_l, Vector3(-55, -20, -25), Vector3(55, 20, 25))
+	_add_joint("ShoulderL", chest, upperarm_l, p_ua_l, Vector3(-165, -75, -60), Vector3(75, 75, 110))
+	_add_joint("ElbowL", upperarm_l, forearm_l, p_la_l, Vector3(-115, -28, -28), Vector3(48, 28, 28))
+	_add_joint("WristL", forearm_l, hand_l, p_ha_l, Vector3(-55, -25, -30), Vector3(55, 25, 30))
 
-	_add_joint("ShoulderR", chest, upperarm_r, p_ua_r, Vector3(-165, -75, -110), Vector3(70, 75, 50))
-	_add_joint("ElbowR", upperarm_r, forearm_r, p_la_r, Vector3(-105, -12, -12), Vector3(42, 12, 12))
-	_add_joint("WristR", forearm_r, hand_r, p_ha_r, Vector3(-55, -20, -25), Vector3(55, 20, 25))
+	_add_joint("ShoulderR", chest, upperarm_r, p_ua_r, Vector3(-165, -75, -110), Vector3(75, 75, 60))
+	_add_joint("ElbowR", upperarm_r, forearm_r, p_la_r, Vector3(-115, -28, -28), Vector3(48, 28, 28))
+	_add_joint("WristR", forearm_r, hand_r, p_ha_r, Vector3(-55, -25, -30), Vector3(55, 25, 30))
 
-	# Legs (6 joints) — knees cannot hyperextend (-4 deg min, +135 deg backward bend)
-	_add_joint("HipL", pelvis, thigh_l, p_th_l, Vector3(-115, -30, -25), Vector3(35, 30, 45))
-	_add_joint("KneeL", thigh_l, shin_l, p_ca_l, Vector3(-4, -8, -8), Vector3(135, 8, 8))
-	_add_joint("AnkleL", shin_l, foot_l, p_fo_l, Vector3(-35, -15, -20), Vector3(45, 15, 20))
+	_add_joint("HipL", pelvis, thigh_l, p_th_l, Vector3(-115, -35, -30), Vector3(45, 35, 45))
+	_add_joint("KneeL", thigh_l, shin_l, p_ca_l, Vector3(-6, -10, -10), Vector3(135, 10, 10))
+	_add_joint("AnkleL", shin_l, foot_l, p_fo_l, Vector3(-40, -18, -22), Vector3(48, 18, 22))
 
-	_add_joint("HipR", pelvis, thigh_r, p_th_r, Vector3(-115, -30, -45), Vector3(35, 30, 25))
-	_add_joint("KneeR", thigh_r, shin_r, p_ca_r, Vector3(-4, -8, -8), Vector3(135, 8, 8))
-	_add_joint("AnkleR", shin_r, foot_r, p_fo_r, Vector3(-35, -15, -20), Vector3(45, 15, 20))
+	_add_joint("HipR", pelvis, thigh_r, p_th_r, Vector3(-115, -35, -45), Vector3(45, 35, 30))
+	_add_joint("KneeR", thigh_r, shin_r, p_ca_r, Vector3(-6, -10, -10), Vector3(135, 10, 10))
+	_add_joint("AnkleR", shin_r, foot_r, p_fo_r, Vector3(-40, -18, -22), Vector3(48, 18, 22))
 
 func _map_bone(bname: String, owner: RigidBody3D):
 	if rig == null or not _bone_idx.has(bname):
@@ -416,6 +475,12 @@ func _cache_rest_offsets():
 	_map_bone("thigh_r", thigh_r)
 	_map_bone("calf_r", shin_r)
 	_map_bone("foot_r", foot_r)
+	if _bone_idx.has("clavicle_l") and is_instance_valid(chest):
+		var cl_w := _rig_rest_world * rig.get_bone_global_rest(_bone_idx["clavicle_l"])
+		_clav_l_from_chest = chest.global_transform.affine_inverse() * cl_w
+	if _bone_idx.has("clavicle_r") and is_instance_valid(chest):
+		var cr_w := _rig_rest_world * rig.get_bone_global_rest(_bone_idx["clavicle_r"])
+		_clav_r_from_chest = chest.global_transform.affine_inverse() * cr_w
 
 func _apply_mapped_bone(bname: String, rig_world_inv: Transform3D):
 	if not _bone_idx.has(bname):
@@ -429,15 +494,31 @@ func _apply_mapped_bone(bname: String, rig_world_inv: Transform3D):
 	var bone_world: Transform3D = owner.global_transform * _rest_bone_from_body[idx]
 	rig.set_bone_global_pose(idx, rig_world_inv * bone_world)
 
+func _apply_clavicle(bname: String, arm_body: RigidBody3D, from_chest: Transform3D, rig_world_inv: Transform3D):
+	if not _bone_idx.has(bname) or not is_instance_valid(chest) or not is_instance_valid(arm_body):
+		return
+	var c_idx: int = int(_bone_idx[bname])
+	var chest_delta: Quaternion = (chest.global_basis.get_rotation_quaternion() * (_rest_body_q[chest] as Quaternion).inverse()).normalized()
+	var arm_delta: Quaternion = (arm_body.global_basis.get_rotation_quaternion() * (_rest_body_q[arm_body] as Quaternion).inverse()).normalized()
+	var q_arm_rel: Quaternion = (chest_delta.inverse() * arm_delta).normalized()
+	if q_arm_rel.w < 0.0:
+		q_arm_rel = -q_arm_rel
+	var q_clav_rel := Quaternion.IDENTITY.slerp(q_arm_rel, 0.32).normalized()
+	var ang := q_clav_rel.get_angle()
+	if ang > 0.42:
+		q_clav_rel = Quaternion(q_clav_rel.get_axis(), 0.42).normalized()
+	var clav_base_w: Transform3D = chest.global_transform * from_chest
+	var q_delta_w: Quaternion = (chest_delta * q_clav_rel * chest_delta.inverse()).normalized()
+	var clav_basis_w := (Basis(q_delta_w) * clav_base_w.basis).orthonormalized()
+	rig.set_bone_global_pose(c_idx, rig_world_inv * Transform3D(clav_basis_w, clav_base_w.origin))
+
 func _sync_skeleton():
 	if rig == null or not is_instance_valid(rig):
 		return
-	# Keep Skeleton3D anchored at spawn transform; drive bones in top-down parent-first order.
 	var rig_world_inv := rig.global_transform.affine_inverse()
 	_apply_mapped_bone("pelvis", rig_world_inv)
 	_apply_mapped_bone("spine_01", rig_world_inv)
 
-	# Smooth intermediate spine_02 halfway between abdomen and chest
 	if _bone_idx.has("spine_02") and is_instance_valid(abdomen) and is_instance_valid(chest):
 		var s2_idx: int = int(_bone_idx["spine_02"])
 		var qa: Quaternion = abdomen.global_basis.get_rotation_quaternion() * (_rest_body_q[abdomen] as Quaternion).inverse()
@@ -450,8 +531,9 @@ func _sync_skeleton():
 		rig.set_bone_global_pose(s2_idx, Transform3D(Basis(local_q_mid * rest_s2.basis.get_rotation_quaternion()), pos_a.lerp(pos_c, 0.52)))
 
 	_apply_mapped_bone("spine_03", rig_world_inv)
+	_apply_clavicle("clavicle_l", upperarm_l, _clav_l_from_chest, rig_world_inv)
+	_apply_clavicle("clavicle_r", upperarm_r, _clav_r_from_chest, rig_world_inv)
 
-	# Smooth intermediate neck_01 halfway between chest and head
 	if _bone_idx.has("neck_01") and is_instance_valid(chest) and is_instance_valid(head):
 		var n_idx: int = int(_bone_idx["neck_01"])
 		var qch: Quaternion = chest.global_basis.get_rotation_quaternion() * (_rest_body_q[chest] as Quaternion).inverse()
@@ -487,49 +569,61 @@ func cycle_motion() -> String:
 	motion_mode = (motion_mode + 1) % MOTIONS.size()
 	return motion_label()
 
-func _drive_joint(parent_b: RigidBody3D, child_b: RigidBody3D, delta_euler: Vector3, kp: float, kd: float, max_torque: float, u: float):
-	if u <= 0.01 or max_torque <= 0.0 or not is_instance_valid(parent_b) or not is_instance_valid(child_b):
+func _disable_all_motors():
+	for j in joints:
+		if is_instance_valid(j):
+			j.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, false)
+			j.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, false)
+			j.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, false)
+
+func _smooth_q(key: String, target: Quaternion, alpha: float) -> Quaternion:
+	var t := target.normalized()
+	if not _s_q.has(key):
+		_s_q[key] = t
+		return t
+	var cur: Quaternion = _s_q[key]
+	if cur.dot(t) < 0.0:
+		t = -t
+	var nxt := cur.slerp(t, alpha).normalized()
+	_s_q[key] = nxt
+	return nxt
+
+func _drive_joint_q(parent_b: RigidBody3D, child_b: RigidBody3D, q_rel_target: Quaternion, omega_gain: float, max_torque: float, u: float, max_omega := 11.0):
+	var joint: Generic6DOFJoint3D = _joint_of.get(child_b)
+	if joint == null or not is_instance_valid(joint) or not is_instance_valid(parent_b) or not is_instance_valid(child_b):
+		return
+	if u <= 0.01 or max_torque <= 0.0:
+		joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, false)
+		joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, false)
+		joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, false)
 		return
 	var rest_q: Quaternion = _rest_rel_q.get(child_b, Quaternion.IDENTITY)
-	var q_target := (parent_b.global_basis.get_rotation_quaternion() * rest_q * Quaternion.from_euler(delta_euler)).normalized()
+	var q_target := (parent_b.global_basis.get_rotation_quaternion() * rest_q * q_rel_target).normalized()
 	var q_cur := child_b.global_basis.get_rotation_quaternion()
 	var q_err := q_target * q_cur.inverse()
 	if q_err.w < 0.0:
 		q_err = -q_err
 	var ang := q_err.get_angle()
-	var err_vec := q_err.get_axis() * ang if ang > 0.0005 else Vector3.ZERO
-	var rel_w := child_b.angular_velocity - parent_b.angular_velocity
-	# Scale torque per-axis safely below Jolt's explicit Nyquist threshold using child's actual local axis inertia.
-	var inv_b := child_b.global_basis.inverse()
-	var local_err := inv_b * err_vec
-	var local_rw := inv_b * rel_w
-	var local_tau := (local_err * kp - local_rw * kd) * u
-	# Prevent thin capsule long-axis spin explosion: attenuate axial twist torque around capsule Y axis.
-	var is_limb := (child_b != abdomen and child_b != chest and child_b != head)
-	if is_limb:
-		var axial_scale := 0.06
-		var col_shape := child_b.get_child(0) as CollisionShape3D if child_b.get_child_count() > 0 else null
-		if col_shape != null and col_shape.shape is CapsuleShape3D:
-			var long_axis := col_shape.basis.y.normalized()
-			var axial := long_axis * local_tau.dot(long_axis)
-			var perp := local_tau - axial
-			local_tau = perp + axial * axial_scale
-		elif child_b == hand_l or child_b == hand_r or child_b == foot_l or child_b == foot_r:
-			local_tau *= 0.28
-	var tau := child_b.global_basis * local_tau
-	var cap := max_torque * u
-	if tau.length() > cap:
-		tau = tau.normalized() * cap
-	# Newton's 3rd law: equal and opposite internal muscle torque pair!
-	child_b.apply_torque(tau)
-	parent_b.apply_torque(-tau)
+	var err_world := q_err.get_axis() * ang if ang > 0.0005 else Vector3.ZERO
+	var err_local := parent_b.global_basis.inverse() * err_world
+	var w_cmd := (err_local * omega_gain).limit_length(max_omega)
+	var t_lim := max_torque * u
+	joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, true)
+	joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, true)
+	joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_MOTOR, true)
+	# Verified Godot 4.8 Jolt 6DOF motor sign convention: target = -w_cmd drives child by +w_cmd in parent frame.
+	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_MOTOR_TARGET_VELOCITY, -w_cmd.x)
+	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_MOTOR_TARGET_VELOCITY, -w_cmd.y)
+	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_MOTOR_TARGET_VELOCITY, -w_cmd.z)
+	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, t_lim)
+	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, t_lim)
+	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_DRIVE_TORQUE_LIMIT, t_lim)
 
 func _align_pelvis_torque(target_forward_world: Vector3, kp_up: float, kd_up: float, kp_yaw: float, kd_yaw: float, max_torque: float, u: float):
 	if u <= 0.01 or not is_instance_valid(pelvis):
 		return
 	var up_axis := pelvis.global_basis.y.cross(Vector3.UP)
 	var tau := up_axis * kp_up
-	# Yaw alignment toward target_forward_world (projected onto XZ plane)
 	var cur_fwd := pelvis.global_basis.z
 	cur_fwd.y = 0.0
 	var tgt_fwd := target_forward_world
@@ -546,25 +640,71 @@ func _align_pelvis_torque(target_forward_world: Vector3, kp_up: float, kd_up: fl
 		tau = tau.normalized() * cap
 	pelvis.apply_torque(tau)
 
-func _check_ground() -> Dictionary:
+func _check_foot_contacts() -> Dictionary:
 	var space := get_world_3d().direct_space_state
-	var best_y := -INF
-	var hit_any := false
-	for probe_body in [pelvis, foot_l, foot_r]:
-		if not is_instance_valid(probe_body):
+	var planted_l := false
+	var planted_r := false
+	var floor_y := -INF
+	var dyn_supports: Array[Dictionary] = []
+	var sup_points: Array[Vector3] = []
+
+	for pair in [[foot_l, true], [foot_r, false]]:
+		var fb: RigidBody3D = pair[0]
+		if not is_instance_valid(fb):
 			continue
-		var ray_len := 1.28 if probe_body == pelvis else 0.28
-		var q := PhysicsRayQueryParameters3D.create(
-			probe_body.global_position,
-			probe_body.global_position + Vector3.DOWN * ray_len,
-			1,
-			rids
-		)
+		var hit_found := false
+		var f_pos := fb.global_position
+		var hit_body: Object = null
+		var q := PhysicsRayQueryParameters3D.create(f_pos + Vector3.UP * 0.06, f_pos + Vector3.DOWN * 0.22, 1, rids)
 		var hit := space.intersect_ray(q)
 		if not hit.is_empty():
-			hit_any = true
-			best_y = maxf(best_y, float(hit.position.y))
-	return {"grounded": hit_any, "floor_y": best_y if hit_any else 0.0}
+			hit_found = true
+			floor_y = maxf(floor_y, float(hit.position.y))
+			f_pos = hit.position
+			hit_body = hit.get("collider")
+		else:
+			for col in fb.get_colliding_bodies():
+				if not (col is RigidBody3D and parts.has(col)):
+					hit_found = true
+					floor_y = maxf(floor_y, fb.global_position.y - 0.04)
+					hit_body = col
+					break
+		if hit_found:
+			if pair[1]:
+				planted_l = true
+			else:
+				planted_r = true
+			sup_points.append(f_pos)
+			if hit_body is RigidBody3D and not parts.has(hit_body):
+				dyn_supports.append({"body": hit_body, "pos": f_pos})
+
+	var torso_contact := false
+	for tb in [pelvis, abdomen, chest, hand_l, hand_r]:
+		if not is_instance_valid(tb):
+			continue
+		for col in tb.get_colliding_bodies():
+			if not (col is RigidBody3D and parts.has(col)):
+				torso_contact = true
+				floor_y = maxf(floor_y, tb.global_position.y - 0.12)
+				break
+		if torso_contact:
+			break
+	if not torso_contact and is_instance_valid(pelvis):
+		var qp := PhysicsRayQueryParameters3D.create(pelvis.global_position, pelvis.global_position + Vector3.DOWN * 0.35, 1, rids)
+		var hp := space.intersect_ray(qp)
+		if not hp.is_empty():
+			torso_contact = true
+			floor_y = maxf(floor_y, float(hp.position.y))
+
+	return {
+		"planted_l": planted_l,
+		"planted_r": planted_r,
+		"torso_contact": torso_contact,
+		"grounded": planted_l or planted_r,
+		"floor_y": floor_y if floor_y > -9999.0 else 0.0,
+		"sup_points": sup_points,
+		"dyn_supports": dyn_supports,
+	}
 
 func on_thrown(world_impulse: Vector3):
 	stun_timer = maxf(stun_timer, 0.95)
@@ -577,26 +717,10 @@ func on_thrown(world_impulse: Vector3):
 			seg.apply_central_impulse(world_impulse * (seg.mass / maxf(core_mass, 1.0)))
 
 func on_external_impact(impulse_mag: float, is_head := false):
-	if impulse_mag >= 26.0 or (is_head and impulse_mag >= 12.0):
+	if impulse_mag >= 36.0 or (is_head and impulse_mag >= 18.0):
 		stun_timer = maxf(stun_timer, 1.45)
-	elif impulse_mag >= 6.0:
+	elif impulse_mag >= 8.0:
 		stagger_timer = maxf(stagger_timer, 0.65)
-
-func _smooth_euler(key: String, target: Vector3, alpha: float) -> Vector3:
-	var cur: Vector3 = _s_pose.get(key, target)
-	var next := cur.lerp(target, alpha)
-	_s_pose[key] = next
-	return next
-
-func _align_body_up(body: RigidBody3D, target_up: Vector3, kp: float, kd: float, max_torque: float, scale_u: float):
-	if not is_instance_valid(body) or scale_u <= 0.01:
-		return
-	var axis := body.global_basis.y.cross(target_up.normalized())
-	var tau := (axis * kp - body.angular_velocity * kd) * scale_u
-	var cap := max_torque * scale_u
-	if tau.length() > cap:
-		tau = tau.normalized() * cap
-	body.apply_torque(tau)
 
 func _check_incoming_threat(threat_bodies: Array, dt: float):
 	flinch_timer = maxf(0.0, flinch_timer - dt)
@@ -606,7 +730,6 @@ func _check_incoming_threat(threat_bodies: Array, dt: float):
 			_impact_cooldown.erase(key)
 		else:
 			_impact_cooldown[key] = left
-	# Detect real collisions from external RigidBody3D objects across all 16 parts
 	for part in parts:
 		if not is_instance_valid(part):
 			continue
@@ -624,7 +747,7 @@ func _check_incoming_threat(threat_bodies: Array, dt: float):
 			if rel_v < 1.2:
 				continue
 			var p_imp := rb.mass * rel_v
-			if p_imp >= 10.0:
+			if p_imp >= 8.0:
 				on_external_impact(p_imp, part == head)
 				_impact_cooldown[cid] = 0.22
 	if not is_instance_valid(chest):
@@ -643,6 +766,18 @@ func _check_incoming_threat(threat_bodies: Array, dt: float):
 			if approach > 2.5:
 				flinch_timer = 0.65
 
+func _compute_com() -> Dictionary:
+	var m_sum := 0.0
+	var p_sum := Vector3.ZERO
+	var v_sum := Vector3.ZERO
+	for b in parts:
+		if is_instance_valid(b):
+			m_sum += b.mass
+			p_sum += b.global_position * b.mass
+			v_sum += b.linear_velocity * b.mass
+	var inv_m := 1.0 / maxf(m_sum, 0.1)
+	return {"pos": p_sum * inv_m, "vel": v_sum * inv_m}
+
 func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: Vector3, threat_bodies: Array = [], held_body: RigidBody3D = null):
 	if not is_instance_valid(pelvis):
 		return
@@ -653,50 +788,82 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 	var u := clampf(authority, 0.0, 1.0)
 	_check_incoming_threat(threat_bodies, dt)
 
-	var ginfo := _check_ground()
-	is_grounded = bool(ginfo["grounded"])
-	current_floor_y = float(ginfo["floor_y"])
+	var contacts := _check_foot_contacts()
+	var planted_l := bool(contacts["planted_l"])
+	var planted_r := bool(contacts["planted_r"])
+	var torso_contact := bool(contacts["torso_contact"])
+	is_grounded = bool(contacts["grounded"])
+	current_floor_y = float(contacts["floor_y"])
+	var sup_points: Array = contacts["sup_points"]
+	var dyn_supports: Array = contacts["dyn_supports"]
 
-	# Sync visual Skeleton3D to Jolt bodies every physics tick regardless of muscle authority
 	_sync_skeleton()
 
-	# Limp (0%): literally ZERO forces, ZERO torques, minimal damping — pure passive 16-body ragdoll.
+	# Limp (0%): pure passive 16-body ragdoll — zero motors, zero forces, zero torques.
 	if u <= 0.01:
+		foot_support_frac = 0.0
+		catch_step_active = false
+		_disable_all_motors()
 		for b in parts:
-			b.angular_damp = 0.05 if g_idx != 3 else 0.10
+			b.angular_damp = 0.08 if g_idx != 3 else 0.12
 		return
 
 	# Stunned / knocked down (not held): full ragdoll tumble until recovery timer finishes.
 	if stun_timer > 0.0 and not is_held:
+		foot_support_frac = 0.0
+		catch_step_active = false
+		_disable_all_motors()
 		for b in parts:
-			b.angular_damp = 0.15
+			b.angular_damp = 0.10
 		return
 
-	# Held by player: release ground lock, traction & upright torque; dangle softly!
+	var pelvis_upright := pelvis.global_basis.y.dot(Vector3.UP)
+	var chest_h := (chest.global_position.y - current_floor_y) if is_instance_valid(chest) else 1.0
+	var pelvis_h := pelvis.global_position.y - current_floor_y
+	var mode := motion_label()
+
+	if _last_g_idx >= 0 and _last_g_idx != 3 and g_idx == 3 and not is_held:
+		var lift_v := Vector3(0.05, 0.22, -0.04)
+		for b in parts:
+			b.sleeping = false
+			b.linear_velocity += lift_v
+		pelvis.apply_torque_impulse(Vector3(0.10, 0.05, -0.08))
+	_last_g_idx = g_idx
+
+	var in_getup := (g_idx != 3 and u >= 0.35 and not is_held and (
+		pelvis_upright < 0.62 or chest_h < 0.72 or (mode != "CROUCH" and pelvis_h < 0.52)
+	))
+
+	# Foot-contact-gated support fraction (zero in midair, zero while held, zero in Zero G)
+	if is_held or g_idx == 3:
+		foot_support_frac = 0.0
+	elif planted_l and planted_r:
+		foot_support_frac = 1.0
+	elif planted_l or planted_r:
+		foot_support_frac = 0.85
+	elif in_getup and torso_contact:
+		foot_support_frac = 0.55
+	else:
+		foot_support_frac = 0.0
+
+	# Low realistic angular damping enabled by Jolt's implicit motor solver
 	var u_eff := u
-	var balance_scale := 1.0
 	var brace_scale := 1.0
+	var damp_val := 0.35
 	if is_held:
 		stun_timer = maxf(stun_timer, 0.35)
-		u_eff = u * 0.16
-		balance_scale = 0.0
+		u_eff = u * 0.14
 		brace_scale = 0.0
-		for b in parts:
-			b.angular_damp = 0.85
-	else:
-		if stagger_timer > 0.0:
-			brace_scale = 0.20
-			balance_scale = 0.30
-		# Implicit Jolt angular damping scales with muscle authority (unconditionally stable at 90 Hz)
-		var damp_val := (2.2 if g_idx == 3 else (3.2 * u if stagger_timer > 0.0 else 10.0 * u))
-		for b in parts:
-			b.angular_damp = damp_val
+		damp_val = 0.75
+	elif g_idx == 3:
+		damp_val = 0.90
+	elif stagger_timer > 0.0:
+		brace_scale = 0.35
+		damp_val = 0.30
+	for b in parts:
+		b.angular_damp = damp_val
 
-	var mode := motion_label()
-	var breath := sin(clock * 1.5)
-	var sway := sin(clock * 0.72)
-
-	# Compute facing direction & gaze offsets
+	# Facing & gaze offsets
 	var default_fwd := global_basis.z.normalized()
 	var desired_fwd := default_fwd
 	var gaze_yaw := 0.0
@@ -711,106 +878,72 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 			gaze_yaw = clampf(atan2(local_dir.x, local_dir.z), -0.82, 0.82)
 			gaze_pitch = clampf(-asin(clampf(local_dir.y, -0.75, 0.75)), -0.42, 0.42)
 
-	# --- Pose targets (delta_euler in character frame: X=pitch/flex, Y=yaw/twist, Z=roll/abduct) ---
-	var d_abd := Vector3(0.03 * breath, 0.0, 0.015 * sway)
-	var d_che := Vector3(0.025 * breath, 0.0, -0.01 * sway)
-	var d_hea := Vector3(gaze_pitch, gaze_yaw, 0.0)
-	var d_ual := Vector3(-0.04, 0.0, -0.22 + 0.02 * breath)
-	var d_fal := Vector3(0.10, 0.0, 0.0)
-	var d_hal := Vector3.ZERO
-	var d_uar := Vector3(-0.04, 0.0, 0.22 - 0.02 * breath)
-	var d_far := Vector3(0.10, 0.0, 0.0)
-	var d_har := Vector3.ZERO
-	var d_thl := Vector3.ZERO
-	var d_shl := Vector3(0.03, 0.0, 0.0)
-	var d_fol := Vector3.ZERO
-	var d_thr := Vector3.ZERO
-	var d_shr := Vector3(0.03, 0.0, 0.0)
-	var d_for := Vector3.ZERO
-
-	var target_pelvis_h := 0.96
-	var walk_vel_desired := Vector3.ZERO
-	var pelvis_upright := pelvis.global_basis.y.dot(Vector3.UP)
-	var chest_h := (chest.global_position.y - current_floor_y) if is_instance_valid(chest) else 1.0
-	var pelvis_h := pelvis.global_position.y - current_floor_y
-	if _last_g_idx >= 0 and _last_g_idx != 3 and g_idx == 3 and not is_held:
-		# Apply ONE coherent whole-body Zero-G lift (uniform linear vel + gentle torque on pelvis only,
-		# never independent per-limb angular_velocity jumps which shear joint sockets!).
-		var lift_v := Vector3(0.05, 0.22, -0.04)
-		for b in parts:
-			b.sleeping = false
-			b.linear_velocity += lift_v
-		pelvis.apply_torque_impulse(Vector3(0.18, 0.08, -0.12))
-	_last_g_idx = g_idx
-	var in_getup := (g_idx != 3 and u >= 0.35 and not is_held and (
-		pelvis_upright < 0.62 or chest_h < 0.72 or (mode != "CROUCH" and pelvis_h < 0.52)
-	))
-
-	var alpha_pose := 1.0 - exp(-maxf(dt, 0.001) * 8.0)
-	var alpha_turn := 1.0 - exp(-maxf(dt, 0.001) * 5.0)
-	var alpha_vel := 1.0 - exp(-maxf(dt, 0.001) * 6.0)
+	var alpha_q := 1.0 - exp(-maxf(dt, 0.001) * 11.0)
+	var alpha_turn := 1.0 - exp(-maxf(dt, 0.001) * 6.0)
+	var alpha_vel := 1.0 - exp(-maxf(dt, 0.001) * 7.0)
 	if _s_fwd.length_squared() < 0.01:
 		_s_fwd = default_fwd
 
+	# --- ZERO G: CC0 Float clip, ZERO ground/pelvis world forces or torques ---
 	if g_idx == 3:
-		# ZERO G: disable floor support & traction completely; smooth NASA Neutral Body Posture!
-		var f0 := sin(clock * 1.1)
-		var f1 := sin(clock * 0.85 + 1.8)
-		var s_abd := _smooth_euler("abd", Vector3(0.12 + 0.04 * f0, 0.03 * f1, 0.03 * f0), alpha_pose)
-		var s_che := _smooth_euler("che", Vector3(0.10 + 0.03 * f1, -0.03 * f0, 0.0), alpha_pose)
-		var s_hea := _smooth_euler("hea", Vector3(-0.08 + 0.05 * f0, gaze_yaw * 0.65, 0.04 * f1), alpha_pose)
-		var s_ual := _smooth_euler("ual", Vector3(-0.35 + 0.12 * f0, 0.0, 0.25 + 0.06 * f1), alpha_pose)
-		var s_fal := _smooth_euler("fal", Vector3(-0.38 + 0.08 * f1, 0.0, 0.0), alpha_pose)
-		var s_uar := _smooth_euler("uar", Vector3(-0.32 + 0.12 * f1, 0.0, -0.25 - 0.06 * f0), alpha_pose)
-		var s_far := _smooth_euler("far", Vector3(-0.36 + 0.08 * f0, 0.0, 0.0), alpha_pose)
-		var s_thl := _smooth_euler("thl", Vector3(-0.32 + 0.08 * f0, 0.0, 0.06), alpha_pose)
-		var s_shl := _smooth_euler("shl", Vector3(0.45 + 0.10 * f1, 0.0, 0.0), alpha_pose)
-		var s_fol := _smooth_euler("fol", Vector3(0.18, 0.0, 0.0), alpha_pose)
-		var s_thr := _smooth_euler("thr", Vector3(-0.28 + 0.08 * f1, 0.0, -0.06), alpha_pose)
-		var s_shr := _smooth_euler("shr", Vector3(0.42 + 0.10 * f0, 0.0, 0.0), alpha_pose)
-		var s_for := _smooth_euler("for", Vector3(0.18, 0.0, 0.0), alpha_pose)
-		for b in parts:
-			b.angular_damp = 2.2
-		var zu := u_eff * 0.18
-		_drive_joint(pelvis, abdomen, s_abd, 14.0, 0.35, 10.0, zu)
-		_drive_joint(abdomen, chest, s_che, 14.0, 0.35, 10.0, zu)
-		_drive_joint(chest, head, s_hea, 6.0, 0.12, 4.0, zu)
-		_drive_joint(chest, upperarm_l, s_ual, 6.0, 0.08, 3.5, zu)
-		_drive_joint(upperarm_l, forearm_l, s_fal, 3.5, 0.05, 2.0, zu)
-		_drive_joint(chest, upperarm_r, s_uar, 6.0, 0.08, 3.5, zu)
-		_drive_joint(upperarm_r, forearm_r, s_far, 3.5, 0.05, 2.0, zu)
-		_drive_joint(pelvis, thigh_l, s_thl, 10.0, 0.25, 8.0, zu)
-		_drive_joint(thigh_l, shin_l, s_shl, 6.0, 0.16, 5.0, zu)
-		_drive_joint(shin_l, foot_l, s_fol, 2.0, 0.04, 1.5, zu)
-		_drive_joint(pelvis, thigh_r, s_thr, 10.0, 0.25, 8.0, zu)
-		_drive_joint(thigh_r, shin_r, s_shr, 6.0, 0.16, 5.0, zu)
-		_drive_joint(shin_r, foot_r, s_for, 2.0, 0.04, 1.5, zu)
+		catch_step_active = false
+		capture_point_err = 0.0
+		_play_ref_clip("Float", 0.35, 0.65)
+		var q_hea_z := Quaternion.from_euler(Vector3(gaze_pitch * 0.5, gaze_yaw * 0.65, 0.0)) * _mocap_rel_q("spine_03", "head")
+		var zu := u_eff * 0.12
+		_drive_joint_q(pelvis, abdomen, _smooth_q("abd", _mocap_rel_q("pelvis", "spine_01"), alpha_q), 2.6, 80.0, zu, 1.7)
+		_drive_joint_q(abdomen, chest, _smooth_q("che", _mocap_rel_q("spine_01", "spine_03"), alpha_q), 2.6, 80.0, zu, 1.7)
+		_drive_joint_q(chest, head, _smooth_q("hea", q_hea_z, alpha_q), 2.4, 18.0, zu, 1.6)
+		_drive_joint_q(chest, upperarm_l, _smooth_q("ual", _mocap_rel_q("spine_03", "upperarm_l"), alpha_q), 2.4, 32.0, zu, 1.6)
+		_drive_joint_q(upperarm_l, forearm_l, _smooth_q("fal", _mocap_rel_q("upperarm_l", "lowerarm_l"), alpha_q), 2.2, 16.0, zu, 1.6)
+		_drive_joint_q(forearm_l, hand_l, _smooth_q("hal", _mocap_rel_q("lowerarm_l", "hand_l"), alpha_q), 1.8, 5.0, zu, 1.5)
+		_drive_joint_q(chest, upperarm_r, _smooth_q("uar", _mocap_rel_q("spine_03", "upperarm_r"), alpha_q), 2.4, 32.0, zu, 1.6)
+		_drive_joint_q(upperarm_r, forearm_r, _smooth_q("far", _mocap_rel_q("upperarm_r", "lowerarm_r"), alpha_q), 2.2, 16.0, zu, 1.6)
+		_drive_joint_q(forearm_r, hand_r, _smooth_q("har", _mocap_rel_q("lowerarm_r", "hand_r"), alpha_q), 1.8, 5.0, zu, 1.5)
+		_drive_joint_q(pelvis, thigh_l, _smooth_q("thl", _mocap_rel_q("pelvis", "thigh_l"), alpha_q), 2.6, 70.0, zu, 1.7)
+		_drive_joint_q(thigh_l, shin_l, _smooth_q("shl", _mocap_rel_q("thigh_l", "calf_l"), alpha_q), 2.4, 50.0, zu, 1.7)
+		_drive_joint_q(shin_l, foot_l, _smooth_q("fol", _mocap_rel_q("calf_l", "foot_l"), alpha_q), 2.0, 14.0, zu, 1.5)
+		_drive_joint_q(pelvis, thigh_r, _smooth_q("thr", _mocap_rel_q("pelvis", "thigh_r"), alpha_q), 2.6, 70.0, zu, 1.7)
+		_drive_joint_q(thigh_r, shin_r, _smooth_q("shr", _mocap_rel_q("thigh_r", "calf_r"), alpha_q), 2.4, 50.0, zu, 1.7)
+		_drive_joint_q(shin_r, foot_r, _smooth_q("for", _mocap_rel_q("calf_r", "foot_r"), alpha_q), 2.0, 14.0, zu, 1.5)
 		return
 
-	# Motion repertoire in gravity
-	if in_getup:
-		# Get-up recovery: tuck into crouch push-up
-		target_pelvis_h = 0.88
-		d_abd = Vector3(0.28, 0.0, 0.0)
-		d_che = Vector3(0.22, 0.0, 0.0)
-		d_hea = Vector3(-0.26, 0.0, 0.0)
-		d_ual = Vector3(-0.62, 0.0, -0.20)
-		d_fal = Vector3(-0.45, 0.0, 0.0)
-		d_uar = Vector3(-0.62, 0.0, 0.20)
-		d_far = Vector3(-0.45, 0.0, 0.0)
-	elif not is_grounded:
-		# Airborne / falling brace reflex
-		d_abd = Vector3(-0.14, 0.0, 0.0)
-		d_che = Vector3(-0.10, 0.0, 0.0)
-		d_ual = Vector3(-0.55, 0.0, 0.45)
-		d_fal = Vector3(-0.42, 0.0, 0.0)
-		d_uar = Vector3(-0.55, 0.0, -0.45)
-		d_far = Vector3(-0.42, 0.0, 0.0)
-		d_thl = Vector3(-0.42, 0.0, 0.10)
-		d_shl = Vector3(0.62, 0.0, 0.0)
-		d_thr = Vector3(-0.36, 0.0, -0.10)
-		d_shr = Vector3(0.55, 0.0, 0.0)
-	elif mode == "WALK":
+	# --- True 16-body CoM & Capture-Point calculation ---
+	var com := _compute_com()
+	var com_pos: Vector3 = com["pos"]
+	var com_vel: Vector3 = com["vel"]
+	var sup_xz := Vector2(pelvis.global_position.x, pelvis.global_position.z)
+	if not sup_points.is_empty():
+		var acc := Vector2.ZERO
+		for pt in sup_points:
+			acc += Vector2(pt.x, pt.z)
+		sup_xz = acc / float(sup_points.size())
+	var omega_0 := sqrt(maxf(g, 0.5) / maxf(_s_pelvis_h, 0.45))
+	var v_cp := com_vel - _s_walk_vel if mode == "WALK" else com_vel
+	var cp_xz := Vector2(com_pos.x, com_pos.z) + Vector2(v_cp.x, v_cp.z) / omega_0
+	var cp_err_vec := cp_xz - sup_xz
+	capture_point_err = cp_err_vec.length()
+
+	var balance_scale := 1.0 - smoothstep(0.55, 0.90, capture_point_err) * 0.75
+	if is_held:
+		balance_scale = 0.0
+	elif pelvis_upright < 0.45 and not in_getup:
+		balance_scale = 0.0
+
+	catch_step_active = (
+		not is_held
+		and not in_getup
+		and mode != "WALK"
+		and foot_support_frac > 0.0
+		and capture_point_err >= 0.22
+		and capture_point_err < 0.65
+	)
+
+	# --- Select CC0 mocap base clip ---
+	var target_pelvis_h := 0.96
+	var walk_vel_desired := Vector3.ZERO
+	var horiz_spd := Vector2(com_vel.x, com_vel.z).length()
+	if mode == "WALK" and not in_getup and foot_support_frac > 0.0:
 		if walk_waypoints_world.size() >= 2:
 			var wp: Vector3 = walk_waypoints_world[walk_target_idx % walk_waypoints_world.size()]
 			var to_wp := wp - pelvis.global_position
@@ -822,67 +955,81 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 				to_wp.y = 0.0
 			if to_wp.length_squared() > 0.01:
 				desired_fwd = to_wp.normalized()
-				walk_vel_desired = desired_fwd * (1.35 * u)
+				var cur_f := pelvis.global_basis.z
+				cur_f.y = 0.0
+				var align_f := clampf(cur_f.normalized().dot(desired_fwd), 0.25, 1.0) if cur_f.length_squared() > 0.01 else 1.0
+				walk_vel_desired = desired_fwd * (1.30 * u * align_f)
 		else:
 			walk_vel_desired = default_fwd * (1.15 * u)
-		var horiz_spd := Vector3(pelvis.linear_velocity.x, 0.0, pelvis.linear_velocity.z).length()
-		gait_phase = fposmod(gait_phase + dt * maxf(2.6, horiz_spd * 3.8 + 1.4), TAU)
-		var s := sin(gait_phase)
-		var c := cos(gait_phase)
-		var swing_l := maxf(0.0, c)
-		var swing_r := maxf(0.0, -c)
-		target_pelvis_h = 0.94 + absf(s) * 0.024
-		d_abd = Vector3(0.06, -0.09 * s, 0.03 * s)
-		d_che = Vector3(0.04, 0.11 * s, -0.02 * s)
-		d_thl = Vector3(-0.48 * s, 0.0, 0.02)
-		d_shl = Vector3(0.06 + 0.72 * swing_l, 0.0, 0.0)
-		d_fol = Vector3(-0.16 * swing_l + 0.10 * (1.0 - swing_l), 0.0, 0.0)
-		d_thr = Vector3(0.48 * s, 0.0, -0.02)
-		d_shr = Vector3(0.06 + 0.72 * swing_r, 0.0, 0.0)
-		d_for = Vector3(-0.16 * swing_r + 0.10 * (1.0 - swing_r), 0.0, 0.0)
-		d_ual = Vector3(0.42 * s, 0.0, -0.18)
-		d_fal = Vector3(-0.22 - 0.25 * maxf(0.0, -s), 0.0, 0.0)
-		d_uar = Vector3(-0.42 * s, 0.0, 0.18)
-		d_far = Vector3(-0.22 - 0.25 * maxf(0.0, s), 0.0, 0.0)
+		_play_ref_clip("Walk", 0.28, clampf(horiz_spd / 1.15, 0.55, 1.45))
+	elif g_idx != 3 and foot_support_frac <= 0.0 and not in_getup:
+		_play_ref_clip("Float", 0.25, 0.9)
+	else:
+		_play_ref_clip("Idle", 0.28, 1.0)
+
+	# Start from live CC0 mocap relative orientations (soften static rest-to-clip thoracic hunch)
+	var q_abd := Quaternion.IDENTITY.slerp(_mocap_rel_q("pelvis", "spine_01"), 0.55)
+	var q_che := Quaternion.IDENTITY.slerp(_mocap_rel_q("spine_01", "spine_03"), 0.35)
+	var q_hea := Quaternion.from_euler(Vector3(gaze_pitch, gaze_yaw, 0.0)) * _mocap_rel_q("spine_03", "head")
+	var q_ual := _mocap_rel_q("spine_03", "upperarm_l")
+	var q_fal := _mocap_rel_q("upperarm_l", "lowerarm_l")
+	var q_hal := _mocap_rel_q("lowerarm_l", "hand_l")
+	var q_uar := _mocap_rel_q("spine_03", "upperarm_r")
+	var q_far := _mocap_rel_q("upperarm_r", "lowerarm_r")
+	var q_har := _mocap_rel_q("lowerarm_r", "hand_r")
+	var q_thl := _mocap_rel_q("pelvis", "thigh_l")
+	var q_shl := _mocap_rel_q("thigh_l", "calf_l")
+	var q_fol := _mocap_rel_q("calf_l", "foot_l")
+	var q_thr := _mocap_rel_q("pelvis", "thigh_r")
+	var q_shr := _mocap_rel_q("thigh_r", "calf_r")
+	var q_for := _mocap_rel_q("calf_r", "foot_r")
+
+	# Procedural mode overlays on top of CC0 mocap
+	if in_getup:
+		target_pelvis_h = 0.88
+		q_abd = Quaternion.from_euler(Vector3(0.28, 0.0, 0.0))
+		q_che = Quaternion.from_euler(Vector3(0.22, 0.0, 0.0))
+		q_hea = Quaternion.from_euler(Vector3(-0.26, 0.0, 0.0))
+		q_ual = Quaternion.from_euler(Vector3(-0.62, 0.0, -0.20))
+		q_fal = Quaternion.from_euler(Vector3(-0.45, 0.0, 0.0))
+		q_uar = Quaternion.from_euler(Vector3(-0.62, 0.0, 0.20))
+		q_far = Quaternion.from_euler(Vector3(-0.45, 0.0, 0.0))
 	elif mode == "WAVE":
 		var wv := sin(clock * 6.0)
-		d_abd = Vector3(0.02, -0.05, 0.02)
-		d_che = Vector3(-0.02, 0.08, 0.02)
-		# Euler YXZ: tuck A-pose inward (+0.32 Z), then raise overhead forward (-2.25 X) — avoids 90-deg Z clamp.
-		d_uar = Vector3(-2.25, 0.0, 0.32 + 0.12 * wv)
-		d_far = Vector3(-0.65, 0.0, 0.38 * wv)
-		d_har = Vector3(0.0, 0.0, 0.25 * wv)
-		d_ual = Vector3(-0.06, 0.0, -0.22)
-		d_fal = Vector3(-0.14, 0.0, 0.0)
+		q_abd = Quaternion.from_euler(Vector3(0.02, -0.05, 0.02))
+		q_che = Quaternion.from_euler(Vector3(-0.02, 0.08, 0.02))
+		q_uar = Quaternion.from_euler(Vector3(-2.25, 0.0, 0.32 + 0.12 * wv))
+		q_far = Quaternion.from_euler(Vector3(-0.65, 0.0, 0.38 * wv))
+		q_har = Quaternion.from_euler(Vector3(0.0, 0.0, 0.25 * wv))
 	elif mode == "CROUCH":
-		target_pelvis_h = 0.56
-		d_abd = Vector3(0.28, 0.0, 0.0)
-		d_che = Vector3(0.20, 0.0, 0.0)
-		d_hea = Vector3(gaze_pitch - 0.32, gaze_yaw, 0.0)
-		d_ual = Vector3(-0.48, 0.0, -0.12)
-		d_fal = Vector3(-0.48, 0.0, 0.0)
-		d_uar = Vector3(-0.48, 0.0, 0.12)
-		d_far = Vector3(-0.48, 0.0, 0.0)
+		target_pelvis_h = 0.58
+		q_abd = Quaternion.from_euler(Vector3(0.28, 0.0, 0.0))
+		q_che = Quaternion.from_euler(Vector3(0.20, 0.0, 0.0))
+		q_hea = Quaternion.from_euler(Vector3(gaze_pitch - 0.32, gaze_yaw, 0.0))
+		q_ual = Quaternion.from_euler(Vector3(-0.48, 0.0, -0.12))
+		q_fal = Quaternion.from_euler(Vector3(-0.48, 0.0, 0.0))
+		q_uar = Quaternion.from_euler(Vector3(-0.48, 0.0, 0.12))
+		q_far = Quaternion.from_euler(Vector3(-0.48, 0.0, 0.0))
 	elif mode == "GUARD":
 		target_pelvis_h = 0.88
-		d_abd = Vector3(0.12, 0.18, 0.0)
-		d_che = Vector3(0.10, -0.14, 0.0)
-		d_ual = Vector3(-0.98, 0.18, -0.25)
-		d_fal = Vector3(-0.88, 0.0, 0.0)
-		d_uar = Vector3(-0.88, -0.18, 0.25)
-		d_far = Vector3(-0.82, 0.0, 0.0)
+		q_abd = Quaternion.from_euler(Vector3(0.12, 0.18, 0.0))
+		q_che = Quaternion.from_euler(Vector3(0.10, -0.14, 0.0))
+		q_ual = Quaternion.from_euler(Vector3(-0.98, 0.18, -0.25))
+		q_fal = Quaternion.from_euler(Vector3(-0.88, 0.0, 0.0))
+		q_uar = Quaternion.from_euler(Vector3(-0.88, -0.18, 0.25))
+		q_far = Quaternion.from_euler(Vector3(-0.82, 0.0, 0.0))
 
-	# Threat flinch/brace overlay (overrides arms & head when cargo flies toward chest!)
+	# Threat flinch/brace overlay
 	if flinch_timer > 0.0:
 		var fw := clampf(flinch_timer / 0.35, 0.0, 1.0)
-		d_che = d_che.lerp(Vector3(0.28, 0.0, 0.0), fw)
-		d_hea = d_hea.lerp(Vector3(0.35, 0.0, 0.0), fw)
-		d_ual = d_ual.lerp(Vector3(-1.25, 0.35, -0.25), fw)
-		d_fal = d_fal.lerp(Vector3(-0.85, 0.0, 0.0), fw)
-		d_uar = d_uar.lerp(Vector3(-1.25, -0.35, 0.25), fw)
-		d_far = d_far.lerp(Vector3(-0.85, 0.0, 0.0), fw)
+		q_che = q_che.slerp(Quaternion.from_euler(Vector3(0.28, 0.0, 0.0)), fw)
+		q_hea = q_hea.slerp(Quaternion.from_euler(Vector3(0.35, 0.0, 0.0)), fw)
+		q_ual = q_ual.slerp(Quaternion.from_euler(Vector3(-1.25, 0.35, -0.25)), fw)
+		q_fal = q_fal.slerp(Quaternion.from_euler(Vector3(-0.85, 0.0, 0.0)), fw)
+		q_uar = q_uar.slerp(Quaternion.from_euler(Vector3(-1.25, -0.35, 0.25)), fw)
+		q_far = q_far.slerp(Quaternion.from_euler(Vector3(-0.85, 0.0, 0.0)), fw)
 
-	# Velocity-capped pelvis height transition (prevents crouch->stand rocket launches!)
+	# Velocity-capped pelvis height transition (prevents crouch->stand rocket launches)
 	_s_pelvis_h = move_toward(_s_pelvis_h, target_pelvis_h, maxf(dt, 0.001) * 0.85)
 	_s_fwd = _s_fwd.lerp(desired_fwd, alpha_turn)
 	if _s_fwd.length_squared() < 0.01:
@@ -891,87 +1038,102 @@ func step(dt: float, g_idx: int, g: float, authority: float, look_target_world: 
 		_s_fwd = _s_fwd.normalized()
 	_s_walk_vel = _s_walk_vel.lerp(walk_vel_desired, alpha_vel)
 
-	# Geometric 2-bone leg flexion locked to current smoothed pelvis height during non-walk grounded states
-	if is_grounded and mode != "WALK":
+	# Geometric 2-bone leg flexion locked to smoothed pelvis height during non-walk grounded states
+	if foot_support_frac > 0.0 and mode != "WALK":
 		var leg_ratio := clampf((_s_pelvis_h - 0.14) / 0.82, 0.48, 1.0)
 		var base_knee := clampf(2.0 * acos(leg_ratio), 0.04, 1.48)
 		var base_hip := -0.56 * base_knee
 		var base_ankle := -0.44 * base_knee
 		var abd_spread := 0.12 if mode == "CROUCH" or in_getup else 0.02
-		d_thl = Vector3(base_hip, 0.0, abd_spread)
-		d_shl = Vector3(base_knee, 0.0, 0.0)
-		d_fol = Vector3(base_ankle, 0.0, 0.0)
-		d_thr = Vector3(base_hip, 0.0, -abd_spread)
-		d_shr = Vector3(base_knee, 0.0, 0.0)
-		d_for = Vector3(base_ankle, 0.0, 0.0)
+		var e_thl := Vector3(base_hip, 0.0, abd_spread)
+		var e_shl := Vector3(base_knee, 0.0, 0.0)
+		var e_fol := Vector3(base_ankle, 0.0, 0.0)
+		var e_thr := Vector3(base_hip, 0.0, -abd_spread)
+		var e_shr := Vector3(base_knee, 0.0, 0.0)
+		var e_for := Vector3(base_ankle, 0.0, 0.0)
 		if mode == "GUARD":
-			d_thl += Vector3(-0.18, 0.0, 0.14)
-			d_thr += Vector3(0.22, 0.0, -0.16)
-			d_shl += Vector3(0.10, 0.0, 0.0)
-			d_shr += Vector3(-0.08, 0.0, 0.0)
+			e_thl += Vector3(-0.18, 0.0, 0.14)
+			e_thr += Vector3(0.22, 0.0, -0.16)
+			e_shl += Vector3(0.10, 0.0, 0.0)
+			e_shr += Vector3(-0.08, 0.0, 0.0)
+		if catch_step_active:
+			var cp_w := Vector3(cp_err_vec.x, 0.0, cp_err_vec.y)
+			var cp_local := pelvis.global_basis.inverse() * cp_w
+			var step_pitch := clampf(-cp_local.z * 1.1, -0.55, 0.45)
+			var step_roll := clampf(cp_local.x * 0.9, -0.35, 0.35)
+			if cp_local.x >= 0.0:
+				e_thl += Vector3(step_pitch, 0.0, step_roll)
+				e_shl += Vector3(0.32, 0.0, 0.0)
+			else:
+				e_thr += Vector3(step_pitch, 0.0, step_roll)
+				e_shr += Vector3(0.32, 0.0, 0.0)
+		q_thl = Quaternion.from_euler(e_thl)
+		q_shl = Quaternion.from_euler(e_shl)
+		q_fol = Quaternion.from_euler(e_fol)
+		q_thr = Quaternion.from_euler(e_thr)
+		q_shr = Quaternion.from_euler(e_shr)
+		q_for = Quaternion.from_euler(e_for)
 
-	# Smooth ALL 15 joint Euler targets so state switches never apply 1-frame step wrenches
-	var s_abd := _smooth_euler("abd", d_abd, alpha_pose)
-	var s_che := _smooth_euler("che", d_che, alpha_pose)
-	var s_hea := _smooth_euler("hea", d_hea, alpha_pose)
-	var s_ual := _smooth_euler("ual", d_ual, alpha_pose)
-	var s_fal := _smooth_euler("fal", d_fal, alpha_pose)
-	var s_hal := _smooth_euler("hal", d_hal, alpha_pose)
-	var s_uar := _smooth_euler("uar", d_uar, alpha_pose)
-	var s_far := _smooth_euler("far", d_far, alpha_pose)
-	var s_har := _smooth_euler("har", d_har, alpha_pose)
-	var s_thl := _smooth_euler("thl", d_thl, alpha_pose)
-	var s_shl := _smooth_euler("shl", d_shl, alpha_pose)
-	var s_fol := _smooth_euler("fol", d_fol, alpha_pose)
-	var s_thr := _smooth_euler("thr", d_thr, alpha_pose)
-	var s_shr := _smooth_euler("shr", d_shr, alpha_pose)
-	var s_for := _smooth_euler("for", d_for, alpha_pose)
+	# Smooth quaternion joint targets
+	q_abd = _smooth_q("abd", q_abd, alpha_q)
+	q_che = _smooth_q("che", q_che, alpha_q)
+	q_hea = _smooth_q("hea", q_hea, alpha_q)
+	q_ual = _smooth_q("ual", q_ual, alpha_q)
+	q_fal = _smooth_q("fal", q_fal, alpha_q)
+	q_hal = _smooth_q("hal", q_hal, alpha_q)
+	q_uar = _smooth_q("uar", q_uar, alpha_q)
+	q_far = _smooth_q("far", q_far, alpha_q)
+	q_har = _smooth_q("har", q_har, alpha_q)
+	q_thl = _smooth_q("thl", q_thl, alpha_q)
+	q_shl = _smooth_q("shl", q_shl, alpha_q)
+	q_fol = _smooth_q("fol", q_fol, alpha_q)
+	q_thr = _smooth_q("thr", q_thr, alpha_q)
+	q_shr = _smooth_q("shr", q_shr, alpha_q)
+	q_for = _smooth_q("for", q_for, alpha_q)
 
-	# Ground support force & bracing on pelvis (disabled while held; reduced when staggered!)
-	if is_grounded and not is_held:
-		var err_y := clampf((current_floor_y + _s_pelvis_h) - pelvis.global_position.y, -0.18, 0.18)
-		var f_y := total_mass * (g + 60.0 * err_y - 14.0 * pelvis.linear_velocity.y)
-		var max_fy := total_mass * g * (2.4 * u * balance_scale)
-		pelvis.apply_central_force(Vector3.UP * clampf(f_y, 0.0, max_fy))
+	# Foot-contact-gated GRF clamped to Coulomb friction cone (no skyhook torques on torso/head!)
+	if foot_support_frac > 0.0 and not is_held:
+		var err_y := clampf((current_floor_y + _s_pelvis_h) - pelvis.global_position.y, -0.24, 0.18)
+		var f_y_raw := total_mass * (g + 52.0 * err_y - 13.0 * com_vel.y)
+		var max_fy := total_mass * g * (2.2 * u * foot_support_frac * balance_scale)
+		var f_y := clampf(f_y_raw, 0.0, max_fy)
 
-		var horiz_v := Vector3(pelvis.linear_velocity.x, 0.0, pelvis.linear_velocity.z)
-		var drive_err := _s_walk_vel - horiz_v
-		var horiz_f := drive_err * (240.0 * u * brace_scale)
-		var max_hf := total_mass * (6.2 * u * brace_scale)
+		var horiz_v := Vector3(com_vel.x, 0.0, com_vel.z)
+		var horiz_f := (_s_walk_vel - horiz_v) * (220.0 * u * brace_scale * foot_support_frac)
+		var max_hf := 0.85 * f_y
 		if horiz_f.length() > max_hf:
 			horiz_f = horiz_f.normalized() * max_hf
-		pelvis.apply_central_force(horiz_f)
+		var total_grf := horiz_f + Vector3.UP * f_y
+		pelvis.apply_central_force(total_grf)
 
-		# Upright & facing PD torque on pelvis (safe explicit kd + implicit Jolt angular_damp)
-		var bal_u := u * balance_scale
-		_align_pelvis_torque(_s_fwd, 260.0, 2.0, 45.0, 1.2, 380.0, bal_u)
-		# Pose-aligned vestibular spine torques so forward lean (CROUCH/GUARD/WALK) is reinforced, not fought!
-		var upright_yaw := Basis.looking_at(-_s_fwd, Vector3.UP)
-		var abd_target_up := (upright_yaw * Basis.from_euler(s_abd)).y
-		var che_target_up := (upright_yaw * Basis.from_euler(s_abd + s_che)).y
-		_align_body_up(abdomen, abd_target_up, 145.0, 1.4, 210.0, bal_u)
-		_align_body_up(chest, che_target_up, 225.0, 1.8, 320.0, bal_u)
-		# Gentle world-space head stabilization so gaze stays calm during quick posture transitions
-		_align_body_up(head, Vector3.UP, 18.0, 0.45, 22.0, bal_u)
+		# Newton's 3rd law reaction on any dynamic RigidBody3D underfoot
+		if not dyn_supports.is_empty():
+			var share := -total_grf / float(dyn_supports.size())
+			for sup in dyn_supports:
+				var sb: RigidBody3D = sup["body"]
+				if is_instance_valid(sb):
+					sb.apply_force(share, (sup["pos"] as Vector3) - sb.global_position)
 
-	# Critically damped Newton's-3rd-law internal PD muscle torques across all 15 joints.
-	# Thin capsule axial twist is attenuated in _drive_joint; implicit Jolt angular_damp supplies unconditional stability.
-	_drive_joint(pelvis, abdomen, s_abd, 75.0, 0.45, 140.0, u_eff)
-	_drive_joint(abdomen, chest, s_che, 75.0, 0.45, 140.0, u_eff)
-	_drive_joint(chest, head, s_hea, 10.0, 0.12, 18.0, u_eff)
+		# Single foot-contact-gated pelvis balance torque; implicit spine/neck motors carry upper body!
+		_align_pelvis_torque(_s_fwd, 340.0, 26.0, 62.0, 7.0, 360.0, u * balance_scale * foot_support_frac)
 
-	_drive_joint(chest, upperarm_l, s_ual, 24.0, 0.08, 42.0, u_eff)
-	_drive_joint(upperarm_l, forearm_l, s_fal, 7.5, 0.03, 15.0, u_eff)
-	_drive_joint(forearm_l, hand_l, s_hal, 0.6, 0.01, 1.5, u_eff)
+	# Jolt implicit angular motor servos across all 15 joints
+	_drive_joint_q(pelvis, abdomen, q_abd, 8.5, 130.0, u_eff)
+	_drive_joint_q(abdomen, chest, q_che, 8.5, 130.0, u_eff)
+	_drive_joint_q(chest, head, q_hea, 7.5, 24.0, u_eff)
 
-	_drive_joint(chest, upperarm_r, s_uar, 24.0, 0.08, 42.0, u_eff)
-	_drive_joint(upperarm_r, forearm_r, s_far, 7.5, 0.03, 15.0, u_eff)
-	_drive_joint(forearm_r, hand_r, s_har, 0.6, 0.01, 1.5, u_eff)
+	_drive_joint_q(chest, upperarm_l, q_ual, 9.0, 55.0, u_eff, 10.0)
+	_drive_joint_q(upperarm_l, forearm_l, q_fal, 5.5, 28.0, u_eff, 4.5)
+	_drive_joint_q(forearm_l, hand_l, q_hal, 4.5, 8.0, u_eff, 3.5)
 
-	_drive_joint(pelvis, thigh_l, s_thl, 28.0, 0.25, 58.0, u_eff)
-	_drive_joint(thigh_l, shin_l, s_shl, 16.0, 0.14, 34.0, u_eff)
-	_drive_joint(shin_l, foot_l, s_fol, 1.8, 0.02, 5.0, u_eff)
+	_drive_joint_q(chest, upperarm_r, q_uar, 9.0, 55.0, u_eff, 10.0)
+	_drive_joint_q(upperarm_r, forearm_r, q_far, 5.5, 28.0, u_eff, 4.5)
+	_drive_joint_q(forearm_r, hand_r, q_har, 4.5, 8.0, u_eff, 3.5)
 
-	_drive_joint(pelvis, thigh_r, s_thr, 28.0, 0.25, 58.0, u_eff)
-	_drive_joint(thigh_r, shin_r, s_shr, 16.0, 0.14, 34.0, u_eff)
-	_drive_joint(shin_r, foot_r, s_for, 1.8, 0.02, 5.0, u_eff)
+	_drive_joint_q(pelvis, thigh_l, q_thl, 9.0, 140.0, u_eff)
+	_drive_joint_q(thigh_l, shin_l, q_shl, 9.0, 100.0, u_eff)
+	_drive_joint_q(shin_l, foot_l, q_fol, 8.0, 32.0, u_eff)
+
+	_drive_joint_q(pelvis, thigh_r, q_thr, 9.0, 140.0, u_eff)
+	_drive_joint_q(thigh_r, shin_r, q_shr, 9.0, 100.0, u_eff)
+	_drive_joint_q(shin_r, foot_r, q_for, 8.0, 32.0, u_eff)

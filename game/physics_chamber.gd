@@ -8,6 +8,7 @@ extends Node3D
 
 const MaterialBody := preload("res://material_body.gd")
 const ActiveHumanoid := preload("res://active_humanoid.gd")
+const ActiveSkitter := preload("res://active_skitter.gd")
 
 const WORLDS := ["EARTH", "MARS", "MOON", "ZERO G"]
 const GRAVITY_VALUES := [9.81, 3.71, 1.62, 0.0]
@@ -61,9 +62,8 @@ var drone_body: RigidBody3D
 var drone_thruster_mats: Array[StandardMaterial3D] = []
 
 # Leg-force creature specimen
+var skitter: Node3D
 var creature_body: RigidBody3D
-var creature_hop_timer := 1.4
-var creature_hop_count := 0
 
 # Console & signs
 var console_body: StaticBody3D
@@ -175,9 +175,9 @@ func _build_architecture():
 	# Floor zone labels
 	for spec in [
 		[Vector3(53.2, 0.03, -7.8), "CARGO (8 / 32 / 64 kg)"],
-		[Vector3(57.5, 0.03, -5.6), "HUMANOID (68 kg ARTICULATED)"],
+		[Vector3(57.5, 0.03, -5.6), "HUMANOID (73 kg ACTIVE MUSCLE)"],
 		[Vector3(58.0, 0.03, -0.5), "DRONE (35 kg RCS)"],
-		[Vector3(56.5, 0.03, 2.5), "CREATURE (18 kg HOPPER)"],
+		[Vector3(56.5, 0.03, 2.5), "CREATURE (18 kg 6-LEG SKITTER)"],
 	]:
 		var zl := Label3D.new()
 		zl.text = str(spec[1])
@@ -356,38 +356,22 @@ func _spawn_drone():
 	drone_body = body
 
 func _spawn_creature():
-	var body := RigidBody3D.new()
-	body.name = "TestCreature"
-	body.position = CREATURE_HOME
-	var col := CollisionShape3D.new()
-	var sphere := SphereShape3D.new()
-	sphere.radius = 0.30
-	col.shape = sphere
-	body.add_child(col)
-
-	var shell := MeshInstance3D.new()
-	var sm := SphereMesh.new()
-	sm.radius = 0.28
-	sm.height = 0.38
-	shell.mesh = sm
-	shell.material_override = _make_mat(Color("5b8a6b"), 0.52, 0.15)
-	body.add_child(shell)
-	_visual_box(body, Vector3(-0.22, 0.08, -0.09), Vector3(0.06, 0.06, 0.06), COPPER, true)
-	_visual_box(body, Vector3(-0.22, 0.08, 0.09), Vector3(0.06, 0.06, 0.06), COPPER, true)
-	for side in [-1, 1]:
-		for dz in [-0.14, 0.0, 0.14]:
-			var leg := _visual_box(body, Vector3(dz, -0.16, side * 0.24), Vector3(0.05, 0.20, 0.05), DARK)
-			leg.rotation.x = side * 0.45
-
-	var phys_mat := PhysicsMaterial.new()
-	phys_mat.friction = 0.55
-	phys_mat.bounce = 0.22
-	body.physics_material_override = phys_mat
-	specimens_root.add_child(body)
-	_register_body(body, MaterialBody.KIND_CREATURE, "Test Skitter Creature", 18.0, false)
-	creature_body = body
-	creature_hop_timer = 1.4
-	creature_hop_count = 0
+	var sk := ActiveSkitter.new()
+	sk.name = "ActiveSkitter"
+	var wps: Array[Vector3] = [
+		to_global(Vector3(55.5, 0.0, 3.6)),
+		to_global(Vector3(58.5, 0.0, 5.2)),
+		to_global(Vector3(56.0, 0.0, 6.2)),
+	]
+	specimens_root.add_child(sk)
+	sk.setup(Transform3D(global_basis, to_global(CREATURE_HOME)), wps)
+	skitter = sk
+	creature_body = sk.body
+	if is_instance_valid(creature_body):
+		chamber_bodies.append(creature_body)
+		var g_idx := effective_gravity_index()
+		var default_g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
+		creature_body.gravity_scale = _gravity_accel(g_idx) / maxf(default_g, 0.001)
 
 func reset_chamber():
 	if specimens_root == null:
@@ -410,6 +394,7 @@ func reset_chamber():
 	humanoid_leg_l = null
 	humanoid_leg_r = null
 	drone_body = null
+	skitter = null
 	creature_body = null
 
 	# 3 inanimate cargo bodies (exact same solver as living/robotic specimens)
@@ -526,31 +511,17 @@ func _step_drone(g: float):
 	_align_torque(drone_body, drone_body.global_basis.y, desired_up, 110.0, 16.0, 95.0)
 	_align_torque(drone_body, drone_body.global_basis.x, desired_right, 40.0, 8.0, 45.0)
 
-func _step_creature(dt: float, g_idx: int):
-	if not is_instance_valid(creature_body) or muscle_authority <= 0.01:
+func _step_creature(dt: float, g_idx: int, g: float):
+	if not is_instance_valid(skitter):
 		return
-	creature_hop_timer -= dt
-	if g_idx != 3:
-		_align_torque(creature_body, creature_body.global_basis.y, Vector3.UP, 26.0 * muscle_authority, 4.0 * muscle_authority, 28.0 * muscle_authority)
-	if creature_hop_timer > 0.0:
-		return
-	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(
-		creature_body.global_position,
-		creature_body.global_position + Vector3.DOWN * 0.58,
-		1,
-		[creature_body.get_rid()]
-	)
-	var hit := space.intersect_ray(q)
-	if hit.is_empty():
-		return
-	creature_hop_timer = 2.2
-	creature_hop_count += 1
-	var angle := float(creature_hop_count) * 2.094 + 0.35
-	var n: Vector3 = hit.normal
-	var tangent := Vector3(cos(angle), 0.0, sin(angle)).normalized()
-	var dir := (n * 0.82 + tangent * 0.45).normalized()
-	creature_body.apply_central_impulse(dir * 68.0 * muscle_authority)
+	var look_target := Vector3.ZERO
+	var held_body: RigidBody3D = null
+	if game != null:
+		if game.get("head") != null and is_instance_valid(game.get("head")):
+			look_target = game.head.global_position
+		if game.get("held") is RigidBody3D:
+			held_body = game.get("held")
+	skitter.step(dt, g_idx, g, muscle_authority, look_target, held_body)
 
 func _physics_process(dt: float):
 	if specimens_root == null:
@@ -562,7 +533,7 @@ func _physics_process(dt: float):
 	var g := _gravity_accel(g_idx)
 	_step_humanoid(dt, g_idx, g)
 	_step_drone(g)
-	_step_creature(dt, g_idx)
+	_step_creature(dt, g_idx, g)
 
 func best_prompt() -> Dictionary:
 	if game == null or game.get("head") == null or game.get("pilot") == null or console_body == null:

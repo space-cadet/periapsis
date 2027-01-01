@@ -414,6 +414,92 @@ func _run():
 		pip_hp_y = (pip_hp.get_child(0) as Node3D).global_position.y
 	check(pip_hp_y >= 0.2 and pip_hp_y <= 1.35, "Pip HitProxy world center Y sits inside chassis (got %.2f m)" % pip_hp_y)
 
+	# Test 14: T27b Dynamics Chamber v2 (implicit Jolt motors, CC0 mocap, clavicles, GRF, Capture-Point, ActiveSkitter)
+	chamber.chamber_gravity = 0
+	chamber.set_muscle_authority(1.0)
+	chamber.set_humanoid_motion(0) # IDLE
+	chamber.reset_chamber()
+	await ticks(30)
+	h = chamber.humanoid
+	check(h.pelvis.angular_damp < 1.0, "ActiveHumanoid v2 uses low realistic angular_damp (got %.2f)" % h.pelvis.angular_damp)
+	check(h._ref_anim != null and h._ref_anim.is_playing() and h.active_ref_clip == "Idle", "ActiveHumanoid v2 drives Idle CC0 mocap ref (clip=%s)" % h.active_ref_clip)
+
+	var sk = chamber.skitter
+	check(sk != null and sk.legs.size() == 6 and is_equal_approx(chamber.creature_body.mass, 18.0), "ActiveSkitter mounted with 6 articulated legs & 18 kg mass")
+	check(sk.grounded_legs >= 3, "ActiveSkitter stands on >=3 GRF stance legs at rest (got %d)" % sk.grounded_legs)
+	var sk_start := Vector3(chamber.creature_body.global_position.x, 0.0, chamber.creature_body.global_position.z)
+	await ticks(180)
+	var sk_end := Vector3(chamber.creature_body.global_position.x, 0.0, chamber.creature_body.global_position.z)
+	var sk_dist := sk_start.distance_to(sk_end)
+	check(sk_dist > 0.30, "ActiveSkitter walks physically via 6-leg GRF forces (dist=%.2f m)" % sk_dist)
+
+	# WALK switches CC0 mocap clip
+	chamber.set_humanoid_motion(1)
+	await ticks(25)
+	check(h.active_ref_clip == "Walk", "WALK mode switches CC0 mocap ref to 'Walk' (got %s)" % h.active_ref_clip)
+
+	# WAVE activates clavicle_r relative to rest
+	var cr_idx: int = h.rig.find_bone("clavicle_r") if h.rig != null else -1
+	var cr_rest_q: Quaternion = h.rig.get_bone_global_rest(cr_idx).basis.get_rotation_quaternion() if cr_idx >= 0 else Quaternion.IDENTITY
+	chamber.set_humanoid_motion(2)
+	await ticks(85)
+	var cr_wave_q: Quaternion = h.rig.get_bone_global_pose(cr_idx).basis.get_rotation_quaternion() if cr_idx >= 0 else Quaternion.IDENTITY
+	var cr_ang := cr_rest_q.angle_to(cr_wave_q)
+	check(cr_idx >= 0 and cr_ang > 0.10, "Active clavicle_r rotates during WAVE (angle=%.2f rad)" % cr_ang)
+
+	# Moderate 18 N·s push triggers Capture-Point balance recovery without hard stun
+	chamber.set_humanoid_motion(0)
+	chamber.reset_chamber()
+	await ticks(30)
+	h = chamber.humanoid
+	h.chest.apply_central_impulse(chamber.global_basis * Vector3(18.0, 0.0, 0.0))
+	var max_cp_err := 0.0
+	var tripped_stun := false
+	for _i in 120:
+		await physics_frame
+		max_cp_err = maxf(max_cp_err, h.capture_point_err)
+		if h.stun_timer > 0.0:
+			tripped_stun = true
+	var recovered_up: float = h.pelvis.global_basis.y.dot(Vector3.UP)
+	check(not tripped_stun and recovered_up > 0.85, "Moderate 18 N·s push recovers via Capture-Point without hard stun (stun=%s up=%.2f cp_err=%.2f)" % [str(tripped_stun), recovered_up, max_cp_err])
+
+	# Airborne/held humanoid has zero foot_support_frac (no skyhook!)
+	h.is_held = true
+	h.step(1.0 / 90.0, 0, 9.81, 1.0, Vector3.ZERO, [], h.chest)
+	check(is_zero_approx(h.foot_support_frac), "Held humanoid reports foot_support_frac == 0.0 (no skyhook)")
+	h.is_held = false
+
+	# Solid 8 kg crate impact on ActiveSkitter transfers momentum
+	chamber.reset_chamber()
+	await ticks(25)
+	sk = chamber.skitter
+	var sk_crate: RigidBody3D = chamber.cargo_bodies[0]
+	var sk_pos: Vector3 = chamber.creature_body.global_position
+	sk_crate.global_position = sk_pos - chamber.global_basis.x * 1.4
+	sk_crate.linear_velocity = chamber.global_basis.x * 7.5
+	sk_crate.angular_velocity = Vector3.ZERO
+	var sk_pre_v := sk_crate.linear_velocity.length()
+	var sk_max_spd := 0.0
+	var sk_slowed := false
+	for _i in 55:
+		await physics_frame
+		sk_max_spd = maxf(sk_max_spd, chamber.creature_body.linear_velocity.length())
+		if sk_crate.linear_velocity.length() < sk_pre_v - 0.5:
+			sk_slowed = true
+	check(sk_max_spd > 0.5 and sk_slowed, "8 kg crate transfers momentum to ActiveSkitter (max_spd=%.2f slowed=%s)" % [sk_max_spd, str(sk_slowed)])
+
+	# Zero G switches humanoid ref clip to Float and drops skitter grounded_legs to 0
+	chamber.chamber_gravity = 3
+	await ticks(15)
+	check(chamber.humanoid.active_ref_clip == "Float", "Zero G switches ActiveHumanoid mocap ref to 'Float' (got %s)" % chamber.humanoid.active_ref_clip)
+	check(chamber.skitter.grounded_legs == 0, "Zero G zeroes ActiveSkitter grounded_legs (got %d)" % chamber.skitter.grounded_legs)
+
+	# 0% muscle authority on Earth also zeroes skitter grounded_legs
+	chamber.chamber_gravity = 0
+	chamber.set_muscle_authority(0.0)
+	await ticks(10)
+	check(chamber.skitter.grounded_legs == 0, "0%% muscle zeroes ActiveSkitter grounded_legs (got %d)" % chamber.skitter.grounded_legs)
+
 	if failures == 0:
 		print("PHYSICS CHAMBER TEST PASS")
 	else:

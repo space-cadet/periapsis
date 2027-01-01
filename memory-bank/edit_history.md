@@ -2,6 +2,12 @@
 
 # Edit History
 
+- **2027-01-01 15:55:10 GMT+5:30** (afternoon) [T27b]: Completed T27b Dynamics Chamber v2 on branch feat/t27-unified-physics: upgraded active_humanoid.gd with Jolt implicit Generic6DOFJoint3D angular motor servos (angular_damp 0.35 active / 0.90 Zero G, elbow Y/Z limits widened to +-28 deg), mesh-stripped CC0 mocap reference rig (Idle/Walk/Float), active clavicle sync, foot-contact-gated Coulomb GRF (with Newton's-3rd-law reaction on dynamic supports), and velocity-excess Capture-Point balance & catch-stepping; added native 18 kg 6-leg GRF active_skitter.gd wired into physics_chamber.gd; expanded physics_chamber_test.gd (67/67 pass) and verified 17/17 headless suites passing (including fixed atrium_test and supplies_test).
+  - Modified: `game/active_humanoid.gd`
+  - Created: `game/active_skitter.gd`
+  - Modified: `game/physics_chamber.gd`
+  - Modified: `game/tests/physics_chamber_test.gd`
+  - Modified: `memory-bank/implementation-details/physics.md`
 - **2027-01-01 15:42:06 GMT+5:30** (afternoon) [T27a]: Completed T27a on branch feat/t27-unified-physics: added canonical MaterialBody weapon/throw/pilot/layer constants, fixed vitality.damage() crate-impact call, added dynamic GROUP_RIGID monitoring and crew0-2 vitality tracking (whitelisted in station_state.gd), fixed residents.gd local-space impulse transform and Pip/Skitter HitProxy vertical offsets, replaced fake grounded hops in resident_physics.gd with true J/m horizontal recoil slide, unified mass/shot/Newton's-3rd-law throw recoil across atrium.gd/lab.gd/hold.gd, set pilot.collision_mask = 5 with held_resident and supply-drop collision exceptions, removed dead helpers from physics_chamber.gd, and verified 12/14 headless suites (54/54 in physics_chamber_test.gd; 2 pre-existing unrelated failures in atrium_test.gd and supplies_test.gd noted).
   - Modified: `game/material_body.gd`
   - Modified: `game/vitality.gd`
