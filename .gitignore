@@ -17,3 +17,6 @@ game/.godot/
 /agents/node_modules/
 /agents/data/
 **/__pycache__/
+
+# Local Blender rolling backups under art (tracked sources remain untouched)
+/art/**/*.blend[0-9]*

@@ -34,7 +34,6 @@ var active_ref_clip := ""
 
 # 16 Jolt rigid bodies (total mass ~72.6 kg)
 var parts: Array[RigidBody3D] = []
-var rids: Array[RID] = []
 var joints: Array[Generic6DOFJoint3D] = []
 var _joint_of := {} # child RigidBody3D -> Generic6DOFJoint3D
 var total_mass := 72.6
@@ -263,7 +262,6 @@ func _spawn_part(
 	body.add_child(col)
 	add_child(body)
 	parts.append(body)
-	rids.append(body.get_rid())
 	_body_spawn_local[body] = pos_local
 	return body
 
@@ -608,56 +606,45 @@ func _align_pelvis_torque(target_forward_world: Vector3, kp_up: float, kd_up: fl
 		tau = tau.normalized() * cap
 	pelvis.apply_torque(tau)
 
+func _support_index(state: PhysicsDirectBodyState3D) -> int:
+	if state == null:
+		return -1
+	for i in state.get_contact_count():
+		var collider := state.get_contact_collider_object(i)
+		if collider == null or (collider is RigidBody3D and parts.has(collider)):
+			continue
+		# A wall or nearby floor cannot carry the actor's weight.
+		if state.get_contact_local_normal(i).dot(Vector3.UP) >= 0.5:
+			return i
+	return -1
+
 func _check_foot_contacts() -> Dictionary:
-	var space := get_world_3d().direct_space_state
 	var planted_l := false
 	var planted_r := false
+	var torso_contact := false
 	var floor_y := -INF
 	var dyn_supports: Array[Dictionary] = []
 	var sup_points: Array[Vector3] = []
-
-	for pair in [[foot_l, true], [foot_r, false]]:
-		var fb: RigidBody3D = pair[0]
-		if not is_instance_valid(fb):
+	for body in [foot_l, foot_r, pelvis, abdomen, chest, hand_l, hand_r]:
+		if not is_instance_valid(body):
 			continue
-		var state := PhysicsServer3D.body_get_direct_state(fb.get_rid())
-		if state == null:
+		var state := PhysicsServer3D.body_get_direct_state(body.get_rid())
+		var i := _support_index(state)
+		if i < 0:
 			continue
-		for i in state.get_contact_count():
-			var collider := state.get_contact_collider_object(i)
-			if collider == null or (collider is RigidBody3D and parts.has(collider)):
-				continue
-			# A wall or a nearby floor cannot carry the actor's weight.
-			if state.get_contact_local_normal(i).dot(Vector3.UP) < 0.5:
-				continue
-			var point := state.get_contact_collider_position(i)
-			floor_y = maxf(floor_y, point.y)
-			if pair[1]:
-				planted_l = true
-			else:
-				planted_r = true
-			sup_points.append(point)
-			if collider is RigidBody3D:
-				dyn_supports.append({"body": collider, "pos": point})
-			break
-
-	var torso_contact := false
-	for tb in [pelvis, abdomen, chest, hand_l, hand_r]:
-		if not is_instance_valid(tb):
-			continue
-		for col in tb.get_colliding_bodies():
-			if not (col is RigidBody3D and parts.has(col)):
-				torso_contact = true
-				floor_y = maxf(floor_y, tb.global_position.y - 0.12)
-				break
-		if torso_contact:
-			break
-	if not torso_contact and is_instance_valid(pelvis):
-		var qp := PhysicsRayQueryParameters3D.create(pelvis.global_position, pelvis.global_position + Vector3.DOWN * 0.35, 1, rids)
-		var hp := space.intersect_ray(qp)
-		if not hp.is_empty():
+		var point := state.get_contact_collider_position(i)
+		floor_y = maxf(floor_y, point.y)
+		if body == foot_l:
+			planted_l = true
+		elif body == foot_r:
+			planted_r = true
+		else:
 			torso_contact = true
-			floor_y = maxf(floor_y, float(hp.position.y))
+			break
+		sup_points.append(point)
+		var collider := state.get_contact_collider_object(i)
+		if collider is RigidBody3D:
+			dyn_supports.append({"body": collider, "pos": point})
 
 	return {
 		"planted_l": planted_l,

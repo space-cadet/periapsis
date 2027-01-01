@@ -467,9 +467,20 @@ func _run():
 		part.global_position += Vector3.UP * 0.12
 		part.linear_velocity = Vector3.ZERO
 		part.angular_velocity = Vector3.ZERO
-	await physics_frame
-	await physics_frame
-	check(h.foot_l.get_colliding_bodies().is_empty() and h.foot_r.get_colliding_bodies().is_empty() and is_zero_approx(h.foot_support_frac), "12 cm lift removes all foot support before landing")
+	var airborne_ticks := 0
+	var unsupported_force := false
+	var landed := false
+	for _tick in 90:
+		# Sample after the chamber controller has processed this contact frame.
+		await process_frame
+		if not h.foot_l.get_colliding_bodies().is_empty() or not h.foot_r.get_colliding_bodies().is_empty():
+			if airborne_ticks > 0:
+				landed = true
+				break
+			continue
+		airborne_ticks += 1
+		unsupported_force = unsupported_force or not is_zero_approx(h.foot_support_frac)
+	check(landed and airborne_ticks > 1 and not unsupported_force, "12 cm lift has zero support through %d airborne ticks before landing" % airborne_ticks)
 	await ticks(90)
 
 	# Airborne/held humanoid has zero foot_support_frac (no skyhook!)

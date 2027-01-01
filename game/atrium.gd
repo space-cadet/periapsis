@@ -578,7 +578,16 @@ func _on_shuttle_settings_requested(force_state: int) -> void:
  else:
   terminal.close()
 
+func _weld_bodies() -> Array[RigidBody3D]:
+ var bodies := super()
+ if physics_chamber:
+  bodies.append_array(physics_chamber.cargo_bodies)
+  bodies.append(physics_chamber.drone_body)
+ return bodies
+
 func _ready():
+ # Keep the existing project name for user:// save and settings compatibility.
+ get_window().title = "Periapsis • Asterion"
  station.game = self
  if carried_profile:
   station.stats = carried_profile.stats

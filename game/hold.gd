@@ -517,9 +517,12 @@ func _release_weld(body: RigidBody3D):
  exo_welds.erase(body)
  body.freeze = false
 
+func _weld_bodies() -> Array[RigidBody3D]:
+ return cargo + dynamic_props + props
+
 func weld_snapshot() -> Dictionary:
  var result := {}
- var bodies: Array = cargo + dynamic_props
+ var bodies := _weld_bodies()
  for i in bodies.size():
   var body: RigidBody3D = bodies[i]
   if exo_welds.has(body):
@@ -529,7 +532,7 @@ func weld_snapshot() -> Dictionary:
 func valid_welds(saved) -> bool:
  if not saved is Dictionary:
   return false
- var bodies: Array = cargo + dynamic_props
+ var bodies := _weld_bodies()
  for i in saved:
   if not i is int or i < 0 or i >= bodies.size() or not MaterialBody.can_weld(bodies[i]):
    return false
@@ -545,7 +548,7 @@ func restore_welds(saved: Dictionary):
   if is_instance_valid(body):
    _release_weld(body)
  exo_welds.clear()
- var bodies: Array = cargo + dynamic_props
+ var bodies := _weld_bodies()
  for i in saved:
   var body: RigidBody3D = bodies[i]
   body.transform = saved[i][0]

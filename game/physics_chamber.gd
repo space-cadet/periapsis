@@ -48,7 +48,6 @@ var cargo_bodies: Array[RigidBody3D] = []
 var humanoid: Node3D
 var humanoid_motion_mode := 0
 var humanoid_parts: Array[RigidBody3D] = []
-var humanoid_rids: Array[RID] = []
 var humanoid_torso: RigidBody3D
 var humanoid_head: RigidBody3D
 var humanoid_arm_l: RigidBody3D
@@ -303,7 +302,6 @@ func _spawn_humanoid():
 	specimens_root.add_child(h)
 	humanoid = h
 	humanoid_parts = h.parts
-	humanoid_rids = h.rids
 	humanoid_torso = h.chest
 	humanoid_head = h.head
 	humanoid_arm_l = h.forearm_l
@@ -379,6 +377,10 @@ func reset_chamber():
 	# Clear held reference if pointing at a chamber body
 	if game != null and game.get("held") != null and chamber_bodies.has(game.get("held")):
 		game.held = null
+	if game != null and game.get("exo_welds") is Dictionary:
+		for body in chamber_bodies:
+			if game.exo_welds.has(body):
+				game._release_weld(body)
 	for child in specimens_root.get_children():
 		specimens_root.remove_child(child)
 		child.queue_free()
@@ -386,7 +388,6 @@ func reset_chamber():
 	cargo_bodies.clear()
 	humanoid = null
 	humanoid_parts = []
-	humanoid_rids = []
 	humanoid_torso = null
 	humanoid_head = null
 	humanoid_arm_l = null

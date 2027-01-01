@@ -24,13 +24,16 @@ func run():
  lab._weld_body(body,body.global_position)
  check(lab.checkpoint.restore_game(lab) and not body.freeze and lab.exo_welds.is_empty(),"Restore loose cargo")
  var bot = lab.dynamic_props.back()
- for item in [body,bot]:
+ var specimens = [body, bot, lab.props[0], lab.physics_chamber.cargo_bodies[0], lab.physics_chamber.drone_body]
+ for item in specimens:
   lab._weld_body(item,item.to_global(Vector3.UP))
  check(lab.checkpoint.save_game(lab),"Save welds")
- for item in [body,bot]:
+ for item in specimens:
   lab._release_weld(item)
  check(lab.checkpoint.restore_game(lab),"Restore welds")
- for item in [body,bot]:
+ for item in specimens:
   check(item.freeze and lab.exo_welds[item].position.is_equal_approx(Vector3.UP),"Restore bead and freeze")
+ lab.physics_chamber.reset_chamber()
+ check(lab.exo_welds.size()==3,"Chamber reset releases only specimen welds")
  print("Maintenance failures ",failures)
  quit(int(failures>0))
