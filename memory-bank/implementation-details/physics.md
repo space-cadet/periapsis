@@ -54,7 +54,7 @@ With boots released at zero gravity, local thrust accelerates at 3.5 m/s². Turn
 - Switching from non-zero gravity to `ZERO G` applies a gentle deterministic release velocity and spin to unheld `cargo` and `props` (plus lighter 0.08 damping in Zero G) so resting objects visibly lift and tumble instead of staying frozen on surfaces.
 - The atrium starts with `boots = false` so tapping `GRAV` into `ZERO G` floats the player immediately (giving an initial 0.42 m/s upward lift if grounded). Cargo Lab and Hold retain `boots = true` for compatibility; pressing `Space`/`JUMP` in Zero G with boots on and empty hands disengages mag-boots and pushes off upward (1.35 m/s).
 
-## Embodied resident & creature gravity physics (`game/resident_physics.gd`)
+## Embodied resident & creature gravity physics (`game/resident_physics.gd`, superseded in `T27c` by `game/physics_actor.gd`)
 
 Residents (Pip, Anya), the juvenile skitter and Window Garden keepers (Dew, Moss) each run a `ResidentPhysics` state machine (`GROUNDED` → `FLOATING` → `FALLING` → `RECOVERING` → `GROUNDED`):
 

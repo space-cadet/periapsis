@@ -2,26 +2,28 @@
 
 # Session Cache
 
-- **Events Applied**: 1062
+- **Events Applied**: 1065
 - **Tasks Tracked**: 148
-- **Edits Recorded**: 261
+- **Edits Recorded**: 262
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
 - **Current Focus Task**: T27d
-- **Latest Activity**: 2027-01-01 19:45:51 GMT+5:30 [T27c] — Implemented whole-station 3-floor autonomous navigability (game/station_nav.gd, BoxShape3D clearance 76.6ms bake, wall-plane door pocket blocking, 8-node stair Portal-Graph Dijkstra, is_walkable_surface) mounted on atrium.gd; added shared &"autonomous_actor" door-opening group in station_doors.gd with opening-door courtesy wait; upgraded PhysicsActor with outer-shell bounds, follow_goal_world, tangent pedestrian passing, occupied-waypoint lookahead skip, 12m/s depenetration cap, and hover vertical velocity feedforward; removed per-room cages on Skitter, crew, Dew, and Moss; hooked breach.gd/intruder_mind.gd into StationNav so all current and future creatures/enemies inherit full station routing. Verified 20/20 headless suites (physics_chamber_test 87/87 incl. Test 16, pip_body_test, residents_test, neighborhood_gravity_test) and 6/6 Mac Metal visual QA frames.
+- **Latest Activity**: 2027-01-01 20:01:27 GMT+5:30 [T23a] — Recorded T23a progress from commit 948230f (whole-station 3-floor Jolt-baked StationNav, autonomous_actor door-opening group, PhysicsActor.follow_goal_world with door wait/tangent passing/lookahead skip/hover velocity feedforward, arbitrary-drop cross-room & cross-floor return for all residents/keepers/creatures, and breach/intruder_mind nav hookup; 20/20 headless suites, 6/6 Mac Metal visual QA, and Nord 4 playtest confirmed nearly flawless). Kept T23a open for follow-up auto-registration of doors/stairs and retiring station_directory.gd's legacy 21-node HUBS/EDGES graph. Synced station.md, unified-physics-plan.md, physics.md, and inhabitants.md.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 19:45:51 GMT+5:30
-- **Summary**: Whole-station autonomous navigation complete and verified (20/20 headless suites green, physics_chamber_test 87/87 incl. Test 16, 6/6 Mac Metal visual QA pass). Ready for Nord 4 APK playtest and T27d physical LOD + profiling.
+- **Recorded**: 2027-01-01 20:01:27 GMT+5:30
+- **Summary**: Whole-station unified physics (T27a-T27c) and 3-floor StationNav (T23a progress) verified via 20/20 headless suites, Mac Metal visual QA, and OnePlus Nord 4 playtest (nearly flawless). Knowledge docs synced; T23a kept open for nav auto-registration/directory unification; model files left untouched. Next focus: T27d.
 
 ### Next
 
-- Playtest whole-station autonomous navigation on OnePlus Nord 4
-- Proceed to T27d physical LOD + Nord 4 CPU profiling
+- Proceed to T27d momentum-preserving Tier-0/Tier-1 Physical LOD + Nord 4 perf_bench.gd profiling (and T13c organic_hunter hookup)
+- Optional T23a completion: auto-register doors/stairs into StationNav and retire station_directory.gd HUBS/EDGES graph
 
 ### References
 
+- `memory-bank/implementation-details/station.md`
+- `memory-bank/implementation-details/unified-physics-plan.md`
 - `memory-bank/implementation-details/physics.md`
 - `memory-bank/implementation-details/inhabitants.md`
 - `memory-bank/systemPatterns.md`

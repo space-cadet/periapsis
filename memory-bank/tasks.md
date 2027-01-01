@@ -77,7 +77,7 @@
 | T22e | Establish distinct station facilities and functional areas | in_progress | HIGH | 2026-12-30 04:01:01 GMT+5:30 | [Details](tasks/T22e.md) |
 | T22f | Connect the station to spacecraft and mission departures | in_progress | HIGH | 2026-12-30 11:19:44 GMT+5:30 | [Details](tasks/T22f.md) |
 | T23 | Inhabitants and autonomous behaviour | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23.md) |
-| T23a | Implement navigation, pathfinding and obstacle avoidance | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23a.md) |
+| T23a | Implement navigation, pathfinding and obstacle avoidance | in_progress | HIGH | 2027-01-01 20:01:27 GMT+5:30 | [Details](tasks/T23a.md) |
 | T23b | Build an autonomous service robot | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23b.md) |
 | T23c | Model and animate human characters | in_progress | HIGH | 2026-12-28 16:28:51 GMT+5:30 | [Details](tasks/T23c.md) |
 | T23d | Prototype alien locomotion and behaviour | in_progress | HIGH | 2026-12-27 22:48:49 GMT+5:30 | [Details](tasks/T23d.md) |

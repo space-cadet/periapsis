@@ -2,6 +2,11 @@
 
 # Edit History
 
+- **2027-01-01 20:01:27 GMT+5:30** (evening) [T23a]: Recorded T23a progress from commit 948230f (whole-station 3-floor Jolt-baked StationNav, autonomous_actor door-opening group, PhysicsActor.follow_goal_world with door wait/tangent passing/lookahead skip/hover velocity feedforward, arbitrary-drop cross-room & cross-floor return for all residents/keepers/creatures, and breach/intruder_mind nav hookup; 20/20 headless suites, 6/6 Mac Metal visual QA, and Nord 4 playtest confirmed nearly flawless). Kept T23a open for follow-up auto-registration of doors/stairs and retiring station_directory.gd's legacy 21-node HUBS/EDGES graph. Synced station.md, unified-physics-plan.md, physics.md, and inhabitants.md.
+  - Modified: `memory-bank/implementation-details/station.md`
+  - Modified: `memory-bank/implementation-details/unified-physics-plan.md`
+  - Modified: `memory-bank/implementation-details/physics.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
 - **2027-01-01 19:45:51 GMT+5:30** (evening) [T27c]: Implemented whole-station 3-floor autonomous navigability (game/station_nav.gd, BoxShape3D clearance 76.6ms bake, wall-plane door pocket blocking, 8-node stair Portal-Graph Dijkstra, is_walkable_surface) mounted on atrium.gd; added shared &"autonomous_actor" door-opening group in station_doors.gd with opening-door courtesy wait; upgraded PhysicsActor with outer-shell bounds, follow_goal_world, tangent pedestrian passing, occupied-waypoint lookahead skip, 12m/s depenetration cap, and hover vertical velocity feedforward; removed per-room cages on Skitter, crew, Dew, and Moss; hooked breach.gd/intruder_mind.gd into StationNav so all current and future creatures/enemies inherit full station routing. Verified 20/20 headless suites (physics_chamber_test 87/87 incl. Test 16, pip_body_test, residents_test, neighborhood_gravity_test) and 6/6 Mac Metal visual QA frames.
   - Created: `game/station_nav.gd`
   - Modified: `game/station_rooms.gd`
