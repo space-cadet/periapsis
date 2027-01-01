@@ -593,7 +593,9 @@ func use_exo_tool():
   if held != null and label == "PINCER":
    var thrown := held
    held = null
-   thrown.apply_central_impulse(-head.global_basis.z * maxf(14.0, thrown.mass * 8.5))
+   var launch_imp := -head.global_basis.z * maxf(14.0, thrown.mass * 8.5)
+   thrown.apply_central_impulse(launch_imp)
+   impulse(launch_imp)
    _exo_cue("clank", thrown.global_position, -4.0, 0.72)
    info("EXO PINCER   /   High-force launch (%.0f kg)" % thrown.mass)
   else:
@@ -680,11 +682,25 @@ func _pose_exo_limbs(dt: float):
   var base_far: Vector3 = exo_rest_pose.get(exo_forearm_r,Vector3.ZERO)
   exo_forearm_r.rotation.x = base_far.x - 0.58 + exo_arm_pitch_smooth * 0.42 - recoil
 
+func pilot_mass_kg() -> float:
+ return MaterialBody.EXO_PILOT_MASS_KG if in_exo else MaterialBody.PILOT_MASS_KG
+
+func _set_held_resident_collision(actor_node: Node3D, ignore: bool):
+ if not is_instance_valid(actor_node) or not is_instance_valid(pilot):
+  return
+ var hp := actor_node.find_child("HitProxy", false, false)
+ if hp is PhysicsBody3D:
+  if ignore:
+   pilot.add_collision_exception_with(hp)
+  else:
+   pilot.remove_collision_exception_with(hp)
+
 func grab():
  if held:
   held = null
   return
  if held_resident != null:
+  _set_held_resident_collision(held_resident, false)
   MaterialBody.apply_world_impulse_any(get_tree(), held_resident, -head.global_basis.z * 1.5, held_resident.global_position)
   info("Released " + held_resident_label)
   held_resident = null
@@ -707,6 +723,7 @@ func grab():
     held_resident = actor_node
     held_resident_mass = float(ainfo.get("mass_kg", 65.0))
     held_resident_label = str(ainfo.get("label", "Actor"))
+    _set_held_resident_collision(held_resident, true)
     MaterialBody.apply_world_impulse_any(get_tree(), col, Vector3.UP * 1.2, actor_node.global_position)
     info(("EXO CLAMP   " if in_exo else "GRAB   ") + "%s (%.0f kg %s)   /   Fire to throw   E to release" % [held_resident_label, held_resident_mass, str(ainfo.get("kind", "human"))])
     return
@@ -763,8 +780,9 @@ func fire():
  if held_resident != null and is_instance_valid(held_resident):
   var direction := -head.global_basis.z
   var throw_imp := direction * maxf(160.0, held_resident_mass * 3.8)
+  _set_held_resident_collision(held_resident, false)
   MaterialBody.apply_world_impulse_any(get_tree(), held_resident, throw_imp, held_resident.global_position)
-  impulse(direction * 55.0)
+  impulse(throw_imp)
   info("Threw " + held_resident_label)
   held_resident = null
   cooldown = 0.4

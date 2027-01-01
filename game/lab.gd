@@ -151,6 +151,7 @@ func _ready():
  collider.shape = capsule
  collider.position.y = 0.92
  pilot.add_child(collider)
+ pilot.collision_mask = MaterialBody.MASK_SOLID
  pilot.add_child(suit)
  pilot.add_child(head)
  head.position.y = 1.58
@@ -297,9 +298,12 @@ func grab():
  else:
   info("Aim at cargo within 4.5 m")
 
+func pilot_mass_kg() -> float:
+ return MaterialBody.PILOT_MASS_KG
+
 func impulse(force: Vector3):
  if not boots or not pilot.is_on_floor():
-  pilot.velocity -= force/100.0
+  pilot.velocity -= force/pilot_mass_kg()
 
 func fire():
  if orbit:
@@ -310,11 +314,12 @@ func fire():
  if held:
   if held.has_meta("active_humanoid"):
    var ah = held.get_meta("active_humanoid")
+   var throw_imp := direction * 320.0
    if ah != null and ah.has_method("on_thrown"):
-    ah.on_thrown(direction * 320.0)
-   impulse(direction * 55.0)
+    ah.on_thrown(throw_imp)
+   impulse(throw_imp)
   else:
-   var push := direction*55
+   var push := direction * MaterialBody.THROW_IMPULSE
    held.apply_central_impulse(push)
    impulse(push)
   held = null
@@ -352,7 +357,7 @@ func fire():
   call("atrium_shot",hit,direction)
  suit.recoil_rate += 2.1 if slot==0 else 1.45
  cooldown = 0.17 if slot==0 else 0.32
- var shot := direction*(8.0 if slot==0 else 4.0)
+ var shot := direction * MaterialBody.weapon_impulse(slot)
  impulse(shot)
  if hit.get("collider") is RigidBody3D:
   var hit_rb: RigidBody3D = hit.collider
@@ -360,7 +365,7 @@ func fire():
   if hit_rb.has_meta("active_humanoid"):
    var ah_hit = hit_rb.get_meta("active_humanoid")
    if ah_hit != null and ah_hit.has_method("on_external_impact"):
-    ah_hit.on_external_impact(18.0 if slot == 0 else 10.0, hit_rb == ah_hit.head)
+    ah_hit.on_external_impact(shot.length(), hit_rb == ah_hit.head)
  head.rotation.x = minf(1.45,head.rotation.x+0.021)
 
 func reload() -> bool:

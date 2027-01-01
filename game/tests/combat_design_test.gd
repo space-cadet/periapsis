@@ -38,11 +38,12 @@ func run():
 	lab.residents.actors[0].global_position = origin + Vector3(0, 15, 0)
 	lab.residents.actors[2].global_position = origin + Vector3(0, 15, 4)
 	anya.global_position = target - Vector3.UP * 1.35
+	lab.slot = 0
 	var hp_before: float = lab.vitality.health(anya)
 	var vel_before: Vector3 = lab.residents.phys[1].vel
 	var shot: Dictionary = lab.resolve_resident_shot({}, Vector3.RIGHT)
 	check(shot.get("actor") == anya and lab.vitality.health(anya) < hp_before, "Multi-sphere hit volume catches Anya's upper body")
-	check(lab.residents.phys[1].vel.distance_to(vel_before) > 0.5, "Rifle impulse visibly moves a full-size resident")
+	check(lab.residents.phys[1].vel.distance_to(vel_before) > 0.10, "Rifle impulse moves a full-size resident proportionally to J/m")
 	check(lab.residents.disposition(anya).last_threat_kind == "shot", "Resident disposition remembers a direct shot")
 	check(lab.residents.disposition(anya).last_threat_at == lab.residents.clock, "Shot awareness stores resident-clock time")
 	anya.global_transform = old_anya
@@ -61,11 +62,12 @@ func run():
 	for resident in lab.residents.actors:
 		resident.global_position = origin + Vector3(0, 18, 0)
 	keeper.actor.global_position = target - Vector3.UP * 0.18
+	lab.slot = 0
 	var keeper_hp_before: float = lab.vitality.health(keeper.actor)
 	var keeper_vel_before: Vector3 = keeper.phys.vel
 	var keeper_shot: Dictionary = lab.resolve_resident_shot({}, Vector3.RIGHT)
 	check(keeper_shot.get("actor") == keeper.actor and lab.vitality.health(keeper.actor) < keeper_hp_before, "Garden Keeper receives resident shot damage")
-	check(keeper.phys.vel.distance_to(keeper_vel_before) > 0.5, "Garden Keeper receives physical shot impulse")
+	check(keeper.phys.vel.distance_to(keeper_vel_before) > 0.45, "Garden Keeper receives physical shot impulse proportional to J/m")
 	keeper.actor.global_transform = keeper_old
 	for other in keeper_others:
 		other.actor.global_transform = keeper_others[other]

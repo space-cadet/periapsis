@@ -1181,7 +1181,7 @@ func return_from_shuttle_dock() -> bool:
  pilot.motion_mode = int(dock_return_state.get("pilot_motion_mode", CharacterBody3D.MOTION_MODE_GROUNDED))
  pilot.visible = true
  pilot.collision_layer = 1
- pilot.collision_mask = 1
+ pilot.collision_mask = MaterialBody.MASK_SOLID
  head.rotation = dock_return_state.get("head_rotation", Vector3.ZERO)
  reset_posture_and_traversal()
  dock_return_state.clear()
@@ -1322,15 +1322,26 @@ func resolve_resident_shot(hit: Dictionary, direction: Vector3) -> Dictionary:
   var a: Node3D = residents.actors[i]
   if not is_instance_valid(a) or vitality.down(a):
    continue
-  var m: float = 85.0 if i==0 else (65.0 if i==1 else 8.0)
+  var m: float = MaterialBody.mass_of(a, residents)
   for volume in resident_hit_volumes(a,i):
    candidates.append({"actor":a,"center":volume.center,"radius":volume.radius,"mass":m,"phys":residents.phys[i],"parent":residents,"pip":i==0})
+ for ci in residents.crew_actors.size():
+  var ca: Node3D = residents.crew_actors[ci]
+  if not is_instance_valid(ca) or vitality.down(ca):
+   continue
+  var cm: float = MaterialBody.mass_of(ca, residents)
+  for volume in resident_hit_volumes(ca,1):
+   candidates.append({"actor":ca,"center":volume.center,"radius":volume.radius,"mass":cm,"phys":residents.crew_phys[ci],"parent":residents,"pip":false})
  var garden = get_node_or_null("WindowGarden")
  if garden and garden.get("keepers"):
   for k in garden.keepers.keepers:
    if not is_instance_valid(k.actor) or vitality.down(k.actor):
     continue
-   candidates.append({"actor":k.actor,"center":k.actor.global_position+Vector3.UP*0.18,"radius":0.25,"mass":8.0,"phys":k.phys,"parent":garden.keepers,"pip":false})
+   var km := 16.0
+   var k_match := MaterialBody.find_actor_for(get_tree(), k.actor)
+   if not k_match.is_empty():
+    km = float(k_match.info.get("mass_kg", 16.0))
+   candidates.append({"actor":k.actor,"center":k.actor.global_position+Vector3.UP*0.18,"radius":0.25,"mass":km,"phys":k.phys,"parent":garden.keepers,"pip":false})
  var best := {}
  var best_along := length
  for cand in candidates:
@@ -1362,22 +1373,36 @@ func apply_resident_shot(actor: Node3D, hit_world: Vector3, direction: Vector3) 
  var index: int = residents.actors.find(actor)
  var parent_node: Node3D = residents
  var physics
- var mass := 8.0
+ var mass := 0.0
+ var match_info := MaterialBody.find_actor_for(get_tree(), actor)
+ if not match_info.is_empty():
+  mass = float(match_info.info.get("mass_kg", 0.0))
  if index>=0:
   physics = residents.phys[index]
-  mass = 85.0 if index==0 else (65.0 if index==1 else 8.0)
+  if mass <= 0.0:
+   mass = MaterialBody.mass_of(actor, residents)
  else:
-  var garden = get_node_or_null("WindowGarden")
-  if garden and garden.get("keepers"):
-   for keeper in garden.keepers.keepers:
-    if keeper.actor==actor:
-     physics = keeper.phys
-     parent_node = garden.keepers
-     break
+  var cidx: int = residents.crew_actors.find(actor)
+  if cidx>=0 and cidx<residents.crew_phys.size():
+   physics = residents.crew_phys[cidx]
+   if mass <= 0.0:
+    mass = MaterialBody.mass_of(actor, residents)
+  else:
+   var garden = get_node_or_null("WindowGarden")
+   if garden and garden.get("keepers"):
+    for keeper in garden.keepers.keepers:
+     if keeper.actor==actor:
+      physics = keeper.phys
+      parent_node = garden.keepers
+      if mass <= 0.0:
+       mass = 16.0
+      break
  if physics==null:
   return false
+ if mass <= 0.0:
+  mass = 16.0
  var shot_dir := direction.normalized()
- var mag := 20.0 if slot==0 else 12.0
+ var mag := MaterialBody.weapon_impulse(slot)
  var local_impulse: Vector3 = parent_node.global_basis.inverse()*(shot_dir*mag)
  var hit_offset: Vector3 = parent_node.global_basis.inverse()*(hit_world-actor.global_position)
  physics.apply_impulse(local_impulse,mass,hit_offset)

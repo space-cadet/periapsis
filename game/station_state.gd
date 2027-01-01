@@ -129,7 +129,7 @@ func valid(data, host) -> bool:
   return false
  for id in data.get("vitality",{}):
   var record = data.vitality[id]
-  if id not in ["pilot","resident0","resident1","resident2","keeper0","keeper1"] or not record is Dictionary:
+  if id not in ["pilot","resident0","resident1","resident2","crew0","crew1","crew2","keeper0","keeper1"] or not record is Dictionary:
    return false
   var hp = record.get("health")
   if not (hp is float or hp is int) or not is_finite(hp) or hp<0 or hp>100 or (id=="pilot" and hp==0):

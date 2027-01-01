@@ -249,6 +249,10 @@ func _run():
 		check(hit_detected, "Station crate hits %s (mode=%d disp=%.2fm v=%.2f->%.2f)" % [t.name, p.mode, actor.global_position.distance_to(start_pos), pre_v, post_v])
 
 	# Test 8: Grabbing Anya (held_resident) yields AI steering, moves with pilot aim, and throws cleanly
+	# Clear Test 7 crate out of the grab sightline now that Anya recoils cleanly away from it
+	atrium.cargo[0].global_position = Vector3(0.0, 0.55, 6.0)
+	atrium.cargo[0].linear_velocity = Vector3.ZERO
+	atrium.cargo[0].angular_velocity = Vector3.ZERO
 	var anya: Node3D = res.actors[1]
 	res.phys[1].reset_grounded(anya.position, 0)
 	atrium.held = null
@@ -344,11 +348,13 @@ func _run():
 	adhoc.global_position = chamber.to_global(Vector3(54.0, 2.0, -6.0))
 	await ticks(5)
 	check(is_zero_approx(adhoc.gravity_scale), "Ad-hoc MaterialBody auto-inherits chamber Zero G (gravity_scale=%.2f)" % adhoc.gravity_scale)
-	# Then verify automatic collision + momentum exchange against Anya in Atrium
+	# Then verify automatic collision + momentum exchange + local-frame direction against Anya in Atrium
 	chamber.chamber_gravity = 0
 	var anya_t: Node3D = res.actors[1]
 	anya_t.position = Vector3(0.0, 0.0, 0.0)
 	res.phys[1].reset_grounded(anya_t.position, 0)
+	atrium.vitality.recover(anya_t)
+	var anya_start_z: float = anya_t.global_position.z
 	adhoc.sleeping = false
 	adhoc.global_position = anya_t.global_position + Vector3(0.0, 0.90, 1.4)
 	adhoc.linear_velocity = Vector3(0.0, 0.0, -6.5)
@@ -362,7 +368,51 @@ func _run():
 	if not adhoc_hit:
 		print("  MISS adhoc: anya=%s adhoc=%s cols=%s" % [str(anya_t.global_position), str(adhoc.global_position), str(adhoc.get_colliding_bodies())])
 	check(adhoc_hit, "Ad-hoc MaterialBody auto-collides & transfers momentum to Anya (mode=%d)" % res.phys[1].mode)
+	await ticks(15)
+	check(anya_t.global_position.z < anya_start_z - 0.05, "Ad-hoc world -Z impact moves Anya in world -Z under DOCK (%.2f -> %.2f)" % [anya_start_z, anya_t.global_position.z])
+	check(atrium.vitality.health(anya_t) < 100.0, "High-speed crate impact damages Anya via vitality.damage() (hp=%.1f)" % atrium.vitality.health(anya_t))
 	adhoc.queue_free()
+
+	# Test 13: T27a parity checks (crew vitality/shots, Newton's 3rd law recoil, pilot mask & Pip HitProxy)
+	var eng: Node3D = res.crew_actors[0]
+	check(atrium.vitality.actor_key(eng) == "crew0", "crew_engineer vitality actor_key is 'crew0'")
+	atrium.vitality.recover(eng)
+	var eng_hp_before: float = atrium.vitality.health(eng)
+	var eng_vel_before: Vector3 = res.crew_phys[0].vel
+	atrium.slot = 0
+	var eng_shot_ok: bool = atrium.apply_resident_shot(eng, eng.global_position + Vector3.UP * 1.2, Vector3.RIGHT)
+	check(eng_shot_ok and atrium.vitality.health(eng) < eng_hp_before and res.crew_phys[0].vel.distance_to(eng_vel_before) > 0.08, "crew_engineer takes shot damage & J/m impulse")
+
+	chamber.chamber_gravity = 3
+	chamber.set_muscle_authority(1.0)
+	chamber.set_humanoid_motion(0)
+	chamber.reset_chamber()
+	await ticks(15)
+	h = chamber.humanoid
+	var stand_r: Vector3 = h.chest.global_position - chamber.global_basis.x * 2.0
+	atrium.boots = false
+	atrium.pilot.motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
+	atrium.pilot.global_position = Vector3(stand_r.x, 0.05, stand_r.z)
+	atrium.pilot.velocity = Vector3.ZERO
+	atrium.pilot.look_at(Vector3(h.chest.global_position.x, atrium.pilot.global_position.y, h.chest.global_position.z), Vector3.UP)
+	atrium.held = null
+	atrium.held_resident = null
+	await ticks(2)
+	atrium.head.look_at(h.chest.global_position, Vector3.UP)
+	atrium.grab()
+	check(atrium.held != null and h.parts.has(atrium.held), "Test 13 grabbed ActiveHumanoid before throw recoil check")
+	var v_pre_throw: Vector3 = atrium.pilot.velocity
+	atrium.cooldown = 0.0
+	atrium.fire()
+	var dv_pilot: float = (atrium.pilot.velocity - v_pre_throw).length()
+	check(absf(dv_pilot - 3.2) < 0.25, "Throwing ActiveHumanoid recoils free pilot by 320/100=3.2 m/s (got %.2f)" % dv_pilot)
+
+	check(atrium.pilot.collision_mask == 5, "Pilot collision_mask is 5 (world + actor/prop Layer 4)")
+	var pip_hp: Node = res.actors[0].find_child("HitProxy", false, false)
+	var pip_hp_y := -999.0
+	if pip_hp != null and pip_hp.get_child_count() > 0:
+		pip_hp_y = (pip_hp.get_child(0) as Node3D).global_position.y
+	check(pip_hp_y >= 0.2 and pip_hp_y <= 1.35, "Pip HitProxy world center Y sits inside chassis (got %.2f m)" % pip_hp_y)
 
 	if failures == 0:
 		print("PHYSICS CHAMBER TEST PASS")

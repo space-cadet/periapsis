@@ -11,6 +11,25 @@ const KIND_PROP := "prop"
 const GROUP_RIGID := &"material_rigid"
 const GROUP_ACTOR := &"material_actor"
 
+const RIFLE_IMPULSE := 8.0
+const PISTOL_IMPULSE := 4.0
+const THROW_IMPULSE := 55.0
+const PILOT_MASS_KG := 100.0
+const EXO_PILOT_MASS_KG := 260.0
+
+const LAYER_WORLD := 1
+const LAYER_HOSTILE := 2
+const LAYER_ACTOR_PROP := 4
+const MASK_SOLID := 5
+const MASK_ALL := 7
+
+static func weapon_impulse(slot_idx: int) -> float:
+	if slot_idx == 0:
+		return RIFLE_IMPULSE
+	if slot_idx == 1:
+		return PISTOL_IMPULSE
+	return 0.0
+
 static var _prev_vel := {}
 static var _pair_cooldown := {}
 static var _body_gravity := {}
@@ -164,8 +183,8 @@ static func step_world_coupling(tree: SceneTree, dt: float, vitality: Node = nul
 				var j_mag := 1.35 * reduced_mass * v_close
 				handler.apply_world_impulse(col, n * j_mag, rb.global_position)
 				rb.linear_velocity = v_pre - n * (j_mag / maxf(rb.mass, 0.1))
-				if vitality != null and target_actor != null and v_close >= 4.5 and vitality.has_method("hurt"):
-					vitality.hurt(target_actor, clampf(rb.mass * v_close * 0.08, 2.0, 28.0), "impact")
+				if vitality != null and target_actor != null and v_close >= 4.5 and vitality.has_method("damage"):
+					vitality.damage(target_actor, clampf(rb.mass * v_close * 0.08, 2.0, 28.0), "impact")
 				_pair_cooldown[pair_key] = 0.18
 				break
 		_prev_vel[rid] = rb.linear_velocity

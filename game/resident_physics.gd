@@ -79,19 +79,16 @@ func apply_impulse(local_impulse: Vector3, mass_kg: float, hit_offset := Vector3
 		var torque := hit_offset.cross(local_impulse) / maxf(mass_kg * 0.25, 1.0)
 		ang_vel = (ang_vel + torque).limit_length(4.5)
 	elif dv_mag >= 0.45:
-		vel += Vector3(dv.x * 1.4, maxf(0.45, minf(2.6, dv_mag * 0.9)), dv.z * 1.4)
+		vel += Vector3(dv.x, maxf(0.28, minf(2.2, dv_mag * 0.55)), dv.z)
 		vel = vel.limit_length(7.0)
 		var torque := hit_offset.cross(local_impulse) / maxf(mass_kg * 0.35, 1.0)
 		ang_vel = (ang_vel + torque).limit_length(3.5)
 		mode = Mode.FALLING
 		bounces = 0
 		just_recovered = false
-	elif dv_mag >= 0.10:
-		vel += Vector3(dv.x * 1.1, 0.25, dv.z * 1.1)
+	elif dv_mag >= 0.05:
+		vel += Vector3(dv.x, 0.0, dv.z)
 		vel = vel.limit_length(4.5)
-		mode = Mode.FALLING
-		bounces = 0
-		just_recovered = false
 
 func on_gravity_changed(_actor: Node3D, _prev_g: int, next_g: int):
 	if next_g == 3 and mode != Mode.FLOATING:
@@ -176,6 +173,15 @@ func step(
 		on_gravity_changed(actor, last_gravity, gravity_idx)
 		last_gravity = gravity_idx
 	if mode == Mode.GROUNDED:
+		if Vector2(vel.x, vel.z).length_squared() > 0.0004:
+			var slide := Vector3(vel.x, 0.0, vel.z) * dt
+			_resolve_horizontal_ray(parent, actor, slide, 0.0)
+			actor.position.x = clampf(actor.position.x + slide.x, bounds_min.x, bounds_max.x)
+			actor.position.z = clampf(actor.position.z + slide.z, bounds_min.z, bounds_max.z)
+			vel.x *= exp(-dt * 10.0)
+			vel.z *= exp(-dt * 10.0)
+			if Vector2(vel.x, vel.z).length() < 0.02:
+				vel = Vector3.ZERO
 		var inst_vel := (actor.position - prev_pos) / maxf(dt, 0.001)
 		est_vel = est_vel.lerp(inst_vel, minf(1.0, dt * 10.0))
 		prev_pos = actor.position

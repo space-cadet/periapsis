@@ -41,7 +41,6 @@ var drone_thrusters_on := true
 
 var specimens_root: Node3D
 var chamber_bodies: Array[RigidBody3D] = []
-var body_gravity := {}
 var cargo_bodies: Array[RigidBody3D] = []
 
 # Articulated active-muscle MPFB2 humanoid specimen
@@ -254,30 +253,6 @@ func _gravity_accel(g_idx: int) -> float:
 		return float(game.G[clampi(g_idx, 0, 3)])
 	return float(GRAVITY_VALUES[clampi(g_idx, 0, 3)])
 
-func _sync_body_gravity(body: RigidBody3D, g_idx: int, allow_lift := true):
-	if not is_instance_valid(body):
-		return
-	var id := body.get_instance_id()
-	if not body_gravity.has(id):
-		body_gravity[id] = g_idx
-	else:
-		var prev := int(body_gravity[id])
-		if prev != g_idx:
-			body.sleeping = false
-			if allow_lift and prev != 3 and g_idx == 3 and (game == null or body != game.get("held")):
-				var angle := float(id % 997) * 0.017
-				body.linear_velocity += Vector3(cos(angle) * 0.06, 0.22, sin(angle) * 0.06)
-				body.angular_velocity += Vector3(sin(angle) * 0.14, cos(angle) * 0.10, cos(angle * 1.3) * 0.14)
-			body_gravity[id] = g_idx
-	var default_g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
-	body.gravity_scale = _gravity_accel(g_idx) / maxf(default_g, 0.001)
-	if g_idx == 3:
-		body.linear_damp = 0.08
-		body.angular_damp = 0.10
-	else:
-		body.linear_damp = 0.0
-		body.angular_damp = 0.0
-
 func _register_body(body: RigidBody3D, kind: String, label: String, mass_kg: float, weldable := true):
 	MaterialBody.configure_rigid(body, kind, label, mass_kg, {
 		"layer": 1,
@@ -291,7 +266,6 @@ func _register_body(body: RigidBody3D, kind: String, label: String, mass_kg: flo
 	body.can_sleep = false
 	chamber_bodies.append(body)
 	var g_idx := effective_gravity_index()
-	body_gravity[body.get_instance_id()] = g_idx
 	var default_g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	body.gravity_scale = _gravity_accel(g_idx) / maxf(default_g, 0.001)
 
@@ -314,72 +288,6 @@ func _spawn_cargo(label: String, pos: Vector3, size: Vector3, mass_kg: float, ti
 	_register_body(body, MaterialBody.KIND_CARGO, label, mass_kg, true)
 	cargo_bodies.append(body)
 	return body
-
-func _spawn_capsule_part(part_name: String, label: String, pos: Vector3, radius: float, height: float, mass_kg: float, body_color: Color, band_color: Color) -> RigidBody3D:
-	var body := RigidBody3D.new()
-	body.name = part_name
-	body.position = pos
-	var col := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = radius
-	cap.height = height
-	col.shape = cap
-	body.add_child(col)
-	var mi := MeshInstance3D.new()
-	var cm := CapsuleMesh.new()
-	cm.radius = radius
-	cm.height = height
-	mi.mesh = cm
-	mi.material_override = _make_mat(body_color, 0.58, 0.18)
-	body.add_child(mi)
-	var band := MeshInstance3D.new()
-	var cyl := CylinderMesh.new()
-	cyl.top_radius = radius + 0.008
-	cyl.bottom_radius = radius + 0.008
-	cyl.height = 0.06
-	band.mesh = cyl
-	band.position = Vector3(0.0, height * 0.18, 0.0)
-	band.material_override = _make_mat(band_color, 0.4, 0.3)
-	body.add_child(band)
-	var phys_mat := PhysicsMaterial.new()
-	phys_mat.friction = 0.7
-	phys_mat.bounce = 0.08
-	body.physics_material_override = phys_mat
-	specimens_root.add_child(body)
-	_register_body(body, MaterialBody.KIND_HUMAN, label, mass_kg, false)
-	humanoid_parts.append(body)
-	humanoid_rids.append(body.get_rid())
-	return body
-
-func _add_6dof_joint(joint_name: String, body_a: RigidBody3D, body_b: RigidBody3D, world_pivot_local: Vector3, ang_min_deg: Vector3, ang_max_deg: Vector3) -> Generic6DOFJoint3D:
-	var joint := Generic6DOFJoint3D.new()
-	joint.name = joint_name
-	joint.position = world_pivot_local
-	joint.exclude_nodes_from_collision = true
-	specimens_root.add_child(joint)
-	joint.node_a = body_a.get_path()
-	joint.node_b = body_b.get_path()
-	# Lock translation on all axes
-	joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
-	joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
-	joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_LINEAR_LIMIT, true)
-	joint.set_param_x(Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, 0.0)
-	joint.set_param_x(Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
-	joint.set_param_y(Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, 0.0)
-	joint.set_param_y(Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
-	joint.set_param_z(Generic6DOFJoint3D.PARAM_LINEAR_LOWER_LIMIT, 0.0)
-	joint.set_param_z(Generic6DOFJoint3D.PARAM_LINEAR_UPPER_LIMIT, 0.0)
-	# Angular limits
-	joint.set_flag_x(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
-	joint.set_flag_y(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
-	joint.set_flag_z(Generic6DOFJoint3D.FLAG_ENABLE_ANGULAR_LIMIT, true)
-	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.x))
-	joint.set_param_x(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.x))
-	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.y))
-	joint.set_param_y(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.y))
-	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_LOWER_LIMIT, deg_to_rad(ang_min_deg.z))
-	joint.set_param_z(Generic6DOFJoint3D.PARAM_ANGULAR_UPPER_LIMIT, deg_to_rad(ang_max_deg.z))
-	return joint
 
 func _spawn_humanoid():
 	var h := ActiveHumanoid.new()
@@ -408,7 +316,6 @@ func _spawn_humanoid():
 	var g_scale := _gravity_accel(g_idx) / maxf(default_g, 0.001)
 	for b in h.parts:
 		chamber_bodies.append(b)
-		body_gravity[b.get_instance_id()] = g_idx
 		b.gravity_scale = g_scale
 
 func _spawn_drone():
@@ -492,7 +399,6 @@ func reset_chamber():
 		specimens_root.remove_child(child)
 		child.queue_free()
 	chamber_bodies.clear()
-	body_gravity.clear()
 	cargo_bodies.clear()
 	humanoid = null
 	humanoid_parts = []

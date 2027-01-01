@@ -117,7 +117,7 @@
 | T26h | Finite perception boundaries and spatial neighborhood scoping | pending | HIGH | 2026-12-28 16:28:50 GMT+5:30 | [Details](tasks/T26h.md) |
 | T26i | System-One decision routing and live world-model grounding | in_progress | MEDIUM | 2026-12-28 16:28:50 GMT+5:30 | [Details](tasks/T26i.md) |
 | T27 | Unified game-wide physics | in_progress | HIGH | 2027-01-01 15:30:02 GMT+5:30 | [Details](tasks/T27.md) |
-| T27a | Single-solver MaterialBody contract and parity bugfixes | pending | HIGH | 2027-01-01 15:29:59 GMT+5:30 | [Details](tasks/T27a.md) |
+| T27a | Single-solver MaterialBody contract and parity bugfixes | completed | HIGH | 2027-01-01 15:42:06 GMT+5:30 | [Details](tasks/T27a.md) |
 | T27b | Dynamics Chamber v2 active-muscle humanoid and 6-leg GRF creature | pending | HIGH | 2027-01-01 15:30:00 GMT+5:30 | [Details](tasks/T27b.md) |
 | T27c | Graduate station robots, creatures, and humans to native RigidBody3D | pending | HIGH | 2027-01-01 15:30:01 GMT+5:30 | [Details](tasks/T27c.md) |
 | T27d | Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling | pending | HIGH | 2027-01-01 15:30:01 GMT+5:30 | [Details](tasks/T27d.md) |

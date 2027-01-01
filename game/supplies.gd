@@ -281,6 +281,8 @@ func spawn_drop(kind: String, world_pos: Vector3, amount := 0, lin_vel := Vector
 	body.linear_damp = 0.08 if g_idx == 3 else 0.0
 	body.angular_damp = 0.08 if g_idx == 3 else 0.0
 	add_child(body)
+	if game != null and game.get("pilot") is PhysicsBody3D:
+		body.add_collision_exception_with(game.pilot)
 	body.position = world_pos
 	body.linear_velocity = lin_vel
 	body.angular_velocity = ang_vel

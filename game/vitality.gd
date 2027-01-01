@@ -7,6 +7,7 @@ const LANDING_THRESHOLD := 5.4
 const PROP_IMPACT_THRESHOLD := 4.5
 const NONPLAYER_RECOVERY_DELAY := 7.0
 const Phys := preload("res://resident_physics.gd")
+const MaterialBody := preload("res://material_body.gd")
 
 var game
 var health_by_id := {}
@@ -20,14 +21,22 @@ var previous_phys_mode := {}
 var actors_by_id := {}
 var forced_down_pose := {}
 
+func _sync_rigid_monitors():
+ if not is_inside_tree():
+  return
+ for node in get_tree().get_nodes_in_group(MaterialBody.GROUP_RIGID):
+  if not is_instance_valid(node) or not (node is RigidBody3D):
+   continue
+  var rb := node as RigidBody3D
+  if not rb.body_entered.is_connected(_body_entered.bind(rb)):
+   rb.max_contacts_reported = maxi(rb.max_contacts_reported,4)
+   rb.contact_monitor = true
+   rb.body_entered.connect(_body_entered.bind(rb))
+  previous_prop_velocity[rb.get_instance_id()] = rb.linear_velocity
+
 func _ready():
  game = get_parent()
- for body in game.cargo + game.props:
-  if not body.body_entered.is_connected(_body_entered.bind(body)):
-   body.max_contacts_reported = maxi(body.max_contacts_reported,4)
-   body.contact_monitor = true
-   body.body_entered.connect(_body_entered.bind(body))
-  previous_prop_velocity[body.get_instance_id()] = body.linear_velocity
+ _sync_rigid_monitors()
  _refresh_physics_modes()
 
 func _process_pilot(dt: float):
@@ -56,6 +65,9 @@ func actor_key(actor: Node3D) -> String:
   var index: int = game.residents.actors.find(actor)
   if index>=0:
    return "resident%d" % index
+  var cidx: int = game.residents.crew_actors.find(actor)
+  if cidx>=0:
+   return "crew%d" % cidx
  var garden = game.get_node_or_null("WindowGarden")
  if garden and garden.keepers:
   for i in garden.keepers.keepers.size():
@@ -70,6 +82,10 @@ func _actor_from_key(key: String) -> Node3D:
   var resident_index := key.trim_prefix("resident").to_int()
   if resident_index>=0 and resident_index<game.residents.actors.size():
    return game.residents.actors[resident_index]
+ if key.begins_with("crew") and game.residents:
+  var crew_index := key.trim_prefix("crew").to_int()
+  if crew_index>=0 and crew_index<game.residents.crew_actors.size():
+   return game.residents.crew_actors[crew_index]
  if key.begins_with("keeper"):
   var garden = game.get_node_or_null("WindowGarden")
   if garden and garden.keepers:
@@ -164,6 +180,8 @@ func snapshot() -> Dictionary:
  if game.residents:
   for i in game.residents.actors.size():
    data["resident%d" % i] = _record(game.residents.actors[i])
+  for i in game.residents.crew_actors.size():
+   data["crew%d" % i] = _record(game.residents.crew_actors[i])
  var garden = game.get_node_or_null("WindowGarden")
  if garden and garden.keepers:
   for i in garden.keepers.keepers.size():
@@ -181,6 +199,9 @@ func restore(data: Dictionary):
   for actor in game.residents.actors:
    if down(actor):
     previously_down.append(actor)
+  for actor in game.residents.crew_actors:
+   if down(actor):
+    previously_down.append(actor)
  var old_garden = game.get_node_or_null("WindowGarden")
  if old_garden and old_garden.keepers:
   for keeper in old_garden.keepers.keepers:
@@ -195,9 +216,7 @@ func restore(data: Dictionary):
  airborne = false
  peak_fall_speed = 0.0
  previous_prop_velocity.clear()
- for body in game.cargo+game.props:
-  if is_instance_valid(body):
-   previous_prop_velocity[body.get_instance_id()] = body.linear_velocity
+ _sync_rigid_monitors()
  if data.is_empty():
   for actor in previously_down:
    _release_incapacitation(actor)
@@ -229,6 +248,9 @@ func _physics_for(actor: Node3D):
   var index: int = game.residents.actors.find(actor)
   if index>=0 and index<game.residents.phys.size():
    return game.residents.phys[index]
+  var cidx: int = game.residents.crew_actors.find(actor)
+  if cidx>=0 and cidx<game.residents.crew_phys.size():
+   return game.residents.crew_phys[cidx]
  var garden = game.get_node_or_null("WindowGarden")
  if garden and garden.keepers:
   for keeper in garden.keepers.keepers:
@@ -240,6 +262,8 @@ func _refresh_physics_modes():
  if game.residents:
   for i in game.residents.actors.size():
    _track_phys(game.residents.actors[i],game.residents.phys[i])
+  for i in game.residents.crew_actors.size():
+   _track_phys(game.residents.crew_actors[i],game.residents.crew_phys[i])
  var garden = game.get_node_or_null("WindowGarden")
  if garden and garden.keepers:
   for keeper in garden.keepers.keepers:
@@ -271,6 +295,8 @@ func _hold_down_poses():
  if game.residents:
   for i in game.residents.actors.size():
    _hold_incapacitated_pose(game.residents.actors[i],game.residents.phys[i])
+  for i in game.residents.crew_actors.size():
+   _hold_incapacitated_pose(game.residents.crew_actors[i],game.residents.crew_phys[i])
  var garden = game.get_node_or_null("WindowGarden")
  if garden and garden.keepers:
   for keeper in garden.keepers.keepers:
@@ -279,6 +305,10 @@ func _hold_down_poses():
 func _body_entered(other: Node, prop: RigidBody3D):
  if not is_instance_valid(other) or not is_instance_valid(prop) or other!=game.pilot or prop==game.held:
   return
+ if prop.has_meta("active_humanoid"):
+  var ah = prop.get_meta("active_humanoid")
+  if ah != null and is_instance_valid(ah) and bool(ah.get("is_held")):
+   return
  var speed_before: Vector3 = previous_prop_velocity.get(prop.get_instance_id(),Vector3.ZERO)
  var relative_speed: float = speed_before.distance_to(game.pilot.velocity)
  if relative_speed<PROP_IMPACT_THRESHOLD:
@@ -295,9 +325,7 @@ func _physics_process(dt: float):
  _process_pilot(dt)
  _refresh_physics_modes()
  _hold_down_poses()
- for body in game.cargo+game.props:
-  if is_instance_valid(body):
-   previous_prop_velocity[body.get_instance_id()] = body.linear_velocity
+ _sync_rigid_monitors()
  for id in recovery_at.keys():
   if elapsed>=float(recovery_at[id]):
    var actor = actors_by_id.get(id)

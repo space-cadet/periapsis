@@ -2,31 +2,29 @@
 
 # Session Cache
 
-- **Events Applied**: 1051
+- **Events Applied**: 1054
 - **Tasks Tracked**: 148
-- **Edits Recorded**: 257
+- **Edits Recorded**: 258
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-afternoon.md](sessions/2027-01-01-afternoon.md)
-- **Current Focus Task**: T27
-- **Latest Activity**: 2027-01-01 15:30:02 GMT+5:30 [T27] — Completed post-ccbdf3c unified-physics audit, created game-wide top-level task T27 with subtasks T27a-T27e, authored memory-bank/implementation-details/unified-physics-plan.md, and linked physics.md, inhabitants.md, and player-controller.md.
+- **Current Focus Task**: T27b
+- **Latest Activity**: 2027-01-01 15:42:06 GMT+5:30 [T27a] — Completed T27a on branch feat/t27-unified-physics: added canonical MaterialBody weapon/throw/pilot/layer constants, fixed vitality.damage() crate-impact call, added dynamic GROUP_RIGID monitoring and crew0-2 vitality tracking (whitelisted in station_state.gd), fixed residents.gd local-space impulse transform and Pip/Skitter HitProxy vertical offsets, replaced fake grounded hops in resident_physics.gd with true J/m horizontal recoil slide, unified mass/shot/Newton's-3rd-law throw recoil across atrium.gd/lab.gd/hold.gd, set pilot.collision_mask = 5 with held_resident and supply-drop collision exceptions, removed dead helpers from physics_chamber.gd, and verified 12/14 headless suites (54/54 in physics_chamber_test.gd; 2 pre-existing unrelated failures in atrium_test.gd and supplies_test.gd noted).
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 15:30:02 GMT+5:30
-- **Summary**: Created top-level task T27 (Unified game-wide physics, subtasks T27a-T27e) and multi-session plan unified-physics-plan.md (ccbdf3c already committed). Ready to start T27a parity bugfixes.
+- **Recorded**: 2027-01-01 15:42:06 GMT+5:30
+- **Summary**: Completed T27a parity bugfixes on branch feat/t27-unified-physics (12/14 headless suites pass; 54/54 in physics_chamber_test.gd). Pre-existing atrium_test (holo_starmap_table) and supplies_test (crew_engineer KEY_Y prompt intercept) noted. Ready to start T27b Dynamics Chamber v2.
 
 ### Next
 
-- Start T27a: fix vitality.damage impact call, residents.gd local-space impulse transform, unified mass/gun/throw-recoil tables, crew vitality/shot wiring, and solid collision layers.
-- Start T27b: upgrade active_humanoid.gd (foot-contact GRF + Capture-Point catch-stepping, implicit Jolt drives, CC0 mocap pose-tracking, clavicles) and build 6-leg GRF skitter specimen in Dynamics Chamber.
-- Follow with T27c-T27e: graduate station robots/creatures/humans onto native RigidBody3D with Tier-0/Tier-1 Physical LOD, retire resident_physics.gd/HitProxy, and add two-way pilot/exoskeleton parity.
+- Start T27b: upgrade active_humanoid.gd (foot-contact GRF + Capture-Point catch-stepping, implicit Jolt joint drives, CC0 mocap pose-tracking, clavicle sync) and build 6-leg GRF skitter specimen in Dynamics Chamber.
+- Inspect and fix the two pre-existing test regressions if desired (holo_starmap_table blocking atrium_test x=0 lane; crew_engineer intercepting KEY_Y over Medical Cabinet in supplies_test).
+- Continue with T27c-T27e: graduate station robots/creatures/humans onto native RigidBody3D with Tier-0/Tier-1 Physical LOD, retire resident_physics.gd/HitProxy, and add two-way pilot/exoskeleton parity.
 
 ### References
 
 - `memory-bank/implementation-details/unified-physics-plan.md`
 - `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/player-controller.md`
 
 ## Active Tasks
 
@@ -129,7 +127,6 @@
 - **T26h** (pending): Finite perception boundaries and spatial neighborhood scoping
 - **T26i** (in_progress): System-One decision routing and live world-model grounding
 - **T27** (in_progress): Unified game-wide physics
-- **T27a** (pending): Single-solver MaterialBody contract and parity bugfixes
 - **T27b** (pending): Dynamics Chamber v2 active-muscle humanoid and 6-leg GRF creature
 - **T27c** (pending): Graduate station robots, creatures, and humans to native RigidBody3D
 - **T27d** (pending): Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling

@@ -2,6 +2,19 @@
 
 # Edit History
 
+- **2027-01-01 15:42:06 GMT+5:30** (afternoon) [T27a]: Completed T27a on branch feat/t27-unified-physics: added canonical MaterialBody weapon/throw/pilot/layer constants, fixed vitality.damage() crate-impact call, added dynamic GROUP_RIGID monitoring and crew0-2 vitality tracking (whitelisted in station_state.gd), fixed residents.gd local-space impulse transform and Pip/Skitter HitProxy vertical offsets, replaced fake grounded hops in resident_physics.gd with true J/m horizontal recoil slide, unified mass/shot/Newton's-3rd-law throw recoil across atrium.gd/lab.gd/hold.gd, set pilot.collision_mask = 5 with held_resident and supply-drop collision exceptions, removed dead helpers from physics_chamber.gd, and verified 12/14 headless suites (54/54 in physics_chamber_test.gd; 2 pre-existing unrelated failures in atrium_test.gd and supplies_test.gd noted).
+  - Modified: `game/material_body.gd`
+  - Modified: `game/vitality.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/resident_physics.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/supplies.gd`
+  - Modified: `game/physics_chamber.gd`
+  - Modified: `game/station_state.gd`
+  - Modified: `game/tests/combat_design_test.gd`
+  - Modified: `game/tests/physics_chamber_test.gd`
 - **2027-01-01 15:30:02 GMT+5:30** (afternoon) [T27]: Completed post-ccbdf3c unified-physics audit, created game-wide top-level task T27 with subtasks T27a-T27e, authored memory-bank/implementation-details/unified-physics-plan.md, and linked physics.md, inhabitants.md, and player-controller.md.
   - Created: `memory-bank/implementation-details/unified-physics-plan.md`
   - Modified: `memory-bank/implementation-details/physics.md`

@@ -1313,9 +1313,9 @@ func _attach_hit_proxy(actor_node: Node3D, radius: float, height: float, y_cente
 
 func _ensure_all_hit_proxies():
  var specs := [
-  [0.42, 1.35, 0.68], # Pip (robot)
-  [0.34, 1.65, 0.85], # Anya (human)
-  [0.40, 0.55, 0.30], # Skitter (creature)
+  [0.42, 1.35, -0.45], # Pip (robot, origin at y=1.35 m)
+  [0.34, 1.65, 0.85], # Anya (human, origin at deck)
+  [0.40, 0.65, 0.05], # Skitter (creature, origin at y=0.35 m)
  ]
  for i in actors.size():
   if i < specs.size():
@@ -1357,7 +1357,9 @@ func apply_world_impulse(collider: Node, world_impulse: Vector3, world_pos: Vect
  var actor_node: Node3D = actors[idx] if info.group == "actors" else crew_actors[idx]
  var p = phys[idx] if (info.group == "actors" and idx < phys.size()) else (crew_phys[idx] if (info.group == "crew" and idx < crew_phys.size()) else null)
  if p != null and p.has_method("apply_impulse"):
-  p.apply_impulse(world_impulse, mass_kg, world_pos - actor_node.global_position)
+  var local_imp: Vector3 = global_basis.inverse() * world_impulse
+  var local_off: Vector3 = global_basis.inverse() * (world_pos - actor_node.global_position)
+  p.apply_impulse(local_imp, mass_kg, local_off)
   var dv_mag := world_impulse.length() / maxf(mass_kg, 1.0)
   var intensity := clampf(dv_mag * 0.45, 0.12, 0.95)
   var d = disposition(actor_node)
