@@ -2,39 +2,35 @@
 
 # Session Cache
 
-- **Events Applied**: 1113
-- **Tasks Tracked**: 153
-- **Edits Recorded**: 269
+- **Events Applied**: 1121
+- **Tasks Tracked**: 154
+- **Edits Recorded**: 271
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-night.md](sessions/2027-01-01-night.md)
-- **Current Focus Task**: T27b
-- **Latest Activity**: 2027-01-01 21:36:34 GMT+5:30 [T19e] — Credit Gemini for the 22 human and alien spacecraft and weapon models in d4c1b8c and their T28a–d integration through c1f1252.
+- **Current Focus Task**: META-2
+- **Latest Activity**: 2027-01-01 22:04:27 GMT+5:30 [META-2] — Implemented contact-based support (T27b), weld persistence and validation, retired old Anya and hub routing (T23a), shared mesh, material, equipment and flight defaults. Added maintenance, lift and Pip gallery checks. Commits d654e48 through 9f11a82.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 21:29:27 GMT+5:30
-- **Summary**: At c1f1252 all 87 chamber checks and the residents, fleet hardpoints and orbital encounters suites passed. A separate 12 cm lift produced 31 supported ticks without foot contact. Preserve the intentional chamber zero-G launch. T28d signed APK staging is complete.
+- **Recorded**: 2027-01-01 22:04:27 GMT+5:30
+- **Summary**: META-2 ongoing maintenance. 22 targeted headless suites passed across the changes, including 88 chamber checks and 13 unsupported ticks in the 12 cm fall. META-1 stays read-only. Existing Android build predates these fixes.
 
 ### Next
 
-- Add the 12 cm lift regression and require load-bearing contact for support. Compare movement visually with atrium residents.
-- T28d: run tools/run_android_bench.sh on the OnePlus Nord 4 after installing the signed APK.
-
-### Open Questions
-
-- Nord 4 launch and frame pacing remain unverified.
+- Investigate shutdown ObjectDB warnings with verbose headless runs.
+- T27b compare movement visually with atrium residents. T28d Nord 4 performance still unverified.
 
 ### References
 
+- `memory-bank/implementation-details/code-maintenance.md`
 - `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/unified-physics-plan.md`
 - `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/mobile-controls.md`
-- `memory-bank/implementation-details/spacecraft-and-weaponry.md`
+- `memory-bank/implementation-details/unified-physics-plan.md`
 
 ## Active Tasks
 
 - **META-1** (in_progress): Periodic game design and logic audits
+- **META-2** (in_progress): Ongoing code hygiene and maintenance
 - **T10** (in_progress): First-person player controller
 - **T10a** (in_progress): Wire keyboard, mouse and touch movement to collision
 - **T10b** (in_progress): Calibrate gyro, sensitivity and touchscreen layout on device
