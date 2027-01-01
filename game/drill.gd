@@ -24,17 +24,7 @@ func _load_drone_meshes():
  if not scene:
   return
  var turn := Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
- for node in scene.find_children("*","MeshInstance3D",true,false):
-  var mi := node as MeshInstance3D
-  if not mi or not mi.mesh:
-   continue
-  var rel := Transform3D.IDENTITY
-  var cur: Node = mi
-  while cur and cur!=scene:
-   if cur is Node3D:
-    rel = (cur as Node3D).transform*rel
-   cur = cur.get_parent()
-  drone_meshes.append({"mesh":mi.mesh,"transform":turn*rel,"material":mi.material_override})
+ drone_meshes = preload("res://art_model.gd").extract_meshes(scene, turn)
  scene.free()
 
 func _ready():

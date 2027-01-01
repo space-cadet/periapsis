@@ -134,7 +134,7 @@ func _load_model():
 		return
 	add_child(model)
 	model.transform = Transform3D.IDENTITY
-	_fix_material_alpha(model)
+	preload("res://art_model.gd").prepare_humanoid(model, 16.0)
 	var anims := model.find_children("*", "AnimationPlayer", true, false)
 	if anims.size() > 0:
 		anim_player = anims[0] as AnimationPlayer
@@ -208,35 +208,6 @@ func _mocap_rel_q(parent_bname: String, child_bname: String) -> Quaternion:
 	var qc := _mocap_delta_q(child_bname)
 	var qrel := (qp.inverse() * qc).normalized()
 	return -qrel if qrel.w < 0.0 else qrel
-
-func _fix_material_alpha(node: Node):
-	for child in node.find_children("*", "MeshInstance3D", true, false):
-		var mi := child as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		mi.extra_cull_margin = 16.0
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s)
-			if mat == null or not (mat is BaseMaterial3D):
-				continue
-			var bm := mat.duplicate() as BaseMaterial3D
-			var mname := (bm.resource_name + " " + mi.name).to_lower()
-			if "toigo_female_suit" in mname:
-				bm.albedo_color = Color(0.68, 0.67, 0.62, 1.0)
-				bm.roughness = 0.72
-			if "glasses" in mname:
-				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				bm.cull_mode = BaseMaterial3D.CULL_BACK
-			elif "eyebrow" in mname or "eyelash" in mname or "ponytail" in mname or "braid" in mname or "short0" in mname or "hair" in mname:
-				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				bm.alpha_scissor_threshold = 0.45
-				bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-				bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-			else:
-				bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-				bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-				bm.cull_mode = BaseMaterial3D.CULL_BACK
-			mi.set_surface_override_material(s, bm)
 
 func _bone_pos_local(bname: String, fallback: Vector3) -> Vector3:
 	if rig != null and _bone_idx.has(bname):

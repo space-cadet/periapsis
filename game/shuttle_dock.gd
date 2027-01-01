@@ -196,14 +196,6 @@ func _exit_tree():
 		if is_instance_valid(p):
 			p.stop()
 
-func _apply_material_to_subtree(node: Node, mat: Material):
-	if node == null:
-		return
-	if node is MeshInstance3D:
-		(node as MeshInstance3D).material_override = mat
-	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = mat
-
 func speak_guide(line: String, force := false):
 	var clean := line.strip_edges()
 	if clean.is_empty():
@@ -585,35 +577,6 @@ void fragment() {
 }
 """
 
-func _collect_cyan_materials(node: Node, out: Array[StandardMaterial3D]):
-	if node == null:
-		return
-	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		var mesh_inst := mi as MeshInstance3D
-		if mesh_inst.mesh == null:
-			continue
-		for si in mesh_inst.mesh.get_surface_count():
-			var mat := mesh_inst.get_active_material(si) as StandardMaterial3D
-			if mat != null and (mat.resource_name.contains("CyanEnergy") or String(node.name) == "PadRing"):
-				var dup := mat.duplicate() as StandardMaterial3D
-				dup.emission_enabled = true
-				dup.albedo_color = Color("5ef2ff")
-				dup.emission = Color("4ce4f6")
-				mesh_inst.set_surface_override_material(si, dup)
-				out.append(dup)
-	if node is MeshInstance3D:
-		var self_mi := node as MeshInstance3D
-		if self_mi.mesh != null:
-			for si in self_mi.mesh.get_surface_count():
-				var mat := self_mi.get_active_material(si) as StandardMaterial3D
-				if mat != null and (mat.resource_name.contains("CyanEnergy") or String(node.name) == "PadRing"):
-					var dup := mat.duplicate() as StandardMaterial3D
-					dup.emission_enabled = true
-					dup.albedo_color = Color("5ef2ff")
-					dup.emission = Color("4ce4f6")
-					self_mi.set_surface_override_material(si, dup)
-					out.append(dup)
-
 func _build_return_terminal():
 	var term := Node3D.new()
 	term.name = "ReturnTerminal"
@@ -622,8 +585,8 @@ func _build_return_terminal():
 	var model: Node3D = Art.load_scene("teleport_terminal")
 	if model != null:
 		term.add_child(model)
-		_collect_cyan_materials(model.find_child("PadRing", true, false), beacon_mats)
-		_collect_cyan_materials(model.find_child("EmitterCore", true, false), beacon_mats)
+		Art.collect_cyan_materials(model.find_child("PadRing", true, false), beacon_mats)
+		Art.collect_cyan_materials(model.find_child("EmitterCore", true, false), beacon_mats)
 	else:
 		for side in [-1, 1]:
 			_box("StationEntry", Vector3(side * 2.55, 1.8, 18.8), Vector3(.28, 3.6, .5), CYAN, true, true)
@@ -930,7 +893,7 @@ func _build_bay_door(label: String, x_pos: float) -> StaticBody3D:
 			door_model.rotation.y = PI
 		var vp := door_model.find_child("ViewportGlass", true, false)
 		if vp != null:
-			_apply_material_to_subtree(vp, glass_mat)
+			Art.apply_material_to_subtree(vp, glass_mat)
 		body.add_child(door_model)
 		add_child(body)
 		return body
@@ -1237,7 +1200,7 @@ func _build_station_exterior():
 			buoy.position = row[1]
 			var orb_node := buoy.find_child("BeaconOrb", true, false)
 			if orb_node != null:
-				_apply_material_to_subtree(orb_node, bmat)
+				Art.apply_material_to_subtree(orb_node, bmat)
 			add_child(buoy)
 		else:
 			var buoy := Node3D.new()
@@ -1287,7 +1250,7 @@ func _build_station_exterior():
 			sb_mat.emission = AMBER
 			sb_mat.emission_energy_multiplier = 2.0
 			beacon_mats.append(sb_mat)
-			_apply_material_to_subtree(sat_beacon, sb_mat)
+			Art.apply_material_to_subtree(sat_beacon, sb_mat)
 		add_child(sat_model)
 
 	# Drifting asteroid cluster landmark past the northwest flank of Asterion.

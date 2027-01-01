@@ -58,7 +58,7 @@ var ammo := [12,8]
 var reserve := [36,24]
 var loadout: Array[String] = WeaponCatalog.default_loadout()
 var unlocked_weapons: Array[String] = WeaponCatalog.starter_unlocked()
-var utility_ammo := {"human_grenade": 3, "alien_singularity_orb": 2}
+var utility_ammo := WeaponCatalog.starter_utility_ammo()
 var ordnance: Node3D
 var weapon_meshes := {}
 var _tracer_nodes: Array[Dictionary] = []
@@ -267,17 +267,7 @@ func _load_weapon_meshes(slot_idx: int) -> Array:
   var scene: Node3D = art_loader.load_scene(id)
   if not scene:
    continue
-  for node in scene.find_children("*","MeshInstance3D",true,false):
-   var mi := node as MeshInstance3D
-   if not mi or not mi.mesh:
-    continue
-   var rel := Transform3D.IDENTITY
-   var cur: Node = mi
-   while cur and cur!=scene:
-    if cur is Node3D:
-     rel = (cur as Node3D).transform*rel
-    cur = cur.get_parent()
-   entries.append({"mesh":mi.mesh,"transform":turn*rel,"material":mi.material_override})
+  entries = preload("res://art_model.gd").extract_meshes(scene, turn)
   scene.free()
   if not entries.is_empty():
    break

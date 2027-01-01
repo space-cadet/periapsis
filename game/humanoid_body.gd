@@ -45,7 +45,7 @@ func _ready():
 	if model == null:
 		return
 	pivot.add_child(model)
-	_fix_material_alpha(model)
+	preload("res://art_model.gd").prepare_humanoid(model)
 	_phase_offset = float(abs(model_id.hash()) % 100) * 0.0628
 	var rigs := model.find_children("*", "Skeleton3D", true, false)
 	if rigs.size() > 0:
@@ -64,37 +64,6 @@ func _ready():
 				anim.loop_mode = Animation.LOOP_LINEAR
 		_play_clip("Idle", 0.0)
 		anim_player.seek(_phase_offset, true)
-
-func _fix_material_alpha(node: Node):
-	# MPFB2 glTF exports set alphaMode=BLEND + doubleSided=true on skin/clothes/eyes,
-	# which disables depth write on faces so backfaces/skull/sockets bleed through.
-	for child in node.find_children("*", "MeshInstance3D", true, false):
-		var mi := child as MeshInstance3D
-		if mi == null or mi.mesh == null:
-			continue
-		for s in mi.mesh.get_surface_count():
-			var mat := mi.get_active_material(s)
-			if mat == null or not (mat is BaseMaterial3D):
-				continue
-			var bm := mat.duplicate() as BaseMaterial3D
-			var mname := (bm.resource_name + " " + mi.name).to_lower()
-			if "toigo_female_suit" in mname:
-				bm.albedo_color = Color(0.68, 0.67, 0.62, 1.0)
-				bm.roughness = 0.72
-			if "glasses" in mname:
-				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				bm.cull_mode = BaseMaterial3D.CULL_BACK
-			elif "eyebrow" in mname or "eyelash" in mname or "ponytail" in mname or "braid" in mname or "short0" in mname or "hair" in mname:
-				bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-				bm.alpha_scissor_threshold = 0.45
-				bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-				bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-			else:
-				# Skin (.body), eyes (low-poly), clothes, shoes -> strictly opaque with depth write & backface culling
-				bm.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
-				bm.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_OPAQUE_ONLY
-				bm.cull_mode = BaseMaterial3D.CULL_BACK
-			mi.set_surface_override_material(s, bm)
 
 func has_clip(clip_name: String) -> bool:
 	return anim_player != null and anim_player.has_animation(clip_name)

@@ -32,18 +32,7 @@ func _load_drop_meshes():
 		var scene: Node3D = art_loader.load_scene(mapping[kind])
 		if not scene:
 			continue
-		var entries := []
-		for node in scene.find_children("*","MeshInstance3D",true,false):
-			var mi := node as MeshInstance3D
-			if not mi or not mi.mesh:
-				continue
-			var rel := Transform3D.IDENTITY
-			var cur: Node = mi
-			while cur and cur!=scene:
-				if cur is Node3D:
-					rel = (cur as Node3D).transform*rel
-				cur = cur.get_parent()
-			entries.append({"mesh":mi.mesh,"transform":center_xf*rel,"material":mi.material_override})
+		var entries := preload("res://art_model.gd").extract_meshes(scene, center_xf)
 		scene.free()
 		if not entries.is_empty():
 			drop_meshes[kind] = entries
@@ -52,17 +41,7 @@ func _load_cabinet_meshes():
 	var scene := preload("res://art_model.gd").load_scene("supply_cabinet")
 	if not scene:
 		return
-	for node in scene.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		if not mi or not mi.mesh:
-			continue
-		var rel := Transform3D.IDENTITY
-		var cur: Node = mi
-		while cur and cur != scene:
-			if cur is Node3D:
-				rel = (cur as Node3D).transform * rel
-			cur = cur.get_parent()
-		cabinet_meshes.append({"mesh": mi.mesh, "transform": rel, "material": mi.material_override})
+	cabinet_meshes = preload("res://art_model.gd").extract_meshes(scene)
 	scene.free()
 
 func _ready():
@@ -252,8 +231,9 @@ func resupply_ammo(id: String) -> bool:
 	var need_r: int = max_r - game.reserve[0]
 	var need_p: int = max_p - game.reserve[1]
 	var gren_topped := false
-	if game.get("utility_ammo") is Dictionary and int(game.utility_ammo.get("human_grenade", 0)) < 3:
-		game.utility_ammo["human_grenade"] = 3
+	var refill := int(preload("res://weapon_catalog.gd").spec("human_grenade").reserve_start)
+	if game.get("utility_ammo") is Dictionary and int(game.utility_ammo.get("human_grenade", 0)) < refill:
+		game.utility_ammo["human_grenade"] = refill
 		gren_topped = true
 	if need_r <= 0 and need_p <= 0 and not gren_topped:
 		game.info("Ammunition reserves full")

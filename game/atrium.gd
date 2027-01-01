@@ -925,28 +925,10 @@ func restore_shuttle_save(data: Dictionary) -> bool:
 
 var _flight_prefs_cache := {}
 
-func _default_flight_prefs() -> Dictionary:
- return {
-  "invert_forward": false,
-  "invert_strafe": false,
-  "invert_vertical": false,
-  "invert_pitch": false,
-  "invert_yaw": false,
-  "invert_roll": false,
-  "thrust_scale": 1.0,
-  "rotation_scale": 1.0,
-  "rotation_damping": 0.5,
-  "voice_tutorial": true,
-  "propulsion_mode": "cruise",
-  "flight_assist": false,
-  "hud_view": "tactical",
-  "camera_view": "cockpit",
- }
-
 func flight_settings_dict() -> Dictionary:
  if in_shuttle_dock() and shuttle_dock.shuttle != null:
   return shuttle_dock.shuttle.control_prefs.duplicate(true)
- var prefs := _default_flight_prefs()
+ var prefs := preload("res://shuttle_flight.gd").default_control_prefs()
  var cfg := ConfigFile.new()
  if cfg.load(_flight_prefs_path()) == OK:
   for key in ["invert_forward", "invert_strafe", "invert_vertical", "invert_pitch", "invert_yaw", "invert_roll", "flight_assist"]:
@@ -1008,7 +990,7 @@ func reset_flight_settings() -> void:
  var cfg := ConfigFile.new()
  var path := _flight_prefs_path()
  cfg.load(path)
- var prefs := _default_flight_prefs()
+ var prefs := preload("res://shuttle_flight.gd").default_control_prefs()
  for k in prefs:
   cfg.set_value("flight", String(k), prefs[k])
  cfg.save(path)
@@ -1020,7 +1002,7 @@ func settings_snapshot() -> Dictionary:
   snap["flight"] = shuttle_dock.shuttle.snapshot_control_settings()
  else:
   var cfg := ConfigFile.new()
-  var fprefs := _default_flight_prefs()
+  var fprefs := preload("res://shuttle_flight.gd").default_control_prefs()
   var flayout := {}
   var fswap := false
   if cfg.load(_flight_prefs_path()) == OK:

@@ -33,35 +33,6 @@ func _ready():
  _cache_east_lights()
  _apply_power_visuals()
 
-func _collect_cyan_materials(node: Node, out: Array[StandardMaterial3D]):
- if node == null:
-  return
- for mi in node.find_children("*", "MeshInstance3D", true, false):
-  var mesh_inst := mi as MeshInstance3D
-  if mesh_inst.mesh == null:
-   continue
-  for si in mesh_inst.mesh.get_surface_count():
-   var mat := mesh_inst.get_active_material(si) as StandardMaterial3D
-   if mat != null and (mat.resource_name.contains("CyanEnergy") or String(node.name) == "PadRing"):
-    var dup := mat.duplicate() as StandardMaterial3D
-    dup.emission_enabled = true
-    dup.albedo_color = Color("5ef2ff")
-    dup.emission = Color("4ce4f6")
-    mesh_inst.set_surface_override_material(si, dup)
-    out.append(dup)
- if node is MeshInstance3D:
-  var self_mi := node as MeshInstance3D
-  if self_mi.mesh != null:
-   for si in self_mi.mesh.get_surface_count():
-    var mat := self_mi.get_active_material(si) as StandardMaterial3D
-    if mat != null and (mat.resource_name.contains("CyanEnergy") or String(node.name) == "PadRing"):
-     var dup := mat.duplicate() as StandardMaterial3D
-     dup.emission_enabled = true
-     dup.albedo_color = Color("5ef2ff")
-     dup.emission = Color("4ce4f6")
-     self_mi.set_surface_override_material(si, dup)
-     out.append(dup)
-
 func _add_control(id: String, title: String, at: Vector3, yaw: float, model_id := ""):
  var root := Node3D.new()
  root.name = id
@@ -76,8 +47,8 @@ func _add_control(id: String, title: String, at: Vector3, yaw: float, model_id :
  if id == "shuttle_dock_terminal":
   if model:
    root.add_child(model)
-   _collect_cyan_materials(model.find_child("PadRing", true, false), teleport_pulse_mats)
-   _collect_cyan_materials(model.find_child("EmitterCore", true, false), teleport_pulse_mats)
+   preload("res://art_model.gd").collect_cyan_materials(model.find_child("PadRing", true, false), teleport_pulse_mats)
+   preload("res://art_model.gd").collect_cyan_materials(model.find_child("EmitterCore", true, false), teleport_pulse_mats)
   else:
    game.part(root, Vector3(0.0, 0.04, 0.0), Vector3(2.0, 0.08, 2.0), game.DARK)
    game.part(root, Vector3(0.0, 0.085, 0.0), Vector3(1.4, 0.015, 1.4), game.ICE, true)

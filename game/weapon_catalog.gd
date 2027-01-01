@@ -359,3 +359,10 @@ static func all_ids() -> Array[String]:
 		for wid in slot_list:
 			out.append(str(wid))
 	return out
+
+static func starter_utility_ammo() -> Dictionary:
+	var ammo := {}
+	for id in SLOT_ORDER[2]:
+		if spec(id).kind in ["grenade", "singularity"]:
+			ammo[id] = spec(id).reserve_start
+	return ammo

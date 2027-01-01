@@ -182,12 +182,8 @@ func restore_game(game, automatic := false):
    if not (game.loadout[i] in game.unlocked_weapons):
     game.unlocked_weapons.append(game.loadout[i])
  if game.get("utility_ammo") is Dictionary:
-  if data.has("utility_ammo"):
-   for k in data.utility_ammo.keys():
-    game.utility_ammo[str(k)] = int(data.utility_ammo[k])
-  else:
-   game.utility_ammo["human_grenade"] = 3
-   game.utility_ammo["alien_singularity_orb"] = 2
+  game.utility_ammo = wc.starter_utility_ammo()
+  game.utility_ammo.merge(data.get("utility_ammo", {}), true)
  var sc = preload("res://ship_catalog.gd")
  if game.get("selected_ship_id") is String:
   var ssid := str(data.get("selected_ship_id", sc.DEFAULT_SHIP))

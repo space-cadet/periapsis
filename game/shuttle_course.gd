@@ -159,7 +159,7 @@ func _build_orbital_landmarks():
 					petals.append(pn)
 			var eye_node := pmodel.find_child("PlasmaEye", true, false)
 			if eye_node != null:
-				_apply_material_to_subtree(eye_node, eye_mat)
+				Art.apply_material_to_subtree(eye_node, eye_mat)
 			body.add_child(pmodel)
 		landmarks_root.add_child(body)
 		sentinel_pods[body] = {
@@ -209,14 +209,6 @@ func _build_breadcrumbs():
 		chevrons_root.add_child(node)
 		chevron_nodes.append(node)
 
-func _apply_material_to_subtree(node: Node, mat: Material):
-	if node == null:
-		return
-	if node is MeshInstance3D:
-		(node as MeshInstance3D).material_override = mat
-	for mi in node.find_children("*", "MeshInstance3D", true, false):
-		(mi as MeshInstance3D).material_override = mat
-
 func announce_current_gate(force := false):
 	if dock == null or not is_instance_valid(dock):
 		return
@@ -244,7 +236,7 @@ func _build_gates():
 			model.scale = Vector3.ONE * 1.35
 			var light_node := model.find_child("GateLight", true, false)
 			if light_node != null:
-				_apply_material_to_subtree(light_node, mat)
+				Art.apply_material_to_subtree(light_node, mat)
 			gate.add_child(model)
 		else:
 			for seg in 8:
@@ -355,7 +347,7 @@ func spawn_range():
 			var model := target_tpl.duplicate() as Node3D
 			var core_node := model.find_child("Core", true, false)
 			if core_node != null:
-				_apply_material_to_subtree(core_node, core_mat)
+				Art.apply_material_to_subtree(core_node, core_mat)
 			ring = model.find_child("HaloRing", true, false) as Node3D
 			body.add_child(model)
 		else:

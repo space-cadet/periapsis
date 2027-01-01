@@ -49,22 +49,25 @@ var external_settings_handler := false
 var auto_dock_active := false
 var last_thrust_level := 0.0
 var controls_prefs_path := CONTROLS_PREFS_PATH
-var control_prefs := {
- "invert_forward": false,
- "invert_strafe": false,
- "invert_vertical": false,
- "invert_pitch": false,
- "invert_yaw": false,
- "invert_roll": false,
- "thrust_scale": 1.0,
- "rotation_scale": 1.0,
- "rotation_damping": 0.5,
- "voice_tutorial": true,
- "propulsion_mode": "cruise",
- "flight_assist": false,
- "hud_view": "tactical",
- "camera_view": "cockpit",
-}
+static func default_control_prefs() -> Dictionary:
+ return {
+  "invert_forward": false,
+  "invert_strafe": false,
+  "invert_vertical": false,
+  "invert_pitch": false,
+  "invert_yaw": false,
+  "invert_roll": false,
+  "thrust_scale": 1.0,
+  "rotation_scale": 1.0,
+  "rotation_damping": 0.5,
+  "voice_tutorial": true,
+  "propulsion_mode": "cruise",
+  "flight_assist": false,
+  "hud_view": "tactical",
+  "camera_view": "cockpit",
+ }
+
+var control_prefs := default_control_prefs()
 var control_layout := {}
 var swap_pads := false
 var layout_edit_mode := false
@@ -1099,23 +1102,8 @@ func step_control_scale(key: String, delta: float) -> float:
  return 1.0
 
 func reset_control_prefs():
- control_prefs = {
-  "invert_forward": false,
-  "invert_strafe": false,
-  "invert_vertical": false,
-  "invert_pitch": false,
-  "invert_yaw": false,
-  "invert_roll": false,
-  "thrust_scale": 1.0,
-  "rotation_scale": 1.0,
-  "rotation_damping": 0.5,
-  "voice_tutorial": true,
-  "propulsion_mode": "cruise",
-  "flight_assist": false,
-  "hud_view": "tactical",
-  "camera_view": "cockpit",
- }
- flight_assist = false
+ control_prefs = default_control_prefs()
+ flight_assist = control_prefs.flight_assist
  save_control_prefs()
  _refresh_controls_panel()
  _refresh_readout()
