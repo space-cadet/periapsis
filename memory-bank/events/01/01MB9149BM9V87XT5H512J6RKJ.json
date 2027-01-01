@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB9149BM9V87XT5H512J6RKJ","kind":"state.set","occurred_at":"2027-01-01T16:25:34.318Z","actor":"deepak","entity":{"type":"task","id":"META-2"},"expected_version":0,"data":{"field":"status","value":"in_progress"}}

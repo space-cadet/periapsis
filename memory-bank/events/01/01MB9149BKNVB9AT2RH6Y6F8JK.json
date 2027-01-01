@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB9149BKNVB9AT2RH6Y6F8JK","kind":"state.set","occurred_at":"2027-01-01T16:25:34.318Z","actor":"deepak","entity":{"type":"task","id":"META-2"},"expected_version":0,"data":{"field":"summary","value":"Implement and verify maintenance fixes, retire unused code and consolidate repeated logic. META-1 owns read-only audits."}}

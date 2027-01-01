@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB9149BHDFF4TSQGSR1WA2Q1","kind":"state.set","occurred_at":"2027-01-01T16:25:34.318Z","actor":"deepak","entity":{"type":"task","id":"META-2"},"expected_version":0,"data":{"field":"title","value":"Ongoing code hygiene and maintenance"}}

@@ -482,7 +482,11 @@ func _exo_cue(cue_name: String, pos: Vector3, vol := -6.0, pitch := 1.0):
  if sc != null:
   sc.cue("Objects", cue_name, pos, vol, pitch)
 
-func _weld_body(body: RigidBody3D, hit_pos: Vector3):
+func _weld_body(body: RigidBody3D, hit_pos: Vector3, silent := false):
+ if not MaterialBody.can_weld(body):
+  if not silent:
+   info("EXO WELDER   /   Cannot weld this object")
+  return
  if exo_welds.has(body):
   info("Already welded — switch to CUTTER to release")
   return
@@ -503,15 +507,53 @@ func _weld_body(body: RigidBody3D, hit_pos: Vector3):
  body.add_child(bead)
  bead.global_position = hit_pos
  exo_welds[body] = bead
- info("WELDED   /   %.0f kg locked in place (use CUTTER to free)" % body.mass)
+ if not silent:
+  info("WELDED   /   %.0f kg locked in place (use CUTTER to free)" % body.mass)
+
+func _release_weld(body: RigidBody3D):
+ var bead = exo_welds[body]
+ if is_instance_valid(bead):
+  bead.queue_free()
+ exo_welds.erase(body)
+ body.freeze = false
+
+func weld_snapshot() -> Dictionary:
+ var result := {}
+ var bodies: Array = cargo + dynamic_props
+ for i in bodies.size():
+  var body: RigidBody3D = bodies[i]
+  if exo_welds.has(body):
+   result[i] = [body.transform, exo_welds[body].position]
+ return result
+
+func valid_welds(saved) -> bool:
+ if not saved is Dictionary:
+  return false
+ var bodies: Array = cargo + dynamic_props
+ for i in saved:
+  if not i is int or i < 0 or i >= bodies.size() or not MaterialBody.can_weld(bodies[i]):
+   return false
+  var entry = saved[i]
+  if not entry is Array or entry.size()!=2 or not entry[0] is Transform3D or not entry[1] is Vector3:
+   return false
+  if not entry[0].is_finite() or not entry[1].is_finite():
+   return false
+ return true
+
+func restore_welds(saved: Dictionary):
+ for body in exo_welds.keys():
+  if is_instance_valid(body):
+   _release_weld(body)
+ exo_welds.clear()
+ var bodies: Array = cargo + dynamic_props
+ for i in saved:
+  var body: RigidBody3D = bodies[i]
+  body.transform = saved[i][0]
+  _weld_body(body, body.to_global(saved[i][1]), true)
 
 func _cut_weld_or_push(body: RigidBody3D, hit_pos: Vector3, dir: Vector3):
  if exo_welds.has(body):
-  var bead = exo_welds[body]
-  if is_instance_valid(bead):
-   bead.queue_free()
-  exo_welds.erase(body)
-  body.freeze = false
+  _release_weld(body)
   body.apply_impulse(dir * 18.0, hit_pos - body.global_position)
   info("CUT FREE   /   %.0f kg released" % body.mass)
  else:

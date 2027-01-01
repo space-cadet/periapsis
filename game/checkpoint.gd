@@ -34,6 +34,8 @@ func save_game(game, automatic := false):
   "held":game.cargo.find(game.held),"third":game.third,"orbit":game.orbit,"angles":game.orbit_angles,
   "movement":game.movement_snapshot()
  }
+ if game.has_method("weld_snapshot"):
+  data["welds"] = game.weld_snapshot()
  if game.get("loadout") is Array:
   data["loadout"] = game.loadout.duplicate()
  if game.get("unlocked_weapons") is Array:
@@ -78,6 +80,16 @@ func valid(data,game) -> bool:
  if data.has("settings") and not (data.settings is Dictionary):
   return false
  if not data.has_all(["bodies","pilot","velocity","head","gravity","boots","lamp","ammo","slot","weapon","cooldown","held","third","orbit","angles","movement"]):
+  return false
+ for field in ["boots","lamp","third","orbit"]:
+  if not data[field] is bool:
+   return false
+ if not (data.cooldown is float or data.cooldown is int) or not is_finite(data.cooldown):
+  return false
+ for field in ["gravity","slot","weapon","held"]:
+  if not data[field] is int:
+   return false
+ if data.has("welds") and (not game.has_method("valid_welds") or not game.valid_welds(data.welds)):
   return false
  if not data.bodies is Array or data.bodies.size()!=game.cargo.size():
   return false
@@ -144,6 +156,10 @@ func restore_game(game, automatic := false):
   return false
  if game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and not data.has("shuttle"):
   game.return_from_shuttle_dock()
+ if game.get("ordnance"):
+  game.ordnance.clear_all()
+ if game.has_method("restore_welds"):
+  game.restore_welds(data.get("welds", {}))
  game.set_gravity(data.gravity)
  game.pilot.transform = data.pilot
  game.pilot.velocity = data.velocity

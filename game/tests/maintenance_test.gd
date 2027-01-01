@@ -1,0 +1,36 @@
+extends "res://tests/lab_test.gd"
+
+func run():
+ lab = load("res://hold.tscn").instantiate()
+ root.add_child(lab)
+ lab.checkpoint.directory = "user://maintenance-test"
+ DirAccess.make_dir_recursive_absolute(lab.checkpoint.directory)
+ await ticks(3)
+ var body = lab.cargo[0]
+ body.set_meta("weldable", false)
+ lab._weld_body(body, body.global_position)
+ check(not body.freeze, "Rejected non-weldable body")
+ body.set_meta("weldable", true)
+ check(lab.checkpoint.save_game(lab), "Save loose body")
+ var file := FileAccess.open(lab.checkpoint.filename(lab), FileAccess.READ)
+ var data = file.get_var()
+ file.close()
+ data.erase("welds")
+ check(lab.checkpoint.valid(data,lab), "Legacy save")
+ for field in ["boots","lamp","third","orbit","cooldown","welds"]:
+  var bad = data.duplicate(true)
+  bad[field] = "invalid"
+  check(not lab.checkpoint.valid(bad,lab), "Reject malformed " + field)
+ lab._weld_body(body,body.global_position)
+ check(lab.checkpoint.restore_game(lab) and not body.freeze and lab.exo_welds.is_empty(),"Restore loose cargo")
+ var bot = lab.dynamic_props.back()
+ for item in [body,bot]:
+  lab._weld_body(item,item.to_global(Vector3.UP))
+ check(lab.checkpoint.save_game(lab),"Save welds")
+ for item in [body,bot]:
+  lab._release_weld(item)
+ check(lab.checkpoint.restore_game(lab),"Restore welds")
+ for item in [body,bot]:
+  check(item.freeze and lab.exo_welds[item].position.is_equal_approx(Vector3.UP),"Restore bead and freeze")
+ print("Maintenance failures ",failures)
+ quit(int(failures>0))

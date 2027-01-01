@@ -653,31 +653,26 @@ func _check_foot_contacts() -> Dictionary:
 		var fb: RigidBody3D = pair[0]
 		if not is_instance_valid(fb):
 			continue
-		var hit_found := false
-		var f_pos := fb.global_position
-		var hit_body: Object = null
-		var q := PhysicsRayQueryParameters3D.create(f_pos + Vector3.UP * 0.06, f_pos + Vector3.DOWN * 0.22, 1, rids)
-		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			hit_found = true
-			floor_y = maxf(floor_y, float(hit.position.y))
-			f_pos = hit.position
-			hit_body = hit.get("collider")
-		else:
-			for col in fb.get_colliding_bodies():
-				if not (col is RigidBody3D and parts.has(col)):
-					hit_found = true
-					floor_y = maxf(floor_y, fb.global_position.y - 0.04)
-					hit_body = col
-					break
-		if hit_found:
+		var state := PhysicsServer3D.body_get_direct_state(fb.get_rid())
+		if state == null:
+			continue
+		for i in state.get_contact_count():
+			var collider := state.get_contact_collider_object(i)
+			if collider == null or (collider is RigidBody3D and parts.has(collider)):
+				continue
+			# A wall or a nearby floor cannot carry the actor's weight.
+			if state.get_contact_local_normal(i).dot(Vector3.UP) < 0.5:
+				continue
+			var point := state.get_contact_collider_position(i)
+			floor_y = maxf(floor_y, point.y)
 			if pair[1]:
 				planted_l = true
 			else:
 				planted_r = true
-			sup_points.append(f_pos)
-			if hit_body is RigidBody3D and not parts.has(hit_body):
-				dyn_supports.append({"body": hit_body, "pos": f_pos})
+			sup_points.append(point)
+			if collider is RigidBody3D:
+				dyn_supports.append({"body": collider, "pos": point})
+			break
 
 	var torso_contact := false
 	for tb in [pelvis, abdomen, chest, hand_l, hand_r]:

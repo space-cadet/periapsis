@@ -462,6 +462,16 @@ func _run():
 	var recovered_up: float = h.pelvis.global_basis.y.dot(Vector3.UP)
 	check(not tripped_stun and recovered_up > 0.85, "Moderate 18 N·s push recovers via Capture-Point without hard stun (stun=%s up=%.2f cp_err=%.2f)" % [str(tripped_stun), recovered_up, max_cp_err])
 
+	# Lift both soles clear of the floor but inside the old 22 cm probe.
+	for part in h.parts:
+		part.global_position += Vector3.UP * 0.12
+		part.linear_velocity = Vector3.ZERO
+		part.angular_velocity = Vector3.ZERO
+	await physics_frame
+	await physics_frame
+	check(h.foot_l.get_colliding_bodies().is_empty() and h.foot_r.get_colliding_bodies().is_empty() and is_zero_approx(h.foot_support_frac), "12 cm lift removes all foot support before landing")
+	await ticks(90)
+
 	# Airborne/held humanoid has zero foot_support_frac (no skyhook!)
 	h.is_held = true
 	h.step(1.0 / 90.0, 0, 9.81, 1.0, Vector3.ZERO, [], h.chest)
