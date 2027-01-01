@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8B2B5QZ2C8SBXYZQMBPQHK","kind":"state.set","occurred_at":"2027-01-01T10:00:01.976Z","actor":"deepak","entity":{"type":"task","id":"T27d"},"expected_version":0,"data":{"field":"priority","value":"HIGH"}}

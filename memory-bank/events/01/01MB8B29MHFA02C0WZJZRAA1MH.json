@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8B29MHFA02C0WZJZRAA1MH","kind":"state.set","occurred_at":"2027-01-01T10:00:00.401Z","actor":"deepak","entity":{"type":"task","id":"T27b"},"expected_version":0,"data":{"field":"title","value":"Dynamics Chamber v2 active-muscle humanoid and 6-leg GRF creature"}}

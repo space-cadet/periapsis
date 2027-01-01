@@ -2,6 +2,11 @@
 
 # Edit History
 
+- **2027-01-01 15:30:02 GMT+5:30** (afternoon) [T27]: Completed post-ccbdf3c unified-physics audit, created game-wide top-level task T27 with subtasks T27a-T27e, authored memory-bank/implementation-details/unified-physics-plan.md, and linked physics.md, inhabitants.md, and player-controller.md.
+  - Created: `memory-bank/implementation-details/unified-physics-plan.md`
+  - Modified: `memory-bank/implementation-details/physics.md`
+  - Modified: `memory-bank/implementation-details/inhabitants.md`
+  - Modified: `memory-bank/implementation-details/player-controller.md`
 - **2027-01-01 15:05:13 GMT+5:30** (afternoon) [T12d]: Switched project to Jolt Physics and established project-wide desktop-first unified-physics parity; added isolated East Wing Dynamics Chamber (05 / DYNAMICS CHAMBER) with a 16-body, 15-joint active-muscle MPFB2 humanoid (active_humanoid.gd), 35 kg RCS drone, and 18 kg hopper; refactored all dynamic bodies and station actors onto MaterialBody factory + material_rigid/material_actor scene groups with Layer-1/Mask-7 coupling, reduced-mass contact momentum exchange, startup HitProxy init across residents/keepers, and held_resident grab/throw AI yield; stabilized 90 Hz PD limb motion and transitions (47.12 -> 3.36 rad/s Zero-G peak); verified 11/11 headless suites (45 assertions in physics_chamber_test.gd), rebuilt/installed Asterion.apk (0.8.8-10, code 39, 76 MB) on Nord 4, and updated knowledge docs.
   - Created: `game/active_humanoid.gd`
   - Created: `game/physics_chamber.gd`

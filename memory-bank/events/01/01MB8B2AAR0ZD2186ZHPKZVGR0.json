@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8B2AAR0ZD2186ZHPKZVGR0","kind":"state.set","occurred_at":"2027-01-01T10:00:01.113Z","actor":"deepak","entity":{"type":"task","id":"T27c"},"expected_version":0,"data":{"field":"title","value":"Graduate station robots, creatures, and humans to native RigidBody3D"}}

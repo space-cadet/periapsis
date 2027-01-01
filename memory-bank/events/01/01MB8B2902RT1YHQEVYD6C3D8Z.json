@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8B2902RT1YHQEVYD6C3D8Z","kind":"state.set","occurred_at":"2027-01-01T09:59:59.746Z","actor":"deepak","entity":{"type":"task","id":"T27a"},"expected_version":0,"data":{"field":"title","value":"Single-solver MaterialBody contract and parity bugfixes"}}

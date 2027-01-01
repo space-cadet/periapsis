@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8B2BGWKCN4XBSYYM05X05T","kind":"state.set","occurred_at":"2027-01-01T10:00:02.332Z","actor":"deepak","entity":{"type":"task","id":"T27e"},"expected_version":0,"data":{"field":"title","value":"Two-way pilot and exoskeleton momentum and mass parity"}}
