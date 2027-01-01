@@ -87,6 +87,18 @@ func route_door_signature() -> int:
    signature |= 1 << i
  return signature
 
+func _hover_route(start: Vector3, path: Array[Vector3]) -> Array[Vector3]:
+ var result: Array[Vector3] = []
+ var previous := start
+ for point in path:
+  if absf(point.y - previous.y) > 0.5:
+   # Lift before the first riser and clear the landing before descending.
+   result.append(previous + Vector3.UP * 2.0)
+   result.append(point + Vector3.UP * 2.0)
+  result.append(point + Vector3.UP * 1.35)
+  previous = point
+ return result
+
 func route_to(actor_idx: int, goal: Vector3, target_kind: String) -> Array[Vector3]:
  var floor_goal := goal
  if actor_idx==0:
@@ -96,14 +108,14 @@ func route_to(actor_idx: int, goal: Vector3, target_kind: String) -> Array[Vecto
     floor_goal.y -= 1.35
     break
  var start_floor := Vector3(actors[actor_idx].position.x, maxf(0.0, actors[actor_idx].position.y - (1.35 if actor_idx == 0 else 0.0)), actors[actor_idx].position.z)
- var route: Array[Vector3] = []
- if game.get("station_nav") != null and (start_floor.z > 13.5 or floor_goal.z > 13.5 or start_floor.x > 47.0 or floor_goal.x > 47.0):
-  route = game.station_nav.plan_path(start_floor, floor_goal, game.doors, game.pilot)
-  if actor_idx == 0:
-   for i in route.size():
-    route[i] += Vector3.UP * 1.35
- else:
-  route = directory.plan_route(actors[actor_idx].position,floor_goal,actor_idx,target_kind,game.doors)
+ var route: Array[Vector3] = game.station_nav.plan_path(start_floor, floor_goal, game.doors, game.pilot)
+ if target_kind in ["resident","creature"] and not route.is_empty():
+  # Stop short of the other actor, along the last navigable segment.
+  var previous := route[-2] if route.size()>1 else start_floor
+  if is_equal_approx(previous.y, route[-1].y):
+   route[-1] = route[-1].move_toward(previous, 1.8)
+ if actor_idx == 0:
+  route = _hover_route(start_floor, route)
  if actor_idx==0:
   pip_route_door_state = route_door_signature()
  elif actor_idx==1:

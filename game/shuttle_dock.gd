@@ -1353,22 +1353,7 @@ func _build_shuttle():
 	hull.position = Vector3(0.0, 0.88, 0.05)
 	shuttle.add_child(hull)
 
-	var model: Node3D = Art.load_scene("shuttle")
-	if model:
-		model.name = "ShuttleModel"
-		# Blender -Y nose exports to Godot +Z; flip PI so nose faces -Z toward Bay 01 launch lane.
-		model.rotation.y = PI
-		shuttle.add_child(model)
-		_setup_canopy(model)
-	else:
-		var fallback := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(3.2, 1.4, 5.0)
-		fallback.mesh = mesh
-		fallback.position.y = 0.72
-		fallback.name = "ShuttleFallback"
-		shuttle.add_child(fallback)
-
+	_attach_ship_model("shuttle")
 	_build_cockpit_interior()
 	_build_pulse_cannons()
 	_build_thruster_plumes()
@@ -1422,6 +1407,23 @@ func _build_shuttle():
 	if shuttle.has_signal("body_entered"):
 		shuttle.body_entered.connect(_on_shuttle_impact)
 
+func _attach_ship_model(model_id: String):
+	var model: Node3D = Art.load_scene(model_id)
+	if model:
+		model.name = "ShuttleModel"
+		# Blender -Y nose exports to Godot +Z; flip PI so nose faces -Z toward Bay 01 launch lane.
+		model.rotation.y = PI
+		shuttle.add_child(model)
+		_setup_canopy(model)
+	else:
+		var fallback := MeshInstance3D.new()
+		var mesh := BoxMesh.new()
+		mesh.size = Vector3(3.2, 1.4, 5.0)
+		fallback.mesh = mesh
+		fallback.position.y = 0.72
+		fallback.name = "ShuttleFallback"
+		shuttle.add_child(fallback)
+
 func select_ship(ship_id: String, force := false) -> bool:
 	if not ShipCatalog.has_ship(ship_id):
 		return false
@@ -1442,20 +1444,7 @@ func select_ship(ship_id: String, force := false) -> bool:
 		shuttle.remove_child(old_fb)
 		old_fb.queue_free()
 	canopy_node = null
-	var model: Node3D = Art.load_scene(str(spec.get("model_id", ship_id)))
-	if model != null:
-		model.name = "ShuttleModel"
-		model.rotation.y = PI
-		shuttle.add_child(model)
-		_setup_canopy(model)
-	else:
-		var fallback := MeshInstance3D.new()
-		var mesh := BoxMesh.new()
-		mesh.size = Vector3(3.2, 1.4, 5.0)
-		fallback.mesh = mesh
-		fallback.position.y = 0.72
-		fallback.name = "ShuttleFallback"
-		shuttle.add_child(fallback)
+	_attach_ship_model(str(spec.get("model_id", ship_id)))
 	var hull_col := shuttle.get_node_or_null("HullCollision") as CollisionShape3D
 	if hull_col != null and hull_col.shape is CapsuleShape3D:
 		var cap := hull_col.shape as CapsuleShape3D

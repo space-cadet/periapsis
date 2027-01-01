@@ -30,12 +30,12 @@ func run():
  check("Dew" in r.directory.describe_neighborhood(r,"pip"),"Neighborhood description includes Dew")
 
  # 2. Multi-floor route planning
- var r_pip_anya: Array[Vector3] = r.directory.plan_route(r.actors[0].position,r.actors[1].position,0,"resident")
- var r_pip_wg: Array[Vector3] = r.directory.plan_route(r.actors[0].position,Vector3(-13.2,0,0.5),0,"place")
- var r_anya_gal: Array[Vector3] = r.directory.plan_route(r.actors[1].position,Vector3(11,4,-10),1,"place")
+ var r_pip_anya: Array[Vector3] = r.route_to(0,r.actors[1].position,"resident")
+ var r_pip_wg: Array[Vector3] = r.route_to(0,Vector3(-13.2,0,0.5),"place")
+ var r_anya_gal: Array[Vector3] = r.route_to(1,Vector3(11,4,-10),"place")
  check(not r_pip_anya.is_empty() and r_pip_anya[-1].distance_to(r.actors[1].position+Vector3.UP*1.35)<3.0,"Route Pip->Anya")
  check(not r_pip_wg.is_empty() and r_pip_wg[-1].x<-12.0,"Route Pip->Window Garden")
- check(r_anya_gal.size()>=4 and r_anya_gal[-1].y>3.5,"Route Anya->Gallery upstairs")
+ check(r_anya_gal.any(func(p): return p.y<0.1 and absf(p.x-11.0)<0.5) and r_anya_gal[-1].distance_to(Vector3(11,4,-10))<0.5,"Route Anya->Gallery upstairs")
 
  # 3. Dynamic tool validation & Jev parsing
  var pip_tool: Dictionary = PipAgent.tool_for(pip_ids)

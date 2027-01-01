@@ -42,12 +42,12 @@ func run():
 	await ticks(4)
 
 	# 2. Door sealing blocks auto-open, attenuates sound, and reroutes Dijkstra
-	var dir = r.directory
-	var open_path: Array[Vector3] = dir.plan_route(Vector3(1.0, 0.0, 6.0), Vector3(40.0, 0.0, 0.0), 1, "place", doors)
+	var nav = lab.station_nav
+	var open_path: Array[Vector3] = nav.plan_path(Vector3(1.0, 0.0, 6.0), Vector3(40.0, 0.0, 0.0), doors, pilot)
 	check(open_path.any(func(p): return p.x > 22.0 and p.y < 1.0), "Unsealed route uses East Corridor")
 	doors.toggle_seal("corridor_door")
 	check(not doors.is_passable("corridor_door"), "Sealed corridor door is impassable")
-	var sealed_path: Array[Vector3] = dir.plan_route(Vector3(1.0, 0.0, 6.0), Vector3(40.0, 0.0, 0.0), 1, "place", doors)
+	var sealed_path: Array[Vector3] = nav.plan_path(Vector3(1.0, 0.0, 6.0), Vector3(40.0, 0.0, 0.0), doors, pilot)
 	check(sealed_path.any(func(p): return p.x > 22.0 and p.y > 3.5), "Sealed route reroutes via Upper Passage")
 	var atten: float = doors.sound_attenuation(lab.DOCK * Vector3(15.0, 1.0, 9.0), lab.DOCK * Vector3(25.0, 1.0, 9.0))
 	check(is_equal_approx(atten, 0.35), "Sealed closed door attenuates cross-room sound")

@@ -1,6 +1,6 @@
 extends RefCounted
 
-# Single source of truth for neighborhood awareness and multi-floor routing.
+# Single source of truth for neighborhood awareness.
 # Keep INF to cover all atrium regions now; tighten later for finite perception.
 var neighborhood_radius := INF
 
@@ -12,41 +12,6 @@ const PLACES := [
  {"id":"window_garden","name":"Window Garden","display":"the Window Garden","role":"west-wall hydroponic bay tended by Dew and Moss","pos":Vector3(-13.2,0.0,0.5)},
  {"id":"lab","name":"Research Lab","display":"the Research Lab","role":"east-wing containment and specimen laboratory","pos":Vector3(40.0,0.0,0.0)}
 ]
-
-const HUBS := [
- Vector3(1.0,0.0,6.0),     # 0 dock_front
- Vector3(0.0,0.0,2.5),     # 1 plaza_center
- Vector3(-5.5,0.0,5.0),    # 2 arrivals_front
- Vector3(-4.5,0.0,1.0),    # 3 planter_front
- Vector3(-13.2,0.0,0.5),   # 4 garden_front
- Vector3(11.0,0.0,5.5),    # 5 stair_foot
- Vector3(11.0,0.0,4.7),    # 6 stair_entry
- Vector3(11.0,0.0,4.0),    # 7 stair_bottom
- Vector3(11.0,4.0,-6.0),   # 8 stair_top
- Vector3(11.0,4.0,-7.5),   # 9 gallery_edge
- Vector3(11.0,4.0,-10.0),  # 10 gallery_view
- Vector3(18.5,0.0,9.0),    # 11 atrium_corridor_door
- Vector3(26.0,0.0,9.0),    # 12 east_corridor_mid
- Vector3(33.5,0.0,9.0),    # 13 lab_corridor_door
- Vector3(40.0,0.0,0.0),    # 14 lab_center
- Vector3(42.0,0.0,4.2),    # 15 lab_stair_bottom
- Vector3(42.0,4.0,-6.2),   # 16 lab_stair_top
- Vector3(33.5,4.0,-9.0),   # 17 lab_upper_door
- Vector3(26.0,4.0,-9.0),   # 18 upper_passage_mid
- Vector3(18.5,4.0,-9.0),   # 19 gallery_upper_door
- Vector3(34.5,0.0,0.0)     # 20 west of the lab benches
-]
-
-const EDGES := [
- [0,1],[0,2],[0,5],[1,2],[1,3],[1,5],[2,3],[3,4],[5,6],[6,7],[7,8],[8,9],[9,10],
- [0,11],[5,11],[11,12],[12,13],[13,20],[20,14],[14,15],[15,16],[16,17],[17,18],[18,19],[19,10]
-]
-
-const EDGE_DOORS := {
- "11:12": "corridor_door",
- "12:13": "lab_door",
- "18:19": "gallery_door",
-}
 
 const GRAV_LABELS := ["Earth","Mars","Moon","Zero G"]
 
@@ -261,104 +226,3 @@ func describe_neighborhood(r, actor_id: String, radius_m: float = -1.0) -> Strin
   var extra := ", "+str(e["status"]) if e["kind"]!="place" else ""
   lines.append("- %s (id: %s): %s, %.1f m away%s." % [str(e["name"]),str(e["id"]),str(e["role"]),float(e["distance_m"]),extra])
  return "\n".join(lines)
-
-func _nearest_hub(pos: Vector3) -> int:
- var indices: Array = ([16,17,18,19] if pos.x>18.0 else [8,9,10]) if pos.y>2.0 else ([12,13,20,14,15] if pos.x>21.0 else [0,1,2,3,4,5,6,7,11])
- var best: int = int(indices[0])
- var best_d := INF
- for idx in indices:
-  var i: int = int(idx)
-  var d: float = pos.distance_to(HUBS[i])
-  if d<best_d:
-   best_d = d
-   best = i
- return best
-
-func _dijkstra(from_idx: int, to_idx: int, doors = null) -> Array[int]:
- var n := HUBS.size()
- var dist: Array[float] = []
- var prev: Array[int] = []
- var used: Array[bool] = []
- for i in n:
-  dist.append(INF)
-  prev.append(-1)
-  used.append(false)
- dist[from_idx] = 0.0
- for _step in n:
-  var u := -1
-  var best := INF
-  for i in n:
-   if not used[i] and dist[i]<best:
-    best = dist[i]
-    u = i
-  if u<0 or u==to_idx:
-   break
-  used[u] = true
-  for edge in EDGES:
-   var a: int = edge[0]
-   var b: int = edge[1]
-   var v := b if a==u else (a if b==u else -1)
-   if v<0 or used[v]:
-    continue
-   var key := "%d:%d"%[mini(a,b),maxi(a,b)]
-   if doors!=null and EDGE_DOORS.has(key) and not doors.is_passable(EDGE_DOORS[key]):
-    continue
-   var w: float = HUBS[u].distance_to(HUBS[v])
-   if dist[u]+w<dist[v]:
-    dist[v] = dist[u]+w
-    prev[v] = u
- if dist[to_idx] == INF:
-  return []
- var path: Array[int] = []
- var cur := to_idx
- while cur>=0:
-  path.push_front(cur)
-  if cur==from_idx:
-   break
-  cur = prev[cur]
- return path
-
-# `goal` is always floor-level. Pip's 1.35 m hover offset is added to route points here.
-func plan_route(start: Vector3, goal: Vector3, actor_idx: int, target_kind: String, doors = null) -> Array[Vector3]:
- if HUBS.is_empty():
-  return []
- var floor_start := Vector3(start.x,start.y-(1.35 if actor_idx==0 else 0.0),start.z)
- floor_start.y = 4.0 if floor_start.y>2.0 else 0.0
- var s_hub := _nearest_hub(floor_start)
- var g_hub := _nearest_hub(goal)
- var hub_ids := _dijkstra(s_hub,g_hub,doors)
- if hub_ids.is_empty():
-  return []
- var raw: Array[Vector3] = []
- for i in hub_ids.size():
-  var id := hub_ids[i]
-  var pt: Vector3 = HUBS[id]
-  if actor_idx==0:
-   pt += Vector3.UP*1.35
-   if id in [6,7,8]:
-    pt += Vector3.UP*0.65
-   # Add Pip's pre-land edge clearance when crossing top of stairs.
-   if i>0 and ((hub_ids[i-1]==8 and id==9) or (hub_ids[i-1]==9 and id==8)):
-    if hub_ids[i-1]==8:
-     raw.append(Vector3(11.0,6.0,-6.7))
-    else:
-     raw.append(Vector3(11.0,6.0,-6.7))
-  raw.append(pt)
- var final_pt := goal
- if target_kind in ["resident","creature"]:
-  var last_hub: Vector3 = HUBS[g_hub]
-  if goal.distance_to(last_hub)>=0.1:
-   final_pt = goal.move_toward(last_hub,1.8)
-  else:
-   final_pt = last_hub
-  final_pt.y = goal.y
-  final_pt.x = clampf(final_pt.x,-15.5,45.5)
-  final_pt.z = clampf(final_pt.z,-13.0,11.5)
- if actor_idx==0:
-  final_pt += Vector3.UP*1.35
- raw.append(final_pt)
- var clean: Array[Vector3] = []
- for pt in raw:
-  if clean.is_empty() or clean[-1].distance_to(pt)>=0.15:
-   clean.append(pt)
- return clean
