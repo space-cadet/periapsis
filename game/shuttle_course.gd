@@ -399,11 +399,6 @@ func spawn_range():
 	if target_tpl != null:
 		target_tpl.free()
 
-func reset_range():
-	range_shots = 0
-	range_hits = 0
-	spawn_range()
-
 func _physics_process(dt: float):
 	if dock == null or not is_instance_valid(dock) or dock.shuttle == null:
 		return

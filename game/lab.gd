@@ -56,7 +56,7 @@ const RESERVE_START := [36,24]
 const RESERVE_MAX := [60,40]
 var ammo := [12,8]
 var reserve := [36,24]
-var loadout: Array[String] = ["rifle", "pistol", "mag_tool"]
+var loadout: Array[String] = WeaponCatalog.default_loadout()
 var unlocked_weapons: Array[String] = WeaponCatalog.starter_unlocked()
 var utility_ammo := {"human_grenade": 3, "alien_singularity_orb": 2}
 var ordnance: Node3D
@@ -250,19 +250,6 @@ func set_slot_weapon(slot_idx: int, id: String, refill := true) -> bool:
  if slot == slot_idx:
   equip(slot)
  return true
-
-func cycle_slot_weapon(slot_idx: int) -> String:
- var pool := WeaponCatalog.ids_for_slot(slot_idx)
- var avail: Array[String] = []
- for wid in pool:
-  if wid in unlocked_weapons:
-   avail.append(wid)
- if avail.is_empty():
-  return active_weapon_id(slot_idx)
- var cur := active_weapon_id(slot_idx)
- var next_idx := (avail.find(cur) + 1) % avail.size()
- set_slot_weapon(slot_idx, avail[next_idx], true)
- return avail[next_idx]
 
 func _load_weapon_meshes(slot_idx: int) -> Array:
  var wid := active_weapon_id(slot_idx)

@@ -2592,6 +2592,3 @@ func best_prompt() -> Dictionary:
 			"distance": pilot.global_position.distance_to(home_node.to_global(Vector3(2.65, 0.0, 0.0)))
 		}
 	return {}
-
-func get_flight_readout() -> Dictionary:
-	return shuttle.flight_readout(home) if shuttle else {}

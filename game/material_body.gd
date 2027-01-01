@@ -32,9 +32,6 @@ static func weapon_impulse(slot_idx: int) -> float:
 
 static var _body_gravity := {}
 
-static func reset_coupling_state():
-	_body_gravity.clear()
-
 static func clear_body_gravity():
 	_body_gravity.clear()
 

@@ -566,10 +566,6 @@ func motion_label() -> String:
 func set_motion(idx: int):
 	motion_mode = posmod(idx, MOTIONS.size())
 
-func cycle_motion() -> String:
-	motion_mode = (motion_mode + 1) % MOTIONS.size()
-	return motion_label()
-
 func _disable_all_motors():
 	for j in joints:
 		if is_instance_valid(j):

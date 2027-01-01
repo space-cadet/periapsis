@@ -156,7 +156,7 @@ func animate(
 	clock += dt
 	var g := clampi(gravity_mode, 0, 3)
 
-	# 1. Center-of-mass pivot & tilt application matching anya_body.gd
+	# 1. Center-of-mass pivot & tilt application
 	var tilt_basis := Basis(tilt)
 	var up_dot := clampf((tilt_basis * Vector3.UP).dot(Vector3.UP), -1.0, 1.0)
 	var upright := (up_dot + 1.0) * 0.5

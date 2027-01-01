@@ -610,8 +610,3 @@ func plan_path_world(from_global: Vector3, to_global: Vector3, doors = null, pil
 	for pt in local_path:
 		out.append(to_world(pt))
 	return out
-
-func find_path(ref_node: Node3D, from_local: Vector3, to_local: Vector3, doors = null, pilot: Node3D = null) -> Array[Vector3]:
-	if ref_node != null and not is_instance_valid(world_node):
-		_fallback_ref = ref_node
-	return plan_path(from_local, to_local, doors, pilot)

@@ -291,21 +291,6 @@ func _place_art(art_kit, id: String, pos: Vector3, yaw := 0.0, col_size := Vecto
   _add_col_box(pos + col_offset, col_size)
  return node
 
-func _play_idle_anim(node: Node3D):
- if node == null:
-  return
- var players := node.find_children("*","AnimationPlayer",true,false)
- if players.is_empty():
-  return
- var ap := players[0] as AnimationPlayer
- for candidate in ["Idle","idle","Talk"]:
-  if ap.has_animation(candidate):
-   var anim := ap.get_animation(candidate)
-   if anim:
-    anim.loop_mode = Animation.LOOP_LINEAR
-   ap.play(candidate)
-   return
-
 func _dress_atrium_props(art_kit):
  # Atrium hero furnishings & landmarks
  _place_art(art_kit,"holo_starmap_table",Vector3(3.6,0.0,-2.5),0.0,Vector3(2.55,1.0,2.55),Vector3(0.0,0.5,0.0))
