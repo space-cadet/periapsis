@@ -45,4 +45,4 @@ func run():
  await ticks(5)
  check(not r.guiding,"Dismiss")
  print("TOUCH RESIDENTS failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

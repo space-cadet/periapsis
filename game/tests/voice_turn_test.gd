@@ -26,4 +26,4 @@ func run():
   r.mic.accept("final Where is the dock?")
   check(not r.conversation and r.talking<0 and not r.chat.request,"Cancel stale transcript")
  print("VOICE failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/game_test_tree.gd"
 
 var failures := 0
 var lab
@@ -68,4 +68,4 @@ func run():
  check(vitality.health(lab.pilot)<100.0,"A hard landing causes fall damage")
 
  print("VITALITY PASS" if failures==0 else "VITALITY FAILED")
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)

@@ -2,30 +2,26 @@
 
 # Session Cache
 
-- **Events Applied**: 1121
+- **Events Applied**: 1124
 - **Tasks Tracked**: 154
-- **Edits Recorded**: 271
+- **Edits Recorded**: 272
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-night.md](sessions/2027-01-01-night.md)
 - **Current Focus Task**: META-2
-- **Latest Activity**: 2027-01-01 22:04:27 GMT+5:30 [META-2] — Implemented contact-based support (T27b), weld persistence and validation, retired old Anya and hub routing (T23a), shared mesh, material, equipment and flight defaults. Added maintenance, lift and Pip gallery checks. Commits d654e48 through 9f11a82.
+- **Latest Activity**: 2027-01-01 22:12:41 GMT+5:30 [META-2] — Trace shutdown warnings to pending WAV playback release. Add shared test teardown and repeated atrium lifetime regression. No production changes.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 22:04:27 GMT+5:30
-- **Summary**: META-2 ongoing maintenance. 22 targeted headless suites passed across the changes, including 88 chamber checks and 13 unsupported ticks in the 12 cm fall. META-1 stays read-only. Existing Android build predates these fixes.
+- **Recorded**: 2027-01-01 22:12:41 GMT+5:30
+- **Summary**: 20 previously warning suites plus the new audio lifetime suite passed headlessly without ObjectDB warnings. Metal/CoreAudio repeated unload and direct active-loop quit also clean. T27b visual comparison and T28d device run still open.
 
 ### Next
 
-- Investigate shutdown ObjectDB warnings with verbose headless runs.
-- T27b compare movement visually with atrium residents. T28d Nord 4 performance still unverified.
+- Keep checking verbose shutdown logs when changing scene or audio ownership.
 
 ### References
 
 - `memory-bank/implementation-details/code-maintenance.md`
-- `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/unified-physics-plan.md`
 
 ## Active Tasks
 

@@ -37,4 +37,4 @@ func run():
  check(trips==[true,true] and minimum>.1,"Clear stairs in both directions")
  check(landed and bot.position==r.PATH[0] and not pip.airborne,"Land on gallery and return to floor")
  print("PIP BODY failures ",failures," minimum clearance ",minimum)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -30,4 +30,4 @@ func run():
  r.cancel()
  check(r.chat.request==null and r.caption.text=="","Cancel")
  print("CHAT failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

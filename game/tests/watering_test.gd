@@ -54,4 +54,4 @@ func run():
  await ticks(3)
  check(dew.actor.visible and moss.actor.visible,"Keepers restored")
  print("WATER failures ",failures," trips ",dew.trips,"/",moss.trips," max error ",error)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

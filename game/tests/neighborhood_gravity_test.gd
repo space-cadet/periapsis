@@ -171,4 +171,4 @@ func run():
  check(r.phys[0].mode==0 and r.phys[1].mode==0 and r.phys[2].mode==0,"Residents fall and upright themselves on Earth")
 
  print("NEIGHBORHOOD_GRAVITY failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

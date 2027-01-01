@@ -44,4 +44,4 @@ func run():
  await ticks(5)
  check(absf(lab.head.global_basis.x.y)<.01,"Restore upright")
  print("HOLD TEST PASS" if failures==0 else "HOLD TEST FAILED")
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)

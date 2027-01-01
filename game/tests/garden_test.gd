@@ -34,4 +34,4 @@ func run():
  check(movement>.1,"Boot attachment follows stride")
  check(lab.suit.visible and pilot.is_on_floor(),"Third-person garden walk")
  print("GARDEN failures ",failures," boot movement ",movement)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

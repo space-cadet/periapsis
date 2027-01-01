@@ -190,4 +190,4 @@ func run():
 
 	_cleanup_slot(slot)
 	print("SUPPLIES failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

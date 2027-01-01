@@ -59,4 +59,4 @@ func run():
   check(not paused and current_scene.in_atrium()==(destination=="atrium"),"Switch to "+destination)
  await create_timer(1.7,true,false,true).timeout
  print("DRILL failures ",failures)
- quit(failures)
+ await finish_test(failures)

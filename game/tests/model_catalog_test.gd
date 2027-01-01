@@ -27,4 +27,4 @@ func run():
   ui.chooser.hide()
  ui.close()
  print("CATALOG failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

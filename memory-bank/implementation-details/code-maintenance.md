@@ -30,4 +30,10 @@ Run a suite from the repository root with `./Play\ Periapsis.command --headless 
 | Navigation | routes, routing_design, neighborhood_gravity, pip_gallery | Alternate passage, sealed entrances, gallery ascent and hover height |
 | Assets and equipment | humanoid_body, anya_body, fleet_hardpoints, weapon_armory, shuttle_dock_integration | Character rig, equipment selection, ship changes and dock transitions |
 
-Several headless runs warn about ObjectDB instances at shutdown. Check ownership with verbose output before attributing these to gameplay. Headless checks do not assess rendering or device performance.
+## Audio lifetime and ObjectDB warnings
+
+Godot 4.8 processes audio on a separate clock. At fixed FPS, a scene test can stop its players and quit before the mixer releases the last WAV playback references. In a one-player probe a weak reference survived for 13–19 ms after stopping and queuing the player for deletion. The armory test previously reported 40 playback objects and seven WAV resources.
+
+Tests that instantiate game scenes inherit `game/tests/game_test_tree.gd` directly or through `lab_test.gd`. End them with `await finish_test(exit_code)`. This frees the scenes and waits for three observed mixer updates, with a 500 ms timeout and warning. Counting simulation frames alone is unreliable. Production audio and game exit remain unchanged.
+
+Run `audio_lifetime_test.gd` with `--verbose` to check repeated atrium loads. It uses weak references to the scene, soundscape, clips and active playbacks. Check for zero retained objects on each cycle and inspect the log after the pass message for ObjectDB warnings. The same test can run with Metal and CoreAudio by omitting `--headless`. A separate direct Mac quit with ambience playing also exited cleanly.

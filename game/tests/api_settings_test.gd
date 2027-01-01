@@ -29,4 +29,4 @@ func run():
  touch(lab.terminal.panel.position+Vector2(970,42))
  check(not paused,"Resume")
  print("API SETTINGS failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

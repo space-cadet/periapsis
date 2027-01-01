@@ -336,4 +336,4 @@ func run():
 	lab.queue_free()
 	await process_frame
 	print("SHUTTLE DOCK INTEGRATION failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

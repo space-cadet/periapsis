@@ -66,4 +66,4 @@ func run():
  DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
  DirAccess.remove_absolute(ProjectSettings.globalize_path(slot))
  print("CONTROLS PASS" if failures==0 else "CONTROLS FAILED")
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)

@@ -80,7 +80,7 @@ func run():
   check(events.find("state")<events.find("attack_start") and events.count("attack_end")==3 and events[-1]=="end","Whole session")
   check(events.find("attack_end")<events.find("gravity_change") and events.find("gravity_change")<events.find("attack_start",events.find("attack_end")),"Zero G after combat")
  print("BREACH failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))
 
 func check_vitality_shots(b):
  var service = b.vitality()

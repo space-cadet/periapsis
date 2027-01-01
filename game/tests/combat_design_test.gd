@@ -159,4 +159,4 @@ func run():
 		check(rift.distance_to(east_origin) < 11.0, "Rift spawns near the current East Wing room")
 	lab.end_breach("Combat test complete")
 	print("COMBAT DESIGN failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

@@ -181,4 +181,4 @@ func run():
 	dock._on_action_pressed()
 	check(returns.count == 1, "Return-to-station prompt is reachable from the concourse entrance")
 	print("SHUTTLE DOCK failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

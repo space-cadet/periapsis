@@ -29,4 +29,4 @@ func run():
  check(pilot.position.x< -5.3 and pilot.position.x> -5.6,"Rail "+str(pilot.position))
  await create_timer(1.7,true,false,true).timeout
  print("Atrium failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

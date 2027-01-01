@@ -36,4 +36,4 @@ func run():
  lab.physics_chamber.reset_chamber()
  check(lab.exo_welds.size()==3,"Chamber reset releases only specimen welds")
  print("Maintenance failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

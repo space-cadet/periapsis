@@ -54,4 +54,4 @@ func run():
  await ticks(95)
  check(pilot.is_on_floor() and pilot.position.y<.01,"Land after vault")
  print("TRAVERSAL PASS" if failures==0 else "TRAVERSAL FAILED")
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)

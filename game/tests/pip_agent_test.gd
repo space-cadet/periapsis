@@ -6,7 +6,7 @@ func run():
  if live:
   Settings.load_keys()
   if Settings.active!=0:
-   quit(2)
+   await finish_test(2)
    return
   Settings.MODELS[0] = OS.get_environment("PIP_LIVE_MODEL")
  else:
@@ -63,4 +63,4 @@ func run():
   r.cancel()
   check(r.pip.poll(0)=="","Cancel pending task")
  print("PIP failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

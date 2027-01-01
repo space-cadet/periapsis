@@ -28,4 +28,4 @@ func run():
   check(("to "+str(snappedf(e.travel,0.01))) not in e.lines[0],"displacement versus separation")
   check(str(snappedf(e.travel,0.01)) in e.lines[0],"actual distance")
  print("ENCOUNTER failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

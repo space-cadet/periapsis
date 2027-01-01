@@ -11,7 +11,7 @@ func run():
 	check(body.model != null and body.model_id == "mpfb_anya", "Anya uses mpfb_anya model (%s)" % body.model_id)
 	check(body.rig != null and body.rig.get_bone_count() == 53, "53-bone game_engine Skeleton3D loaded")
 	if body.rig == null:
-		quit(1)
+		await finish_test(1)
 		return
 	check(body.head_bone >= 0 and body.neck_bone >= 0, "neck_01 and head bones resolved")
 	check(body.hand_l_bone >= 0 and body.hand_r_bone >= 0, "hand_l and hand_r bones resolved")
@@ -56,4 +56,4 @@ func run():
 	check(body.position.y >= low_y, "Recovering lifts torso up off deck")
 
 	print("ANYA_BODY failures ", failures, " bones ", body.rig.get_bone_count(), " clips ", clips.size())
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

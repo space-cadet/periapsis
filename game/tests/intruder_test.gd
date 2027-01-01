@@ -14,7 +14,7 @@ func run():
 	check(b != null and b.attackers.size() == 3, "Three breach intruders spawned")
 	if b == null:
 		print("INTRUDER failures ", failures)
-		quit(1)
+		await finish_test(1)
 		return
 	check(not b.attacker_meshes.is_empty(), "breach_attacker GLB meshes loaded")
 	var kinds := []
@@ -109,4 +109,4 @@ func run():
 		check(token in lab.hud.text, "F4 readout includes " + token)
 
 	print("INTRUDER failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

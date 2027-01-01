@@ -11,7 +11,7 @@ func run():
  var pet = r.actors[2]
  check(body.legs.size()==6 and body.feelers.size()==2,"Articulated skitter loaded")
  if failures:
-  quit(1)
+  await finish_test(1)
   return
  check(body.find_children("*","MeshInstance3D",true,false).size()==32,"32 meshes")
  check(body.to_local(body.head.global_position).z>0 and pet.to_local(body.head.global_position).z<0,"Faces actor forward")
@@ -52,4 +52,4 @@ func run():
  check(tripod and highest>.04,"Tripod swing")
  check(lowest>-.0001 and level_error<.0001,"No sinking or tilted pads")
  print("SKITTER failures ",failures," pad clearance ",lowest," to ",highest," level error ",level_error)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

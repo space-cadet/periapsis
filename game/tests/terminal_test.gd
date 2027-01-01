@@ -232,4 +232,4 @@ func run():
  check(not lab.vitality.down(anya),"Nearby assistance")
  press(t,"Resume")
  print("TERMINAL failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -141,4 +141,4 @@ func run():
 	check("Mars" in live_m and "3.71" in live_m, "Live state reports Mars 3.71 m/s^2")
 
 	print("GRAVITY_PHYSICS failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

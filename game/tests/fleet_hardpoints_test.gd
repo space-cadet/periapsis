@@ -174,4 +174,4 @@ func run():
 	await ticks(2)
 	_cleanup_slot(slot)
 	print("FLEET_HARDPOINTS failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

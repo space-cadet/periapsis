@@ -69,4 +69,4 @@ func run():
  r.chat.visible = false
 
  print("ROUTING DESIGN failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -91,4 +91,4 @@ func run():
 	check(not ui.wheel_open and lab.medkits == kits_before - 1 and is_equal_approx(lab.vitality.health(pilot), 90.0), "First Aid wedge heals +50 HP and spends medkit")
 
 	print("PLAYTEST FIXES failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

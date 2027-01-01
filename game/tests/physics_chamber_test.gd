@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/game_test_tree.gd"
 
 var failures := 0
 
@@ -31,13 +31,13 @@ func _run():
 	var chamber = atrium.physics_chamber
 	check(chamber != null and is_instance_valid(chamber), "physics_chamber mounted in atrium")
 	if chamber == null:
-		quit(1)
+		await finish_test(1)
 		return
 
 	var h = chamber.humanoid
 	check(h != null and is_instance_valid(h), "ActiveHumanoid mounted in chamber")
 	if h == null:
-		quit(1)
+		await finish_test(1)
 		return
 	check(h.parts.size() == 16 and h.joints.size() == 15, "16 rigid bodies + 15 anatomical joints (got %d parts, %d joints)" % [h.parts.size(), h.joints.size()])
 	check(h.rig != null and h.rig.get_bone_count() == 53, "53-bone MPFB2 Skeleton3D bound to active humanoid")
@@ -776,4 +776,4 @@ func _run():
 		print("PHYSICS CHAMBER TEST PASS")
 	else:
 		print("PHYSICS CHAMBER TEST FAILED: %d" % failures)
-	quit(failures)
+	await finish_test(failures)

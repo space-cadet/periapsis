@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/game_test_tree.gd"
 
 # Drive the same scene and input events as the Mac build at 90 physics ticks/s.
 var lab
@@ -167,4 +167,4 @@ func run():
  await clearance()
  await throws()
  print("LAB REGRESSION PASS" if failures==0 else "LAB REGRESSION FAILED: %d" % failures)
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)

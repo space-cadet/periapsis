@@ -32,7 +32,7 @@ func run():
   await ask("What name did I ask you to use for me last time?")
   check("cedar" in r.caption.text.to_lower() and not r.guiding,"recall after restart")
   print("RECALL failures ",failures)
-  quit(int(failures>0))
+  await finish_test(int(failures>0))
   return
  # Synthetic packets never invoke a provider.
  var b = r.bridge
@@ -97,7 +97,7 @@ func run():
  if gaps:
   print("process frame p95 us ",gaps[int(gaps.size()*0.95)]," max ",gaps[-1])
  print("AGENTS failures ",failures," inference frames ",frames)
- quit(int(failures>0))
+ await finish_test(int(failures>0))
 
 func measure():
  r.bridge.elapsed = -1

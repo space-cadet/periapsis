@@ -67,4 +67,4 @@ func run():
   check(r.animal.familiar>.8 and r.animal.state=="visitor","recognises feeder")
   check(r.animal.target.distance_to(Vector3(-5,.35,1))<distance_before-.3,"shorter approach gap")
  print("FIELD ",f.trial," ",f.readings," failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -18,7 +18,7 @@ func run():
   OS.unset_environment("OPENROUTER_API_KEY")
   Settings.MODELS[0] = OS.get_environment("PIP_LIVE_MODEL")
   if Settings.MODELS[0].is_empty() or Settings.keys[0].is_empty():
-   quit(2)
+   await finish_test(2)
    return
  for index in QUESTIONS.size():
   var before := failures
@@ -75,4 +75,4 @@ func run():
   await process_frame
  Settings.keys[0] = ""
  print("SCENARIOS failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -31,4 +31,4 @@ func run():
   check(absf(boot.y-.11)<.02,"Boot placement")
   check(absf(knee.distance_to(boot)-rig.get_bone_rest(limb.Foot).origin.length())<.001,"Shin length")
  print("PILOT PASS" if failures==0 else "PILOT FAILED")
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)

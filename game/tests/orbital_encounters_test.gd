@@ -103,4 +103,4 @@ func run():
 	lab.queue_free()
 	await ticks(2)
 	print("ORBITAL_ENCOUNTERS failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

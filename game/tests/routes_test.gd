@@ -100,4 +100,4 @@ func run():
 
 	_cleanup_slot(slot)
 	print("ROUTES failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

@@ -48,4 +48,4 @@ func run():
  await ticks(2)
  check(lab.residents==null,"Empty plaza")
  print("RESIDENTS failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

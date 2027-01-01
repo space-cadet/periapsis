@@ -21,4 +21,4 @@ func run():
    break
  check(not r.guiding and bot.position.distance_to(Vector3(11,5.35,-10))<0.4,"Pip clears the stairs and arrives at hover height")
  print("PIP GALLERY failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

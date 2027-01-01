@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/game_test_tree.gd"
 
 const Phys = preload("res://physics_actor.gd")
 
@@ -144,4 +144,4 @@ func run():
  lab.queue_free()
  await process_frame
  print("INTEGRATION DESIGN failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

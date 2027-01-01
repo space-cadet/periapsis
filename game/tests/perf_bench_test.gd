@@ -41,4 +41,4 @@ func run():
 	check(pilot.global_position.distance_to(orig_pos) < 0.05, "Original pilot position restored")
 	check(FileAccess.file_exists("user://test-bench-report.json"), "Test benchmark JSON saved")
 	print("PERF_BENCH failures ", failures, " summary=", lab.last_bench_summary)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

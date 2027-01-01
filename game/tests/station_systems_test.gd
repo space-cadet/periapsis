@@ -81,4 +81,4 @@ func run():
  check(systems.east_powered and systems.east_gravity==-1,"Legacy station restore resets power and local gravity to defaults")
 
  print("STATION SYSTEMS failures ",failures)
- quit(int(failures>0))
+ await finish_test(int(failures>0))

@@ -172,4 +172,4 @@ func run():
 	await ticks(2)
 	_cleanup_slot(slot)
 	print("WEAPON_ARMORY failures ", failures)
-	quit(int(failures > 0))
+	await finish_test(int(failures > 0))

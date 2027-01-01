@@ -16,7 +16,7 @@ func drag(a: Vector2,b: Vector2):
 
 func run():
  if "--test-controls" not in OS.get_cmdline_user_args() or "--touch" not in OS.get_cmdline_user_args():
-  quit(1)
+  await finish_test(1)
   return
  lab = load("res://hold.tscn").instantiate()
  root.add_child(lab)
@@ -72,4 +72,4 @@ func run():
  check(ui.layout.is_empty() and not ui.toggle_sprint and not paused,"Defaults")
  DirAccess.remove_absolute(ProjectSettings.globalize_path(ui.preference_path))
  print("LAYOUT PASS" if failures==0 else "LAYOUT FAILED")
- quit(0 if failures==0 else 1)
+ await finish_test(0 if failures==0 else 1)
