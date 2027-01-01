@@ -43,8 +43,8 @@ const SIGHT_COS := 0.25
 const SEEN_STALE := 7.0
 const FLANK_WINDOW := 5.0
 const HEARD_STALE := 6.0
-const BOUNDS_MIN := Vector3(-15.5, 1.35, -12.5)
-const BOUNDS_MAX := Vector3(46.5, 5.5, 11.5)
+const BOUNDS_MIN := Vector3(-18.8, 1.35, -13.8)
+const BOUNDS_MAX := Vector3(65.2, 6.8, 41.8)
 
 var archetype := "flanker"
 var cfg: Dictionary = {}
@@ -70,6 +70,10 @@ var phase := 0.0
 var prev_target_pos := {}
 var last_eval := -100.0
 var evidence := {}
+var nav_path: Array[Vector3] = []
+var nav_goal := Vector3.INF
+var nav_door_sig := -1
+var nav_replan_cd := 0.0
 
 func _init(kind := "flanker", idx := 0):
 	archetype = kind if ARCHETYPES.has(kind) else "flanker"
@@ -278,9 +282,37 @@ func decide(raid, alien: Node3D, now: float):
 func step(raid, alien: Node3D, dt: float, g_idx: int, authority := 1.0):
 	phase += dt
 	hover_wobble = maxf(0.0, hover_wobble - dt)
+	nav_replan_cd = maxf(0.0, nav_replan_cd - dt)
 	var spd := float(cfg.speed) * (1.2 if action == "evade" else (0.65 if action == "patrol" else 1.0))
 	if g_idx == 3:
 		spd *= 0.85
+	var move_target := goal
+	var snav = raid.game.get("station_nav") if raid.get("game") != null else null
+	if action in ["search", "investigate", "flank", "patrol"] and snav != null and (not raid.ray(alien.position, goal, 1).is_empty() or absf(goal.y - alien.position.y) > 2.2):
+		var cur_sig: int = snav.door_signature(raid.game.doors)
+		var need_replan: bool = nav_path.is_empty() or goal.distance_to(nav_goal) > 0.9 or cur_sig != nav_door_sig
+		if need_replan and nav_replan_cd <= 0.0:
+			var from_f := Vector3(alien.position.x, maxf(0.0, alien.position.y - 1.5), alien.position.z)
+			var to_f := Vector3(goal.x, maxf(0.0, goal.y - 1.5), goal.z)
+			nav_path = snav.plan_path(from_f, to_f, raid.game.doors, raid.game.pilot)
+			nav_goal = goal
+			nav_door_sig = cur_sig
+			nav_replan_cd = 0.55
+		while nav_path.size() > 1:
+			var wp := nav_path[0]
+			var wp_flat := Vector2(wp.x - alien.position.x, wp.z - alien.position.z).length()
+			var wp_dy := absf(wp.y - maxf(0.0, alien.position.y - 1.5))
+			if wp_flat <= 0.85 and wp_dy <= 1.2:
+				nav_path.pop_front()
+			else:
+				break
+		if not nav_path.is_empty():
+			move_target = Vector3(nav_path[0].x, nav_path[0].y + minf(float(cfg.hover_y), 1.55), nav_path[0].z)
+		elif nav_goal != Vector3.INF:
+			move_target = alien.position
+	else:
+		nav_path.clear()
+		nav_goal = Vector3.INF
 	var sep := Vector3.ZERO
 	for other in raid.attackers:
 		if other == alien or not is_instance_valid(other):
@@ -289,7 +321,7 @@ func step(raid, alien: Node3D, dt: float, g_idx: int, authority := 1.0):
 		var d := diff.length()
 		if d > 0.001 and d < 2.8:
 			sep += (diff / d) * (2.8 - d) * 1.6
-	var delta := goal - alien.position + sep * 0.4
+	var delta := move_target - alien.position + sep * 0.4
 	if hover_wobble > 0.0:
 		delta.y += sin(phase * 14.0) * 1.8 * hover_wobble
 	if alien is RigidBody3D:

@@ -2,30 +2,28 @@
 
 # Session Cache
 
-- **Events Applied**: 1060
+- **Events Applied**: 1062
 - **Tasks Tracked**: 148
-- **Edits Recorded**: 260
+- **Edits Recorded**: 261
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
 - **Current Focus Task**: T27d
-- **Latest Activity**: 2027-01-01 18:52:56 GMT+5:30 [T27c] — Graduated all 8 station actors (Pip, Anya, Skitter, Tarek, Nora, Kenji, Dew, Moss), 6 drill drones, and 3 breach attackers onto native solid Jolt RigidBody3D bodies via game/physics_actor.gd while preserving 53-bone CC0 mocap; fixed inverted Godot 4.8 Jolt 6DOF angular limits, IDLE leg override, WAVE, GUARD, and Zero-G lift in game/active_humanoid.gd; moved atrium_reception_desk to (-9.6,0,2.2) to clear Dew's lane and widened holo_starmap_table collider to 2.55m; retired resident_physics.gd, HitProxy, held_resident, and step_world_coupling. Verified 19/19 headless suites (physics_chamber_test 73/73 incl. Test 15 anti-clipping) and 11-frame Mac Metal visual QA.
+- **Latest Activity**: 2027-01-01 19:45:51 GMT+5:30 [T27c] — Implemented whole-station 3-floor autonomous navigability (game/station_nav.gd, BoxShape3D clearance 76.6ms bake, wall-plane door pocket blocking, 8-node stair Portal-Graph Dijkstra, is_walkable_surface) mounted on atrium.gd; added shared &"autonomous_actor" door-opening group in station_doors.gd with opening-door courtesy wait; upgraded PhysicsActor with outer-shell bounds, follow_goal_world, tangent pedestrian passing, occupied-waypoint lookahead skip, 12m/s depenetration cap, and hover vertical velocity feedforward; removed per-room cages on Skitter, crew, Dew, and Moss; hooked breach.gd/intruder_mind.gd into StationNav so all current and future creatures/enemies inherit full station routing. Verified 20/20 headless suites (physics_chamber_test 87/87 incl. Test 16, pip_body_test, residents_test, neighborhood_gravity_test) and 6/6 Mac Metal visual QA frames.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 18:52:56 GMT+5:30
-- **Summary**: T27a-T27c complete on feat/t27-unified-physics. 19/19 headless suites pass and Mac Metal visual QA passed across all 11 frames (WALK knee flexion 73.7 deg, WAVE, CROUCH, GUARD, ZERO G, Anya vs holo_starmap_table zero boot clipping, Dew garden grounding). Ready for user approval to build/install fresh Nord 4 APK or proceed to T27d/T27e.
+- **Recorded**: 2027-01-01 19:45:51 GMT+5:30
+- **Summary**: Whole-station autonomous navigation complete and verified (20/20 headless suites green, physics_chamber_test 87/87 incl. Test 16, 6/6 Mac Metal visual QA pass). Ready for Nord 4 APK playtest and T27d physical LOD + profiling.
 
 ### Next
 
-- Ask user if ready for fresh OnePlus Nord 4 APK build & install to playtest T27c.
-- Implement T27d momentum-preserving Tier-0/Tier-1 Physical LOD + Nord 4 perf_bench.gd check (and organic_hunter T13c hookup).
-- Implement T27e two-way pilot collision impulses and RigidBody3D parked exoskeleton.
+- Playtest whole-station autonomous navigation on OnePlus Nord 4
+- Proceed to T27d physical LOD + Nord 4 CPU profiling
 
 ### References
 
 - `memory-bank/implementation-details/physics.md`
 - `memory-bank/implementation-details/inhabitants.md`
-- `memory-bank/implementation-details/unified-physics-plan.md`
 - `memory-bank/systemPatterns.md`
 
 ## Active Tasks

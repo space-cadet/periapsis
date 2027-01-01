@@ -4,6 +4,8 @@ extends RefCounted
 # Replaces kinematic position integration with real ground-contact traction, thruster forces,
 # stair step-up probing, Zero-G free flight, gravity-driven falls, momentum exchange, and self-righting.
 const MaterialBody := preload("res://material_body.gd")
+const Rooms := preload("res://station_rooms.gd")
+const AUTONOMOUS_GROUP := &"autonomous_actor"
 
 enum Mode { GROUNDED, FLOATING, FALLING, RECOVERING }
 
@@ -13,10 +15,12 @@ var radius := 0.3
 var rest_radius := 0.22
 var lift_impulse := 0.55
 var spin_scale := 0.6
-var bounds_min := Vector3(-15.5, 0.0, -13.0)
-var bounds_max := Vector3(46.5, 12.0, 11.2)
+var bounds_min := Rooms.STATION_BOUNDS_MIN
+var bounds_max := Rooms.STATION_BOUNDS_MAX
 var seed_id := 1
 var allow_upper_deck := true
+var station_nav = null
+var nav_door_sig := -1
 
 var mode := Mode.GROUNDED
 var vel := Vector3.ZERO
@@ -49,6 +53,13 @@ var _allow_hover_active := false
 var _knock_grace := 0.0
 var _peak_fall_speed := 0.0
 var _impact_cooldowns := {}
+var _avoid_sign := 0.0
+var _avoid_timer := 0.0
+var nav_path: Array[Vector3] = []
+var nav_goal := Vector3.INF
+var nav_replan_cd := 0.0
+var _stuck_timer := 0.0
+var _stuck_anchor := Vector3.ZERO
 
 func create_body(
 	parent: Node3D,
@@ -93,6 +104,7 @@ func create_body(
 		col.shape = sph
 	col.position = Vector3(0.0, col_y_center, 0.0)
 	rb.add_child(col)
+	rb.add_to_group(AUTONOMOUS_GROUP)
 	rb.set_meta("physics_actor", self)
 	rb.set_meta("effective_grab_mass", mass_in)
 	parent.add_child(rb)
@@ -133,6 +145,7 @@ func reset_grounded(pos: Vector3, gravity_idx: int):
 	_allow_hover_active = false
 	_knock_grace = 0.0
 	_peak_fall_speed = 0.0
+	clear_nav()
 	prev_pos = pos
 	_prev_lin_vel = Vector3.ZERO
 	last_gravity = gravity_idx
@@ -271,7 +284,8 @@ func drive_grounded(
 	_dt: float,
 	g: float,
 	allow_hover_y := false,
-	desired_local_y := 0.0
+	desired_local_y := 0.0,
+	desired_local_vy := 0.0
 ):
 	if not is_instance_valid(body) or not is_instance_valid(parent_node):
 		return
@@ -290,7 +304,7 @@ func drive_grounded(
 		var hover_target := maxf(desired_local_y, bounds_min.y + deck_offset)
 		if hover_target > bounds_min.y + deck_offset + 0.03 or body.position.y > bounds_min.y + deck_offset + 0.06:
 			var err_y := hover_target - body.position.y
-			var f_y := body.mass * (g + err_y * 34.0 - body.linear_velocity.y * 11.0)
+			var f_y := body.mass * (g + err_y * 34.0 + (desired_local_vy - body.linear_velocity.y) * 11.0)
 			f_y = clampf(f_y, -body.mass * 14.0, body.mass * (g + 26.0))
 			body.apply_central_force(Vector3.UP * f_y)
 		return
@@ -315,8 +329,19 @@ func drive_grounded(
 				var hit_down := space.intersect_ray(q_down)
 				if not hit_down.is_empty() and float(hit_down.normal.y) > 0.7:
 					var rise := float(hit_down.position.y) - deck_w_y
-					if rise > 0.02 and rise <= 0.26 and body.linear_velocity.y < 2.2:
+					if rise > 0.01 and rise <= 0.28 and body.linear_velocity.y < 2.6:
 						body.apply_central_force(Vector3.UP * body.mass * (g + 26.0))
+
+func clear_nav():
+	nav_path.clear()
+	nav_goal = Vector3.INF
+	nav_door_sig = -1
+	nav_replan_cd = 0.0
+	_stuck_timer = 0.0
+	_avoid_sign = 0.0
+	_avoid_timer = 0.0
+	if is_instance_valid(body):
+		_stuck_anchor = body.position
 
 func steer_around(
 	desired_local_dir: Vector3,
@@ -341,26 +366,40 @@ func steer_around(
 	if check_obstacles:
 		var space := parent_node.get_world_3d().direct_space_state
 		var deck_y := body.position.y - deck_offset
-		var probe_len := maxf(0.85, radius + 0.62)
-		var heights := [0.35, 0.95] if _col_half_h > 0.45 else [maxf(0.18, _col_half_h * 0.85)]
-		var angles := [0.0, 0.55, -0.55, 1.05, -1.05, 1.50, -1.50]
+		var probe_len := maxf(0.88, radius + 0.62)
+		var whisker_off := radius + 0.04
+		var heights := [0.35, 0.95] if _col_half_h > 0.45 else [maxf(0.20, _col_half_h * 0.85)]
+		var angles := [0.0, 0.55, -0.55, 1.05, -1.05, 1.48, -1.48]
+		if _avoid_timer > 0.0 and _avoid_sign != 0.0:
+			var s := _avoid_sign
+			angles = [0.0, 0.55 * s, 1.05 * s, 1.48 * s, -0.55 * s, -1.05 * s, -1.48 * s]
 		var found := false
+		var chosen_ang := 0.0
 		for ang in angles:
 			var cand := dir_flat.rotated(Vector3.UP, ang)
+			var side := Vector3(-cand.z, 0.0, cand.x)
 			var clear := true
 			for hy in heights:
-				var o := parent_node.to_global(Vector3(body.position.x, deck_y + hy, body.position.z))
-				var e := parent_node.to_global(Vector3(body.position.x, deck_y + hy, body.position.z) + cand * probe_len)
-				var q := PhysicsRayQueryParameters3D.create(o, e, MaterialBody.MASK_SOLID, excl)
-				if not space.intersect_ray(q).is_empty():
-					clear = false
+				var base := Vector3(body.position.x, deck_y + hy, body.position.z)
+				for lat in [0.0, whisker_off, -whisker_off]:
+					var o := parent_node.to_global(base + side * lat)
+					var e := parent_node.to_global(base + side * lat + cand * probe_len)
+					var q := PhysicsRayQueryParameters3D.create(o, e, MaterialBody.MASK_SOLID, excl)
+					if not space.intersect_ray(q).is_empty():
+						clear = false
+						break
+				if not clear:
 					break
 			if clear:
 				steer = cand
+				chosen_ang = ang
 				found = true
 				break
 		if not found:
 			return Vector3.ZERO
+		if chosen_ang != 0.0:
+			_avoid_sign = signf(chosen_ang)
+			_avoid_timer = 1.2
 
 	var push := Vector3.ZERO
 	var to_v := Vector3(body.position.x - visitor_local.x, 0.0, body.position.z - visitor_local.z)
@@ -374,10 +413,142 @@ func steer_around(
 		var do_len := to_o.length()
 		var sep_r := radius + 0.60
 		if do_len > 0.01 and do_len < sep_r:
-			push += (to_o / do_len) * ((sep_r - do_len) * 0.70)
+			var rdir := to_o / do_len
+			var tang := Vector3(-rdir.z, 0.0, rdir.x)
+			var w := (sep_r - do_len) * 0.75
+			push += rdir * (w * 0.55) + tang * (w * 0.80)
 	var out := steer + push
 	out.y = 0.0
 	return out.normalized() if out.length_squared() > 0.01 else Vector3.ZERO
+
+func follow_goal_world(
+	nav,
+	goal_world: Vector3,
+	speed: float,
+	dt: float,
+	g: float,
+	doors,
+	pilot: Node3D,
+	others: Array,
+	visitor_local: Vector3,
+	allow_hover_y := false,
+	hover_y := 0.0,
+	arrive_r := 0.28,
+	use_nav := true
+) -> Dictionary:
+	if not is_instance_valid(body) or not is_instance_valid(parent_node):
+		return {"arrived": true, "blocked": false, "waiting_door": false, "steer": Vector3.ZERO, "stuck": 0.0, "on_stairs": false}
+	if nav != null and station_nav == null:
+		station_nav = nav
+	var goal_local := parent_node.to_local(goal_world)
+	var my_floor_y := body.position.y - deck_offset
+	var goal_floor_y := goal_local.y
+	var flat_to := Vector3(goal_local.x - body.position.x, 0.0, goal_local.z - body.position.z)
+	var flat_dist := flat_to.length()
+	if flat_dist <= arrive_r and absf(goal_floor_y - my_floor_y) <= 0.45:
+		clear_nav()
+		drive_grounded(Vector3.ZERO, dt, g, allow_hover_y, hover_y)
+		return {"arrived": true, "blocked": false, "waiting_door": false, "steer": Vector3.ZERO, "stuck": 0.0, "on_stairs": false}
+
+	if use_nav and nav != null:
+		var cur_sig: int = nav.door_signature(doors)
+		var need_replan: bool = nav_path.is_empty() or goal_local.distance_to(nav_goal) > 0.45 or cur_sig != nav_door_sig or (_stuck_timer > 0.75 and nav_replan_cd <= 0.0)
+		if need_replan:
+			var from_world := body.global_position - Vector3.UP * deck_offset
+			var w_path: Array[Vector3] = nav.plan_path_world(from_world, goal_world, doors, pilot)
+			nav_path.clear()
+			for wp_w in w_path:
+				nav_path.append(parent_node.to_local(wp_w))
+			nav_goal = goal_local
+			nav_door_sig = cur_sig
+			nav_replan_cd = 0.55
+			if nav_path.is_empty():
+				drive_grounded(Vector3.ZERO, dt, g, allow_hover_y, hover_y)
+				return {"arrived": false, "blocked": true, "waiting_door": false, "steer": Vector3.ZERO, "stuck": _stuck_timer, "on_stairs": false}
+		while nav_path.size() > 1:
+			var wp := nav_path[0]
+			var wp_flat := Vector2(wp.x - body.position.x, wp.z - body.position.z).length()
+			var wp_dy := absf(wp.y - my_floor_y)
+			if wp_flat <= 0.68 and wp_dy <= 0.40:
+				nav_path.pop_front()
+				continue
+			if wp_flat < 1.85 and wp_dy <= 0.40:
+				var wp_occupied := false
+				for other in others:
+					if other == null or not is_instance_valid(other) or other == body:
+						continue
+					if Vector2(other.position.x - wp.x, other.position.z - wp.z).length() < 0.85 and absf(other.position.y - wp.y) < 1.2:
+						wp_occupied = true
+						break
+				if wp_occupied:
+					var sp := parent_node.get_world_3d().direct_space_state
+					var rq := PhysicsRayQueryParameters3D.create(
+						parent_node.to_global(body.position + Vector3.UP * 0.6),
+						parent_node.to_global(nav_path[1] + Vector3.UP * 0.6),
+						1
+					)
+					if sp.intersect_ray(rq).is_empty():
+						nav_path.pop_front()
+						continue
+			break
+
+	var target_pt: Vector3 = nav_path[0] if not nav_path.is_empty() else goal_local
+	var on_stairs := absf(target_pt.y - my_floor_y) > 0.25
+	var seg := Vector3(target_pt.x - body.position.x, 0.0, target_pt.z - body.position.z)
+	var desired_dir := seg.normalized() if seg.length_squared() > 0.0001 else (flat_to / maxf(flat_dist, 0.0001))
+
+	if doors != null and not on_stairs and doors.has_method("is_waiting_for_door"):
+		var des_world_dir := (parent_node.global_basis * desired_dir).normalized()
+		if doors.is_waiting_for_door(body.global_position, des_world_dir):
+			_stuck_timer = 0.0
+			_stuck_anchor = body.position
+			drive_grounded(Vector3.ZERO, dt, g, allow_hover_y, hover_y)
+			return {"arrived": false, "blocked": false, "waiting_door": true, "steer": Vector3.ZERO, "stuck": 0.0, "on_stairs": false}
+
+	if body.position.distance_to(_stuck_anchor) < 0.14:
+		_stuck_timer += dt
+	else:
+		_stuck_anchor = body.position
+		_stuck_timer = 0.0
+
+	var excl_rids: Array = doors.open_door_rids() if (doors != null and doors.has_method("open_door_rids")) else []
+	var steer := steer_around(desired_dir, excl_rids, others, visitor_local, not on_stairs)
+	drive_grounded(steer * speed, dt, g, allow_hover_y, hover_y)
+	return {"arrived": false, "blocked": steer.length_squared() < 0.01, "waiting_door": false, "steer": steer, "stuck": _stuck_timer, "on_stairs": on_stairs}
+
+func follow_goal(
+	nav,
+	ref_node: Node3D,
+	goal_local: Vector3,
+	speed: float,
+	dt: float,
+	g: float,
+	doors,
+	pilot: Node3D,
+	others: Array,
+	visitor_local: Vector3,
+	allow_hover_y := false,
+	hover_y := 0.0,
+	arrive_r := 0.28,
+	use_nav := true
+) -> Dictionary:
+	if not is_instance_valid(ref_node):
+		return {"arrived": true, "blocked": false, "waiting_door": false, "steer": Vector3.ZERO, "stuck": 0.0, "on_stairs": false}
+	return follow_goal_world(
+		nav,
+		ref_node.to_global(goal_local),
+		speed,
+		dt,
+		g,
+		doors,
+		pilot,
+		others,
+		visitor_local,
+		allow_hover_y,
+		hover_y,
+		arrive_r,
+		use_nav
+	)
 
 func step(
 	parent: Node3D,
@@ -416,6 +587,8 @@ func step(
 		else:
 			_impact_cooldowns[key] = left
 	_knock_grace = maxf(0.0, _knock_grace - dt)
+	_avoid_timer = maxf(0.0, _avoid_timer - dt)
+	nav_replan_cd = maxf(0.0, nav_replan_cd - dt)
 
 	if is_held or not is_instance_valid(body):
 		_drove_this_tick = false
@@ -477,6 +650,8 @@ func step(
 					on_impact_cb.call(rb_col.global_position, dv_mag)
 				break
 
+	if is_instance_valid(body) and body.linear_velocity.length() > 12.0:
+		body.linear_velocity = body.linear_velocity.limit_length(12.0)
 	_sync_vel_from_body()
 
 	if mode == Mode.GROUNDED:
@@ -556,7 +731,7 @@ func step(
 				var n_down: Vector3 = (parent.global_basis.inverse() * hit_down.normal).normalized()
 				if n_down.y > 0.55:
 					var support_y := maxf(bounds_min.y, parent.to_local(hit_down.position).y)
-					var walkable := (support_y <= bounds_min.y + 0.15) or (allow_upper_deck and body.position.x > 7.2 and support_y >= 0.15)
+					var walkable: bool = station_nav.is_walkable_surface(hit_down.position, allow_upper_deck) if station_nav != null else ((support_y <= bounds_min.y + 0.18) or (allow_upper_deck and (support_y >= 3.80 or (body.position.x > 7.2 and body.position.x < 14.5 and support_y >= 0.15))))
 					if not walkable:
 						var a := float(seed_id) * 1.7 + 0.9
 						body.linear_velocity += parent.global_basis * Vector3(cos(a) * 1.45, 0.30, sin(a) * 1.45)

@@ -595,6 +595,162 @@ func _run():
 			max_knee_deg = maxf(max_knee_deg, maxf(rad_to_deg(ql.get_euler().x), rad_to_deg(qr.get_euler().x)))
 	check(max_knee_deg > 18.0, "ActiveHumanoid WALK achieves real knee flexion > 18 deg (got %.1f deg)" % max_knee_deg)
 
+	# Test 16: Whole-station autonomous navigability (StationNav 3-floor bake, doors, detours, cross-room & cross-floor return)
+	atrium.set_gravity(0)
+	var snav = atrium.station_nav
+	snav.baked = false
+	var baked_ok: bool = snav.ensure_baked(atrium, atrium.doors, atrium.pilot)
+	check(baked_ok and snav.grids.size() == 3 and snav.bake_ms < 80.0, "StationNav bakes 3 floors under 80 ms (ok=%s grids=%d ms=%.1f)" % [str(baked_ok), snav.grids.size(), snav.bake_ms])
+	print("STATION_NAV bake_ms=%.2f" % snav.bake_ms)
+
+	# Ensure doors unsealed and passable for reachability checks
+	for did in ["dock_door", "corridor_door", "lab_door", "gallery_door"]:
+		atrium.doors.doors[did].manual_seal = false
+	var p_chamber: Array[Vector3] = snav.plan_path(Vector3(0.0, 0.0, 0.0), Vector3(54.0, 0.0, -5.5), atrium.doors, atrium.pilot)
+	var p_cargo: Array[Vector3] = snav.plan_path(Vector3(0.0, 0.0, 0.0), Vector3(0.0, 0.0, 26.0), atrium.doors, atrium.pilot)
+	var p_cargo_mezz: Array[Vector3] = snav.plan_path(Vector3(0.0, 0.0, 0.0), Vector3(5.0, 2.0, 37.0), atrium.doors, atrium.pilot)
+	check(not p_chamber.is_empty(), "StationNav routes Atrium -> Dynamics Chamber 05 (len=%d)" % p_chamber.size())
+	check(not p_cargo.is_empty(), "StationNav routes Atrium -> Cargo Bay (len=%d)" % p_cargo.size())
+	check(not p_cargo_mezz.is_empty(), "StationNav routes Atrium -> Cargo Mezzanine (len=%d)" % p_cargo_mezz.size())
+
+	# Sealed corridor + sealed gallery blocks Lab; sealed corridor + open gallery reroutes via Upper Passage
+	atrium.doors.doors["corridor_door"].manual_seal = true
+	atrium.doors.doors["gallery_door"].manual_seal = true
+	var p_sealed: Array[Vector3] = snav.plan_path(Vector3(0.0, 0.0, 0.0), Vector3(38.0, 0.0, 0.0), atrium.doors, atrium.pilot)
+	check(p_sealed.is_empty(), "StationNav blocks Atrium -> Lab when corridor and gallery doors are sealed")
+	atrium.doors.doors["gallery_door"].manual_seal = false
+	var p_upper: Array[Vector3] = snav.plan_path(Vector3(0.0, 0.0, 0.0), Vector3(38.0, 0.0, 0.0), atrium.doors, atrium.pilot)
+	var used_upper := p_upper.any(func(pt): return pt.y > 3.5)
+	check(not p_upper.is_empty() and used_upper, "StationNav reroutes Atrium -> Lab via Upper Passage when corridor_door is sealed (len=%d upper=%s)" % [p_upper.size(), str(used_upper)])
+	atrium.doors.doors["corridor_door"].manual_seal = false
+
+	# Breach attackers inherit autonomous_actor group contract
+	atrium.pilot.global_position = atrium.DOCK * Vector3(0.0, 0.05, 12.0)
+	atrium.pilot.velocity = Vector3.ZERO
+	await ticks(3)
+	atrium.toggle_breach()
+	await ticks(130)
+	var attackers_grouped: bool = atrium.breach != null and atrium.breach.attackers.size() > 0
+	if atrium.breach != null:
+		for al in atrium.breach.attackers:
+			if not al.is_in_group(&"autonomous_actor"):
+				attackers_grouped = false
+	check(attackers_grouped, "Spawned breach attackers belong to autonomous_actor group")
+	atrium.end_breach("Test 16 group check complete")
+	await ticks(3)
+
+	# Anya placed behind Arrivals counter (-7, 0, 8.6) routes cleanly around it to z < 6.2 without clipping inside
+	atrium.pilot.global_position = atrium.DOCK * Vector3(0.0, 0.05, 13.5)
+	atrium.pilot.velocity = Vector3.ZERO
+	res.anya_guiding = false
+	res.anya_returning = false
+	res.anya_route.clear()
+	res.anya_stop_time = 0.0
+	res.nearby = -1
+	res.talking = -1
+	var anya_nav: RigidBody3D = res.actors[1]
+	anya_nav.global_position = res.to_global(Vector3(-7.0, 0.0, 8.6))
+	anya_nav.linear_velocity = Vector3.ZERO
+	res.phys[1].reset_grounded(anya_nav.position, 0)
+	var anya_clipped_counter := false
+	var anya_cleared_counter := false
+	for _i in 630:
+		await physics_frame
+		var ap := anya_nav.position
+		if ap.x > -9.1 and ap.x < -4.9 and ap.z > 6.55 and ap.z < 7.45:
+			anya_clipped_counter = true
+		if ap.z < 6.2:
+			anya_cleared_counter = true
+			break
+	check(anya_cleared_counter and not anya_clipped_counter, "Anya behind Arrivals counter routes around to z < 6.2 without entering counter (cleared=%s clipped=%s pos=%s)" % [str(anya_cleared_counter), str(anya_clipped_counter), str(anya_nav.position)])
+
+	# Tarek detours cleanly around holo_starmap_table (3.6, 0, -2.5)
+	var saved_res_proc2: bool = res.is_physics_processing()
+	res.set_physics_process(false)
+	var tarek_nav: RigidBody3D = res.crew_actors[0]
+	tarek_nav.global_position = res.to_global(Vector3(1.2, 0.0, -2.5))
+	tarek_nav.linear_velocity = Vector3.ZERO
+	res.crew_phys[0].reset_grounded(tarek_nav.position, 0)
+	var min_table_d := INF
+	var tarek_reached := false
+	for _i in 540:
+		var r_t: Dictionary = res.crew_phys[0].follow_goal(snav, res, Vector3(6.2, 0.0, -2.5), 1.35, 1.0 / 90.0, 9.81, atrium.doors, atrium.pilot, [], Vector3(0.0, 0.0, 13.5), false, 0.0, 0.35)
+		res.crew_phys[0].step(res, tarek_nav, 1.0 / 90.0, 0, atrium.G, Vector3(0.0, 0.0, 13.5), Vector3.ZERO)
+		await physics_frame
+		min_table_d = minf(min_table_d, Vector2(tarek_nav.position.x - 3.6, tarek_nav.position.z - (-2.5)).length())
+		if tarek_nav.position.x > 5.0 or r_t.arrived:
+			tarek_reached = true
+			break
+	check(tarek_reached and min_table_d >= 1.10, "Tarek detours cleanly around holo_starmap_table (reached=%s min_d=%.2f m x=%.2f)" % [str(tarek_reached), min_table_d, tarek_nav.position.x])
+	res.set_physics_process(saved_res_proc2)
+
+	# Skitter dropped in Research Lab opens unsealed lab_door and navigates autonomously toward Atrium
+	for did in ["corridor_door", "lab_door"]:
+		var dd: Dictionary = atrium.doors.doors[did]
+		dd.manual_seal = false
+		dd.stay_open = false
+		dd.target_open = false
+		dd.open_amount = 0.0
+		dd.close_delay = 0.0
+		atrium.doors._apply_door_visuals(did)
+	var skit_nav: RigidBody3D = res.actors[2]
+	if res.animal:
+		res.animal.alarm = 0.0
+		res.animal.quiet = 0.0
+		res.animal.attention = 10.0
+		res.animal.state = "forage"
+		res.animal.target = res.animal.HOME
+	skit_nav.global_position = res.to_global(Vector3(37.5, 0.35, 6.0))
+	skit_nav.linear_velocity = Vector3.ZERO
+	res.phys[2].reset_grounded(skit_nav.position, 0)
+	await ticks(2)
+	check(skit_nav.position.x > 35.0, "Skitter dropped in Research Lab does not snap/clamp back (x=%.2f)" % skit_nav.position.x)
+	var lab_door_opened := false
+	for _i in 1600:
+		await physics_frame
+		if float(atrium.doors.doors["lab_door"].open_amount) > 0.5:
+			lab_door_opened = true
+		if skit_nav.position.x < 28.0:
+			break
+	check(lab_door_opened and skit_nav.position.x < 28.0, "Skitter auto-opens lab_door and navigates westward from Lab (opened=%s x=%.2f)" % [str(lab_door_opened), skit_nav.position.x])
+
+	# Skitter dropped on Upper Gallery descends Atrium stairs autonomously to ground floor
+	if res.animal:
+		res.animal.attention = 10.0
+		res.animal.state = "forage"
+		res.animal.target = res.animal.HOME
+	skit_nav.global_position = res.to_global(Vector3(11.0, 4.35, -9.5))
+	skit_nav.linear_velocity = Vector3.ZERO
+	res.phys[2].reset_grounded(skit_nav.position, 0)
+	var skit_descended := false
+	for _i in 1100:
+		await physics_frame
+		if skit_nav.position.y < 0.8:
+			skit_descended = true
+			break
+	check(skit_descended, "Skitter dropped on Upper Gallery descends Atrium stairs autonomously (y=%.2f)" % skit_nav.position.y)
+
+	# Dew displaced to Cargo Bay does not clamp/snap; Dew displaced to Atrium Plaza routes around desk back to Window Garden
+	var dew_k = keepers.keepers[0]
+	dew_k.actor.global_position = atrium.DOCK * Vector3(0.0, 0.35, 22.0)
+	dew_k.actor.linear_velocity = Vector3.ZERO
+	dew_k.phys.reset_grounded(dew_k.actor.position, 0)
+	await ticks(2)
+	var dew_atrium_pos: Vector3 = snav.to_atrium(dew_k.actor.global_position)
+	check(dew_atrium_pos.z > 18.0, "Dew displaced to Cargo Bay does not snap back to Window Garden (z=%.2f)" % dew_atrium_pos.z)
+
+	dew_k.actor.global_position = atrium.DOCK * Vector3(0.0, 0.35, 2.0)
+	dew_k.actor.linear_velocity = Vector3.ZERO
+	dew_k.phys.reset_grounded(dew_k.actor.position, 0)
+	var dew_returned := false
+	for _i in 1300:
+		await physics_frame
+		var dp: Vector3 = dew_k.actor.position
+		if dp.x >= -3.9 and dp.x <= 0.2 and dp.z >= 0.2 and dp.z <= 5.4:
+			dew_returned = true
+			break
+	check(dew_returned, "Dew displaced to Atrium Plaza routes around desk back into Window Garden (pos=%s)" % str(dew_k.actor.position))
+
 	if failures == 0:
 		print("PHYSICS CHAMBER TEST PASS")
 	else:

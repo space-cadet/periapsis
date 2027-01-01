@@ -3,6 +3,7 @@ extends Node3D
 const Bridge = preload("res://agent_bridge.gd")
 const Settings = preload("res://api_settings.gd")
 const Phys = preload("res://physics_actor.gd")
+const Rooms = preload("res://station_rooms.gd")
 
 # Reversible track route. Lift before reaching the first riser and land
 # beyond the top edge. The actor itself moves so perception follows Pip.
@@ -21,9 +22,9 @@ var game
 var actors: Array[Node3D] = []
 var dispositions := {}
 const CREW_DEFS := [
- {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-2.6,0.0,8.6),Vector3(-4.2,0.0,8.6),Vector3(-3.2,0.0,5.2)],"yaw":PI*0.65,"speed":0.82,"pause":3.8,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
- {"id":"crew_security","label":"Nora · Security officer","waypoints":[Vector3(6.8,0.0,10.2),Vector3(14.6,0.0,10.2),Vector3(14.6,0.0,7.2),Vector3(7.4,0.0,7.2)],"yaw":-PI*0.45,"speed":0.95,"pause":2.6,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
- {"id":"crew_scientist","label":"Kenji · Research scientist","waypoints":[Vector3(39.8,0.0,5.2),Vector3(36.4,0.0,5.2),Vector3(39.8,0.0,2.6)],"yaw":0.0,"speed":0.70,"pause":4.4,"allow_upper":false,"bmin":Vector3(24.0,0.0,-13.0),"bmax":Vector3(46.5,12.0,11.2)},
+ {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-2.6,0.0,8.6),Vector3(-3.2,0.0,8.6),Vector3(-3.2,0.0,5.2)],"yaw":PI*0.65,"speed":0.82,"pause":3.8},
+ {"id":"crew_security","label":"Nora · Security officer","waypoints":[Vector3(6.8,0.0,10.2),Vector3(14.6,0.0,10.2),Vector3(14.6,0.0,7.2),Vector3(7.4,0.0,7.2)],"yaw":-PI*0.45,"speed":0.95,"pause":2.6},
+ {"id":"crew_scientist","label":"Kenji · Research scientist","waypoints":[Vector3(39.8,0.0,5.2),Vector3(36.4,0.0,5.2),Vector3(39.8,0.0,2.6)],"yaw":0.0,"speed":0.70,"pause":4.4},
 ]
 var crew_actors: Array[Node3D] = []
 var crew_bodies: Array = []
@@ -94,7 +95,15 @@ func route_to(actor_idx: int, goal: Vector3, target_kind: String) -> Array[Vecto
    if hovered and absf(goal.y-path_point.y)<0.05 and Vector2(goal.x,goal.z).distance_to(Vector2(path_point.x,path_point.z))<0.05:
     floor_goal.y -= 1.35
     break
- var route: Array[Vector3] = directory.plan_route(actors[actor_idx].position,floor_goal,actor_idx,target_kind,game.doors)
+ var start_floor := Vector3(actors[actor_idx].position.x, maxf(0.0, actors[actor_idx].position.y - (1.35 if actor_idx == 0 else 0.0)), actors[actor_idx].position.z)
+ var route: Array[Vector3] = []
+ if game.get("station_nav") != null and (start_floor.z > 13.5 or floor_goal.z > 13.5 or start_floor.x > 47.0 or floor_goal.x > 47.0):
+  route = game.station_nav.plan_path(start_floor, floor_goal, game.doors, game.pilot)
+  if actor_idx == 0:
+   for i in route.size():
+    route[i] += Vector3.UP * 1.35
+ else:
+  route = directory.plan_route(actors[actor_idx].position,floor_goal,actor_idx,target_kind,game.doors)
  if actor_idx==0:
   pip_route_door_state = route_door_signature()
  elif actor_idx==1:
@@ -278,8 +287,9 @@ func _ready():
  p_pip.spin_scale = 0.40
  p_pip.allow_upper_deck = true
  p_pip.seed_id = 1
- p_pip.bounds_min = Vector3(-15.5,0.0,-13.0)
- p_pip.bounds_max = Vector3(46.5,12.0,11.2)
+ p_pip.bounds_min = Rooms.STATION_BOUNDS_MIN
+ p_pip.bounds_max = Rooms.STATION_BOUNDS_MAX
+ p_pip.station_nav = game.station_nav
  var bot := p_pip.create_body(self, "Pip", PATH[0], "robot", NAMES[0], 95.0, 0.34, 1.34, -0.68)
  p_pip.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(bot, wp, dvm, "robot", NAMES[0])
  p_pip.init_pos(bot.position,clampi(game.gravity_index,0,3))
@@ -295,8 +305,9 @@ func _ready():
  p_anya.spin_scale = 0.55
  p_anya.allow_upper_deck = true
  p_anya.seed_id = 2
- p_anya.bounds_min = Vector3(-15.5,0.0,-13.0)
- p_anya.bounds_max = Vector3(46.5,12.0,11.2)
+ p_anya.bounds_min = Rooms.STATION_BOUNDS_MIN
+ p_anya.bounds_max = Rooms.STATION_BOUNDS_MAX
+ p_anya.station_nav = game.station_nav
  var bio := p_anya.create_body(self, "Anya", Vector3(-7,0,5.5), "human", NAMES[1], 62.0, 0.30, 1.66, 0.83)
  p_anya.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(bio, wp, dvm, "human", NAMES[1])
  p_anya.init_pos(bio.position,clampi(game.gravity_index,0,3))
@@ -311,10 +322,11 @@ func _ready():
  p_skit.rest_radius = 0.14
  p_skit.lift_impulse = 0.85
  p_skit.spin_scale = 1.05
- p_skit.allow_upper_deck = false
+ p_skit.allow_upper_deck = true
  p_skit.seed_id = 3
- p_skit.bounds_min = Vector3(-14.5,0.0,-12.0)
- p_skit.bounds_max = Vector3(7.0,10.5,10.0)
+ p_skit.bounds_min = Rooms.STATION_BOUNDS_MIN
+ p_skit.bounds_max = Rooms.STATION_BOUNDS_MAX
+ p_skit.station_nav = game.station_nav
  var pet := p_skit.create_body(self, "Skitter", Vector3(-5,.35,-1), "creature", NAMES[2], 18.0, 0.24, 0.48, -0.11)
  p_skit.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(pet, wp, dvm, "creature", NAMES[2])
  p_skit.init_pos(pet.position,clampi(game.gravity_index,0,3))
@@ -853,15 +865,36 @@ func robot(dt: float, visitor: Vector3):
   var steer := Vector3.ZERO
   if flat_dist > 0.01:
    var flat_dir := flat_to / flat_dist
-   var on_flat := absf(to_t.y) < 0.15 and bot.position.y < 1.55
+   var is_last_wp: bool = (waypoint == route.size() - 1) if (guiding or using_custom) else (waypoint == 0)
+   var move_spd := minf(spd, maxf(0.35, flat_dist * 4.5)) if is_last_wp else spd
+   var on_flat := absf(to_t.y) < 0.20 and (absf(target.y - 1.35) < 0.25 or absf(target.y - 5.35) < 0.25)
    if on_flat:
-    steer = phys[0].steer_around(flat_dir,[],_all_actor_bodies(),to_local(game.pilot.global_position))
+    var res_p: Dictionary = phys[0].follow_goal(game.station_nav, self, Vector3(target.x, target.y - 1.35, target.z), move_spd, dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), true, target.y, 0.20)
+    if not res_p.arrived:
+     return
    else:
     steer = flat_dir
-  var move_spd := minf(spd, maxf(0.35, flat_dist * 4.5))
-  phys[0].drive_grounded(steer * move_spd, dt, g_val, true, target.y)
-  return
- bot.position = target
+    var prev_idx: int = maxi(0, waypoint - 1) if (guiding or using_custom) else mini(route.size() - 1, waypoint + 1)
+    var prev_pt: Vector3 = route[prev_idx]
+    var seg_xz := Vector2(target.x - prev_pt.x, target.z - prev_pt.z)
+    var bot_xz := Vector2(bot.position.x - prev_pt.x, bot.position.z - prev_pt.z)
+    var seg_len := maxf(seg_xz.length(), 0.001)
+    var u := clampf(bot_xz.dot(seg_xz) / maxf(seg_xz.length_squared(), 0.001), 0.0, 1.0)
+    var desired_y := lerpf(prev_pt.y, target.y, u)
+    var desired_vy := ((target.y - prev_pt.y) / seg_len) * move_spd
+    phys[0].drive_grounded(steer * move_spd, dt, g_val, true, desired_y, desired_vy)
+    return
+  else:
+   var move_spd := minf(spd, maxf(0.35, flat_dist * 4.5))
+   phys[0].drive_grounded(steer * move_spd, dt, g_val, true, target.y)
+   return
+ var crowded := false
+ for other in _all_actor_bodies():
+  if other != null and is_instance_valid(other) and other != bot and Vector2(other.position.x - target.x, other.position.z - target.z).length() < 0.85 and absf(other.position.y - (target.y - 1.35)) < 1.8:
+   crowded = true
+   break
+ if not crowded:
+  bot.position = target
  if bot is RigidBody3D:
   bot.linear_velocity = Vector3.ZERO
  phys[0].drive_grounded(Vector3.ZERO,dt,g_val,target.y>1.45,target.y)
@@ -962,11 +995,15 @@ func scientist(dt: float, visitor: Vector3):
   if dist_g > arr_r or absf(goal_pt.y-bio.position.y)>0.65:
    var flat_dir := flat_g / maxf(dist_g, 0.001)
    var on_stairs := absf(goal_pt.y-bio.position.y) > 0.22
-   var steer: Vector3 = flat_dir if on_stairs else phys[1].steer_around(flat_dir,[],_all_actor_bodies(),to_local(game.pilot.global_position))
+   var spd_g: float = minf(ANYA_GUIDE_SPEED[gmode], maxf(0.45, dist_g * 2.5)) if (is_last and not on_stairs) else ANYA_GUIDE_SPEED[gmode]
+   var steer := flat_dir
+   if on_stairs:
+    phys[1].drive_grounded(steer * spd_g, dt, g_val)
+   else:
+    var res_a: Dictionary = phys[1].follow_goal(game.station_nav, self, goal_pt, spd_g, dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), false, 0.0, arr_r)
+    steer = res_a.steer
    if steer.length_squared() > 0.01:
     bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-steer.x,-steer.z), 1.0 - exp(-dt * 5.0))
-   var spd_g: float = minf(ANYA_GUIDE_SPEED[gmode], maxf(0.45, dist_g * 2.5)) if (is_last and not on_stairs) else ANYA_GUIDE_SPEED[gmode]
-   phys[1].drive_grounded(steer * spd_g, dt, g_val)
    walk_cycle(dt)
    return
   phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
@@ -999,24 +1036,18 @@ func scientist(dt: float, visitor: Vector3):
    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-df.x,-df.z), 1.0 - exp(-dt * 4.5))
  else:
   var goal := Vector3(-7+direction*2,0,5.5)
-  var dg := Vector3(goal.x-bio.position.x,0.0,goal.z-bio.position.z)
-  var dg_len := dg.length()
-  if dg_len <= 0.25:
+  var res_p: Dictionary = phys[1].follow_goal(game.station_nav, self, goal, ANYA_PATROL_SPEED[gmode], dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), false, 0.0, 0.25)
+  if res_p.arrived:
    direction *= -1
    anya_stall = 0.0
-   phys[1].drive_grounded(Vector3.ZERO,dt,g_val)
   else:
-   var steer: Vector3 = phys[1].steer_around(dg/dg_len,[],_all_actor_bodies(),to_local(game.pilot.global_position))
-   if steer.length_squared() > 0.01:
-    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-steer.x,-steer.z), 1.0 - exp(-dt * 4.2))
-   phys[1].drive_grounded(steer * ANYA_PATROL_SPEED[gmode], dt, g_val)
-   if Vector2(phys[1].vel.x,phys[1].vel.z).length() < 0.08 or steer.length_squared() < 0.01:
-    anya_stall += dt
-    if anya_stall > 1.2:
-     direction *= -1
-     anya_stall = 0.0
-   else:
+   if res_p.steer.length_squared() > 0.01:
+    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-res_p.steer.x,-res_p.steer.z), 1.0 - exp(-dt * 4.2))
+   if not res_p.waiting_door and absf(bio.position.y) < 0.4 and res_p.stuck > 1.8:
+    direction *= -1
     anya_stall = 0.0
+   else:
+    anya_stall = res_p.stuck
  walk_cycle(dt if walking else 0)
 
 func walk_cycle(dt: float):
@@ -1024,7 +1055,7 @@ func walk_cycle(dt: float):
  var raw_speed := 0.0
  if dt>0.0:
   var v_h := Vector2(phys[1].vel.x,phys[1].vel.z).length() if phys.size()>1 else 0.0
-  raw_speed = v_h if v_h > 0.01 else bio.position.distance_to(anya_prev_pos)/dt
+  raw_speed = 0.0 if v_h < 0.05 else v_h
  anya_speed = lerpf(anya_speed, raw_speed, 1.0 - exp(-maxf(dt,0.016) * 7.0))
  anya_prev_pos = bio.position
  var focus_local := Vector3.ZERO
@@ -1064,13 +1095,14 @@ func skitter(dt: float, visitor: Vector3, curious := false):
   goal.x = clampf(goal.x,-5.7,-1)
   goal.z = clampf(goal.z,-5,4)
   speed = SKITTER_APPROACH[gmode]
- var flat_to := Vector3(goal.x-pet.position.x,0.0,goal.z-pet.position.z)
- var flat_dist := flat_to.length()
- face(pet,goal)
- if fed<=0 and flat_dist > 0.12:
-  var steer: Vector3 = phys[2].steer_around(flat_to/flat_dist,[],_all_actor_bodies(),to_local(game.pilot.global_position))
-  phys[2].drive_grounded(steer * speed, dt, g_val)
+ if fed<=0:
+  var res_s: Dictionary = phys[2].follow_goal(game.station_nav, self, Vector3(goal.x, maxf(0.0, goal.y - 0.35), goal.z), speed, dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), false, 0.0, 0.14)
+  if res_s.steer.length_squared() > 0.01:
+   face(pet, pet.position + res_s.steer)
+  else:
+   face(pet, goal)
  else:
+  face(pet, goal)
   phys[2].drive_grounded(Vector3.ZERO, dt, g_val)
  var travel := Vector2(phys[2].vel.x,phys[2].vel.z).length()*dt
  var mode: String = animal.state if active_drive else ""
@@ -1483,10 +1515,11 @@ func _init_crew_variants():
   p.rest_radius = 0.30
   p.lift_impulse = 0.54
   p.spin_scale = 0.50
-  p.allow_upper_deck = spec.allow_upper
+  p.allow_upper_deck = true
   p.seed_id = 10 + i
-  p.bounds_min = spec.bmin
-  p.bounds_max = spec.bmax
+  p.bounds_min = Rooms.STATION_BOUNDS_MIN
+  p.bounds_max = Rooms.STATION_BOUNDS_MAX
+  p.station_nav = game.station_nav
   var node := p.create_body(self, str(spec.id), start, "human", str(spec.label), 68.0, 0.30, 1.66, 0.83)
   var lbl := str(spec.label)
   p.on_impact_cb = func(wp: Vector3, dvm: float): _on_actor_impact(node, wp, dvm, "human", lbl)
@@ -1582,6 +1615,7 @@ func _step_crew_variants(dt: float, visitor: Vector3):
   if not airborne and not incapacitated(node):
    var target_speed := 0.0
    var drive_vec := Vector3.ZERO
+   var drove_via_nav := false
    if i == talking_crew:
     is_talking = true
     var df := visitor_feet - node.position
@@ -1606,34 +1640,27 @@ func _step_crew_variants(dt: float, visitor: Vector3):
     var target: Vector3 = wps[crew_wp[i]]
     var flat := Vector3(target.x-node.position.x,0.0,target.z-node.position.z)
     var dist := flat.length()
-    if dist < 0.28:
+    var pace_mult: float = 0.62 if g_clamped==3 else (0.86 if g_clamped==2 else 1.0)
+    var arrive_ease := clampf(dist / 0.85, 0.28, 1.0) if (p.nav_path.size() <= 1 and absf(target.y - node.position.y) < 0.35) else 1.0
+    target_speed = float(spec.speed) * pace_mult * arrive_ease
+    var res_c: Dictionary = p.follow_goal(game.station_nav, self, target, target_speed, dt, g_val, game.doors, game.pilot, others, visitor_feet, false, 0.0, 0.28)
+    drove_via_nav = true
+    if res_c.arrived:
      crew_wp[i] = (crew_wp[i] + 1) % wps.size()
      crew_pause[i] = spec.pause
      crew_stall[i] = 0.0
     else:
-     var pace_mult: float = 0.62 if g_clamped==3 else (0.86 if g_clamped==2 else 1.0)
-     var arrive_ease := clampf(dist / 0.85, 0.28, 1.0)
-     target_speed = float(spec.speed) * pace_mult * arrive_ease
-     var dir: Vector3 = p.steer_around(flat / dist, [], others, visitor_feet)
-     if dir.length_squared() < 0.01:
-      crew_stall[i] += dt
-      if crew_stall[i] > 1.2:
-       crew_wp[i] = (crew_wp[i] + 1) % wps.size()
-       crew_pause[i] = 1.2
-       crew_stall[i] = 0.0
-     else:
-      var desired_yaw := atan2(-dir.x,-dir.z)
+     if res_c.steer.length_squared() > 0.01:
+      var desired_yaw := atan2(-res_c.steer.x,-res_c.steer.z)
       node.rotation.y = lerp_angle(node.rotation.y,desired_yaw,1.0-exp(-dt*3.8))
-      drive_vec = dir * target_speed
-      if Vector2(p.vel.x, p.vel.z).length() < 0.08:
-       crew_stall[i] += dt
-       if crew_stall[i] > 1.4:
-        crew_wp[i] = (crew_wp[i] + 1) % wps.size()
-        crew_pause[i] = 1.2
-        crew_stall[i] = 0.0
-      else:
-       crew_stall[i] = 0.0
-   p.drive_grounded(drive_vec, dt, g_val)
+     if not res_c.waiting_door and absf(target.y - node.position.y) < 0.4 and res_c.stuck > 2.2:
+      crew_wp[i] = (crew_wp[i] + 1) % wps.size()
+      crew_pause[i] = 1.2
+      crew_stall[i] = 0.0
+     else:
+      crew_stall[i] = res_c.stuck
+   if not drove_via_nav:
+    p.drive_grounded(drive_vec, dt, g_val)
    var real_spd := Vector2(p.vel.x, p.vel.z).length()
    crew_speed[i] = lerpf(crew_speed[i], real_spd, 1.0 - exp(-dt * 6.5))
    speed = crew_speed[i]

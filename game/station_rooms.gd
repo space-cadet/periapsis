@@ -13,12 +13,13 @@ const ADJACENCY := {
 	"cargo": {"atrium": "dock_door"},
 	"atrium": {"cargo": "dock_door", "corridor": "corridor_door", "upper_passage": "gallery_door"},
 	"corridor": {"atrium": "corridor_door", "lab": "lab_door"},
-	"lab": {"corridor": "lab_door", "upper_passage": null},
+	"lab": {"corridor": "lab_door", "upper_passage": null, "chamber": null},
+	"chamber": {"lab": null},
 	"upper_passage": {"atrium": "gallery_door", "lab": null},
 }
 
-const STATION_BOUNDS_MIN := Vector3(-18.5, 0.0, -13.5)
-const STATION_BOUNDS_MAX := Vector3(46.5, 12.0, 11.2)
+const STATION_BOUNDS_MIN := Vector3(-19.4, 0.0, -14.4)
+const STATION_BOUNDS_MAX := Vector3(65.6, 14.5, 42.6)
 
 const HEADERS := {
 	"cargo": "04   /   CARGO LAB",

@@ -122,7 +122,7 @@ func choose_rift_positions() -> Array[Vector3]:
     return result
    var angle := TAU*float(step)/12.0+float(result.size())*0.72
    var candidate := pilot_at+Vector3(cos(angle)*radius,y-pilot_at.y,sin(angle)*radius)
-   if candidate.x< -17.5 or candidate.x>47.5 or candidate.z< -12.5 or candidate.z>12.5:
+   if candidate.x< -17.5 or candidate.x>64.0 or candidate.z< -12.5 or candidate.z>39.0:
     continue
    if not ray(pilot_at+Vector3.UP*1.0,candidate,1).is_empty():
     continue
@@ -139,8 +139,8 @@ func choose_rift_positions() -> Array[Vector3]:
     break
    var angle := TAU*float(step)/24.0
    var fallback := pilot_at+Vector3(cos(angle)*3.4,y-pilot_at.y,sin(angle)*3.4)
-   fallback.x = clampf(fallback.x,-17.5,47.5)
-   fallback.z = clampf(fallback.z,-12.5,12.5)
+   fallback.x = clampf(fallback.x,-17.5,64.0)
+   fallback.z = clampf(fallback.z,-12.5,39.0)
    var clear := true
    for previous in result:
     if previous.distance_to(fallback)<3.5:
@@ -167,6 +167,7 @@ func spawn(i: int):
  alien.axis_lock_angular_x = true
  alien.axis_lock_angular_y = true
  alien.axis_lock_angular_z = true
+ alien.add_to_group(&"autonomous_actor")
  add_child(alien)
  alien.position = rift_positions[i]
  alien.rotation.y = PI
@@ -538,7 +539,7 @@ func update(dt: float):
   var struck := resolve_bolt_segment(start,end,hit)
   if struck.get("kind")=="end":
    return
-  if hit.is_empty() and struck.is_empty() and end.x> -22.0 and end.x<50.0 and absf(end.z)<20.0 and end.y> -2.0 and end.y<18.0:
+  if hit.is_empty() and struck.is_empty() and end.x> -22.0 and end.x<68.0 and end.z> -18.0 and end.z<45.0 and end.y> -2.0 and end.y<18.0:
    bolt.position = end
    continue
   if struck.is_empty():

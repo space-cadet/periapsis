@@ -89,7 +89,9 @@ func run():
  r.start_guide(0,"anya")
  check(r.guiding and r.pip_target_id=="anya","Pip begins escort to Anya")
  for _i in 650:
-  pilot.position = lab.DOCK*(r.actors[0].position+Vector3(0,-1.3,1.5))
+  var p_off := Vector3(0,-1.3,-1.5) if (r.actors[0].position.x < -3.5 and r.actors[0].position.z > 4.0) else Vector3(0,-1.3,1.5)
+  pilot.position = lab.DOCK*(r.actors[0].position+p_off)
+  pilot.velocity = Vector3.ZERO
   await ticks(1)
   if not r.guiding:
    break
@@ -97,6 +99,7 @@ func run():
  r.returning = false
  r.pip_route.clear()
  r.actors[0].position = r.PATH[0]
+ r.phys[0].reset_grounded(r.PATH[0], 0)
 
  r.assign_anya_guide("gallery",2)
  check(r.anya_task=="guide_when" and not r.anya_guiding,"Anya holds on Earth")
@@ -106,7 +109,8 @@ func run():
  check(r.anya_guiding and r.anya_target_id=="gallery","Anya starts gallery escort on Moon")
  r.talking = -1
  for _i in 3600:
-  pilot.position = lab.DOCK*(r.actors[1].position+Vector3(0,0.05,1.5))
+  var a_off := Vector3(0,0.05,-1.5) if (r.actors[1].position.x < -3.5 and r.actors[1].position.z > 4.0 and r.actors[1].position.y < 1.0) else Vector3(0,0.05,1.5)
+  pilot.position = lab.DOCK*(r.actors[1].position+a_off)
   pilot.velocity = Vector3.ZERO
   await ticks(1)
   if not r.anya_guiding:

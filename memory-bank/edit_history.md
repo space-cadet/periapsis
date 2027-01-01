@@ -2,6 +2,18 @@
 
 # Edit History
 
+- **2027-01-01 19:45:51 GMT+5:30** (evening) [T27c]: Implemented whole-station 3-floor autonomous navigability (game/station_nav.gd, BoxShape3D clearance 76.6ms bake, wall-plane door pocket blocking, 8-node stair Portal-Graph Dijkstra, is_walkable_surface) mounted on atrium.gd; added shared &"autonomous_actor" door-opening group in station_doors.gd with opening-door courtesy wait; upgraded PhysicsActor with outer-shell bounds, follow_goal_world, tangent pedestrian passing, occupied-waypoint lookahead skip, 12m/s depenetration cap, and hover vertical velocity feedforward; removed per-room cages on Skitter, crew, Dew, and Moss; hooked breach.gd/intruder_mind.gd into StationNav so all current and future creatures/enemies inherit full station routing. Verified 20/20 headless suites (physics_chamber_test 87/87 incl. Test 16, pip_body_test, residents_test, neighborhood_gravity_test) and 6/6 Mac Metal visual QA frames.
+  - Created: `game/station_nav.gd`
+  - Modified: `game/station_rooms.gd`
+  - Modified: `game/atrium.gd`
+  - Modified: `game/station_doors.gd`
+  - Modified: `game/physics_actor.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/garden_keepers.gd`
+  - Modified: `game/breach.gd`
+  - Modified: `game/intruder_mind.gd`
+  - Modified: `game/tests/physics_chamber_test.gd`
+  - Modified: `game/tests/neighborhood_gravity_test.gd`
 - **2027-01-01 18:52:56 GMT+5:30** (evening) [T27c]: Graduated all 8 station actors (Pip, Anya, Skitter, Tarek, Nora, Kenji, Dew, Moss), 6 drill drones, and 3 breach attackers onto native solid Jolt RigidBody3D bodies via game/physics_actor.gd while preserving 53-bone CC0 mocap; fixed inverted Godot 4.8 Jolt 6DOF angular limits, IDLE leg override, WAVE, GUARD, and Zero-G lift in game/active_humanoid.gd; moved atrium_reception_desk to (-9.6,0,2.2) to clear Dew's lane and widened holo_starmap_table collider to 2.55m; retired resident_physics.gd, HitProxy, held_resident, and step_world_coupling. Verified 19/19 headless suites (physics_chamber_test 73/73 incl. Test 15 anti-clipping) and 11-frame Mac Metal visual QA.
   - Created: `game/physics_actor.gd`
   - Deleted: `game/resident_physics.gd`

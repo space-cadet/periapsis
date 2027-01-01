@@ -64,10 +64,11 @@ func add_keeper(label: String, lane: float, outlet: float, speed: float, moistur
  k.phys.rest_radius = .14
  k.phys.lift_impulse = .78 if label=="Dew" else .72
  k.phys.spin_scale = 1.05
- k.phys.allow_upper_deck = false
+ k.phys.allow_upper_deck = true
  k.phys.seed_id = 10 + keepers.size()
- k.phys.bounds_min = Vector3(-3.8,0.0,.65)
- k.phys.bounds_max = Vector3(-.15,3.6,4.95)
+ k.phys.bounds_min = Vector3(-42.6, 0.0, -2.5)
+ k.phys.bounds_max = Vector3(14.4, 14.5, 82.5)
+ k.phys.station_nav = game.station_nav
  k.actor = k.phys.create_body(self, label, Vector3(lane,.35,outlet+.38), "creature", label, 16.0, 0.22, 0.44, -0.13)
  k.phys.init_pos(k.actor.position,clampi(game.gravity_index,0,3))
  k.body.source = model
@@ -168,6 +169,15 @@ func apply_world_impulse(collider: Node, world_impulse: Vector3, world_pos: Vect
   game.soundscape.cue("Objects", "clank", world_pos, -10.0, 1.15)
  return {"applied": true, "kind": "creature", "mass_kg": float(info.mass_kg), "label": str(info.label)}
 
+func _avoid_bodies() -> Array:
+ var list: Array = []
+ for k in keepers:
+  list.append(k.actor)
+ if game != null and game.get("residents") != null:
+  list.append_array(game.residents.actors)
+  list.append_array(game.residents.crew_actors)
+ return list
+
 func step(k: Keeper,dt: float,visitor: Vector3):
  var gmode: int = clampi(game.gravity_index,0,3)
  var g_val: float = float(game.G[gmode])
@@ -230,6 +240,25 @@ func step(k: Keeper,dt: float,visitor: Vector3):
    k.body.animate(dt,Vector2(k.phys.vel.x,k.phys.vel.z).length()*dt,false,false,true,Vector3.ZERO,gmode)
    refresh(k)
    return
+ var in_garden := k.actor.position.x >= -3.9 and k.actor.position.x <= 0.2 and k.actor.position.z >= 0.2 and k.actor.position.z <= 5.4 and k.actor.position.y < 1.5
+ if not in_garden:
+  var entry_world := to_global(Vector3(k.lane, 0.0, SOURCE - 0.35))
+  var res: Dictionary = k.phys.follow_goal_world(game.station_nav, entry_world, k.speed * 1.65 * GRAV_SPEED[gmode], dt, g_val, game.doors, game.pilot, _avoid_bodies(), visitor, false, 0.0, 0.35)
+  if res.steer.length_squared() > 0.01:
+   k.actor.rotation.y = lerp_angle(k.actor.rotation.y, atan2(-res.steer.x, -res.steer.z), 1.0 - exp(-dt * 6.0))
+  k.bead.visible = false
+  k.blocked = false
+  k.animation_dt += dt
+  k.travel += Vector2(k.phys.vel.x, k.phys.vel.z).length() * dt
+  var d_ret := visitor.distance_to(k.actor.position)
+  if d_ret < 9 or k.animation_dt > .09:
+   k.body.animate(k.animation_dt, k.travel, false, false, false, Vector3.ZERO, gmode)
+   k.travel = 0
+   k.animation_dt = 0
+   refresh(k)
+  return
+ if not k.phys.nav_path.is_empty():
+  k.phys.clear_nav()
  var old_x := k.actor.position.x
  var old := k.actor.position.z
  if absf(old_x-k.lane)>0.04:

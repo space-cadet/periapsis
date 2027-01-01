@@ -30,6 +30,7 @@ func bay():
  physics_chamber.game = self
  physics_chamber.transform = DOCK
  add_child(physics_chamber)
+ station_nav.setup(self, DOCK)
  camera.environment = null
  toggle_residents()
 
@@ -438,6 +439,7 @@ var vitality = preload("res://vitality.gd").new()
 var medkits := 2
 var supplies := preload("res://supplies.gd").new()
 var doors := preload("res://station_doors.gd").new()
+var station_nav := preload("res://station_nav.gd").new()
 var world_prompt := preload("res://world_prompt.gd").new()
 var physics_chamber
 

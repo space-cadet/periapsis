@@ -1,6 +1,7 @@
 extends Node3D
 
 const Rooms := preload("res://station_rooms.gd")
+const AUTONOMOUS_GROUP := &"autonomous_actor"
 const PROMPT_REACH := 2.45
 const AUTO_REACH := 2.65
 const MINT := Color("5be5b5")
@@ -201,14 +202,40 @@ func clear_emergency_overrides():
 func _someone_near(center: Vector3) -> bool:
 	if game.pilot.global_position.distance_to(center) <= AUTO_REACH and absf(game.pilot.global_position.y - center.y) < 2.0:
 		return true
-	if game.residents:
-		for actor in game.residents.actors:
-			if is_instance_valid(actor) and actor.global_position.distance_to(center) <= AUTO_REACH and absf(actor.global_position.y - center.y) < 2.0:
-				return true
-	if game.breach:
-		for alien in game.breach.attackers:
-			if is_instance_valid(alien) and alien.global_position.distance_to(center) <= AUTO_REACH and absf(alien.global_position.y - center.y) < 2.5:
-				return true
+	var vit = game.get("vitality")
+	for node in get_tree().get_nodes_in_group(AUTONOMOUS_GROUP):
+		if not (node is Node3D) or not is_instance_valid(node) or not (node as Node3D).is_visible_in_tree():
+			continue
+		if vit != null and vit.down(node):
+			continue
+		var np := (node as Node3D).global_position
+		if np.distance_to(center) <= AUTO_REACH and absf(np.y - center.y) < 2.2:
+			return true
+	return false
+
+func open_door_rids() -> Array[RID]:
+	# Retracted door leaves occupy real side pockets (|offset| >= 0.95 m), so keep them solid
+	# to whisker rays; StationNav routes strictly through the clear center doorway throat.
+	return []
+
+func is_waiting_for_door(actor_world: Vector3, desired_world_dir: Vector3) -> bool:
+	var dir_flat := Vector2(desired_world_dir.x, desired_world_dir.z)
+	if dir_flat.length_squared() < 0.0001:
+		return false
+	dir_flat = dir_flat.normalized()
+	for id in doors:
+		if not is_passable(id):
+			continue
+		var d: Dictionary = doors[id]
+		if float(d.open_amount) >= 0.82:
+			continue
+		var dp: Vector3 = d.root.global_position
+		if absf(actor_world.y - dp.y) >= 1.8:
+			continue
+		var to_door := Vector2(dp.x - actor_world.x, dp.z - actor_world.z)
+		var dist := to_door.length()
+		if dist <= 2.35 and (dist < 0.05 or to_door.normalized().dot(dir_flat) > 0.20):
+			return true
 	return false
 
 func _physics_process(dt: float):
