@@ -307,7 +307,7 @@ func _play_idle_anim(node: Node3D):
 
 func _dress_atrium_props(art_kit):
  # Atrium hero furnishings & landmarks
- _place_art(art_kit,"holo_starmap_table",Vector3(0.0,0.0,-3.5),0.0,Vector3(2.0,1.0,2.0),Vector3(0.0,0.5,0.0))
+ _place_art(art_kit,"holo_starmap_table",Vector3(3.6,0.0,-2.5),0.0,Vector3(2.0,1.0,2.0),Vector3(0.0,0.5,0.0))
  _place_art(art_kit,"atrium_reception_desk",Vector3(-11.2,0.0,2.2),PI*0.85,Vector3(3.6,1.1,1.2),Vector3(0.0,0.55,0.0))
  _place_art(art_kit,"atrium_bench",Vector3(-4.2,0.0,-7.4),0.0,Vector3(2.4,0.65,0.6),Vector3(0.0,0.32,0.0))
  _place_art(art_kit,"atrium_bench",Vector3(3.4,0.0,-7.4),0.0,Vector3(2.4,0.65,0.6),Vector3(0.0,0.32,0.0))
@@ -1485,6 +1485,9 @@ func _unhandled_input(event):
    return
   if event.keycode==KEY_N:
    toggle_residents()
+   return
+  var passive_crew_only: bool = residents != null and residents.talking < 0 and residents.talking_crew < 0 and residents.nearby < 0 and residents.nearby_crew >= 0
+  if passive_crew_only and world_prompt and not world_prompt.actions.is_empty() and world_prompt.handle_key(event.keycode):
    return
   if residents and not breach and residents.handle_key(event.keycode):
    return

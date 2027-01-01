@@ -21,7 +21,7 @@ var game
 var actors: Array[Node3D] = []
 var dispositions := {}
 const CREW_DEFS := [
- {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-4.8,0.0,10.6),Vector3(-7.6,0.0,9.8),Vector3(-3.6,0.0,8.2)],"yaw":PI*0.65,"speed":0.82,"pause":3.8,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
+ {"id":"crew_engineer","label":"Tarek · Systems engineer","waypoints":[Vector3(-2.6,0.0,8.6),Vector3(-6.2,0.0,8.0),Vector3(-3.2,0.0,5.8)],"yaw":PI*0.65,"speed":0.82,"pause":3.8,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
  {"id":"crew_security","label":"Nora · Security officer","waypoints":[Vector3(6.8,0.0,10.2),Vector3(14.6,0.0,10.2),Vector3(14.6,0.0,7.2),Vector3(7.4,0.0,7.2)],"yaw":-PI*0.45,"speed":0.95,"pause":2.6,"allow_upper":false,"bmin":Vector3(-15.5,0.0,-13.0),"bmax":Vector3(19.0,12.0,12.5)},
  {"id":"crew_scientist","label":"Kenji · Research scientist","waypoints":[Vector3(39.8,0.0,5.2),Vector3(36.4,0.0,5.2),Vector3(39.8,0.0,2.6)],"yaw":0.0,"speed":0.70,"pause":4.4,"allow_upper":false,"bmin":Vector3(24.0,0.0,-13.0),"bmax":Vector3(46.5,12.0,11.2)},
 ]

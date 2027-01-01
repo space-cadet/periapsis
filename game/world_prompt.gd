@@ -26,7 +26,9 @@ func resident_busy() -> bool:
  var r = game.get("residents")
  if not r:
   return false
- return r.talking>=0 or r.nearby>=0 or r.remote>=0 or not r.actions.is_empty() or (r.chat and r.chat.visible) or (r.field!=null and r.field.phase!="") or (r.encounter!=null and r.encounter.phase!="")
+ var crew_only: bool = r.talking < 0 and r.talking_crew < 0 and r.nearby < 0 and r.nearby_crew >= 0
+ var has_primary_actions: bool = not r.actions.is_empty() and not crew_only
+ return r.talking>=0 or r.talking_crew>=0 or r.nearby>=0 or r.remote>=0 or has_primary_actions or (r.chat and r.chat.visible) or (r.field!=null and r.field.phase!="") or (r.encounter!=null and r.encounter.phase!="")
 
 func hidden_by_ui() -> bool:
  return get_tree().paused or game.terminal.page!="" or game.api_settings.visible or (game.get("vitality") and game.vitality.down(game.pilot)) or (game.has_method("in_shuttle_dock") and game.in_shuttle_dock() and game.shuttle_dock.boarded) or resident_busy()
