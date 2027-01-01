@@ -1,0 +1,42 @@
+{
+  "verts": 3340,
+  "tris": 4612,
+  "materials": 9,
+  "bones": 0,
+  "size_m": [
+    1.351,
+    2.365,
+    0.91
+  ],
+  "min_m": [
+    -0.675,
+    -1.69,
+    0.0
+  ],
+  "max_m": [
+    0.675,
+    0.675,
+    0.91
+  ],
+  "center_m": [
+    0.0,
+    -0.507,
+    0.455
+  ],
+  "asset_id": "ship_autocannon",
+  "godot_size_m": [
+    1.351,
+    0.91,
+    2.365
+  ],
+  "nodes": [
+    "MountBase",
+    "YawTurret",
+    "BarrelAssembly"
+  ],
+  "root_node": "MountBase",
+  "category": "weapon",
+  "faction": "human",
+  "style_tag": "Human Ship Kinetic",
+  "glb_kb": 744.6
+}

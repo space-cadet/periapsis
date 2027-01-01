@@ -150,3 +150,7 @@ Minor visual QA follow-ups (non-blocking): `asterion_exterior` hub cylinders rem
   - `earth_preview.png` (`tools/generate_planet_textures.py`): night-side preview yaw adjusted from `-62°` (open ocean) to `-150°` (continental city lights).
   - Added standalone isolated Metal preview script `tools/preview_exo.gd` (~2s runtime, no `hold.tscn`/`atrium.tscn`/welcome screen) for verifying exoskeleton + pilot seating and all 5 FPV tool mounts.
   - Look-dev policy: prioritize visual polish and `1024px` textures first; revisit APK/VRAM compression later (`hold.glb` draw calls remain the primary runtime perf bottleneck).
+
+## Spacecraft & Weaponry Catalog (22 Standalone Models, 2027-01-01)
+
+Generated 22 standalone Human & Alien GLBs (`~18.7 MB` combined; `387.5–1,639.3 KB` each, `.blend1` backups cleaned) under `art/<id>/` via `tools/fleet_armory_common.py` and four suite scripts (`human_spacecraft.py`, `alien_spacecraft.py`, `human_weapons.py`, `alien_weapons.py`). Not yet staged into `build-android.sh` (`T28d` tracks staging). Verified headless in Godot 4.8 (`FLEET_ARMORY_VERIFY total=22 passed=22 fails=0`) and visually QA'd (`PASS`, including redesigned smooth `human_freighter` and stealth UAV `human_recon_drone`). See [spacecraft-and-weaponry.md](spacecraft-and-weaponry.md) for full metrics, articulated nodes, and the `T28a`–`T28d` integration plan.

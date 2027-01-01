@@ -1,0 +1,45 @@
+{
+  "verts": 2871,
+  "tris": 5036,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    5.972,
+    6.527,
+    1.56
+  ],
+  "min_m": [
+    -2.986,
+    -3.336,
+    0.22
+  ],
+  "max_m": [
+    2.986,
+    3.191,
+    1.78
+  ],
+  "center_m": [
+    0.0,
+    -0.072,
+    1.0
+  ],
+  "asset_id": "alien_dart",
+  "godot_size_m": [
+    5.972,
+    1.56,
+    6.527
+  ],
+  "nodes": [
+    "Hull",
+    "CoreRing",
+    "WingFin_L",
+    "WingFin_R",
+    "Mandible_L",
+    "Mandible_R"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "alien",
+  "style_tag": "Alien Hybrid",
+  "glb_kb": 772.2
+}

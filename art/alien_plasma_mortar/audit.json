@@ -1,0 +1,42 @@
+{
+  "verts": 2656,
+  "tris": 4484,
+  "materials": 5,
+  "bones": 0,
+  "size_m": [
+    1.56,
+    2.76,
+    1.409
+  ],
+  "min_m": [
+    -0.78,
+    -1.98,
+    0.0
+  ],
+  "max_m": [
+    0.78,
+    0.78,
+    1.409
+  ],
+  "center_m": [
+    0.0,
+    -0.6,
+    0.705
+  ],
+  "asset_id": "alien_plasma_mortar",
+  "godot_size_m": [
+    1.56,
+    1.409,
+    2.76
+  ],
+  "nodes": [
+    "MountBase",
+    "BioTurret",
+    "MandibleBarrel"
+  ],
+  "root_node": "MountBase",
+  "category": "weapon",
+  "faction": "alien",
+  "style_tag": "Alien Chitin Cannon",
+  "glb_kb": 711.1
+}

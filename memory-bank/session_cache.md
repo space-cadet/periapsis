@@ -2,30 +2,33 @@
 
 # Session Cache
 
-- **Events Applied**: 1065
-- **Tasks Tracked**: 148
-- **Edits Recorded**: 262
+- **Events Applied**: 1093
+- **Tasks Tracked**: 153
+- **Edits Recorded**: 263
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-01-evening.md](sessions/2027-01-01-evening.md)
-- **Current Focus Task**: T27d
-- **Latest Activity**: 2027-01-01 20:01:27 GMT+5:30 [T23a] — Recorded T23a progress from commit 948230f (whole-station 3-floor Jolt-baked StationNav, autonomous_actor door-opening group, PhysicsActor.follow_goal_world with door wait/tangent passing/lookahead skip/hover velocity feedforward, arbitrary-drop cross-room & cross-floor return for all residents/keepers/creatures, and breach/intruder_mind nav hookup; 20/20 headless suites, 6/6 Mac Metal visual QA, and Nord 4 playtest confirmed nearly flawless). Kept T23a open for follow-up auto-registration of doors/stairs and retiring station_directory.gd's legacy 21-node HUBS/EDGES graph. Synced station.md, unified-physics-plan.md, physics.md, and inhabitants.md.
+- **Current Focus Task**: T28a
+- **Latest Activity**: 2027-01-01 20:32:33 GMT+5:30 [T19e] — Built, redesigned (smooth human_freighter and stealth UAV human_recon_drone), 3-round visually QA'd (PASS), and Godot 4.8 verified (FLEET_ARMORY_VERIFY 22/22) standalone 22-model human & alien spacecraft/weaponry catalog (~18.7 MB GLBs, 88 EEVEE renders, 2 contact sheets, 2 Metal 4.0 lineups); created umbrella task T28 (T28a-T28d) and synced knowledge docs.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 20:01:27 GMT+5:30
-- **Summary**: Whole-station unified physics (T27a-T27c) and 3-floor StationNav (T23a progress) verified via 20/20 headless suites, Mac Metal visual QA, and OnePlus Nord 4 playtest (nearly flawless). Knowledge docs synced; T23a kept open for nav auto-registration/directory unification; model files left untouched. Next focus: T27d.
+- **Recorded**: 2027-01-01 20:32:33 GMT+5:30
+- **Summary**: 22-model human & alien spacecraft/weaponry catalog verified (PASS, Godot 22/22) and T28a-T28d integration plan recorded alongside completed T23a/T27c. Ready to implement T28a Handheld Armory (weapon_catalog.gd, throwable_ordnance.gd, Armory tab).
 
 ### Next
 
-- Proceed to T27d momentum-preserving Tier-0/Tier-1 Physical LOD + Nord 4 perf_bench.gd profiling (and T13c organic_hunter hookup)
-- Optional T23a completion: auto-register doors/stairs into StationNav and retire station_directory.gd HUBS/EDGES graph
+- Implement T28a: data-driven handheld armory (weapon_catalog.gd, throwable_ordnance.gd, Armory tab, alien salvage, weapon_armory_test.gd)
+- Implement T28b: Bay 01 playable fleet (ship_catalog.gd), modular ship turrets, and orbital landmarks
+- Implement T28c: Active Jolt orbital combat & alien breach dropships (orbital_encounters.gd)
+- Implement T28d: Android APK staging (build-android.sh) and Nord 4 perf_bench.gd profiling
+- Also pending from physics track: T27d Tier-0/Tier-1 Physical LOD and T27e pilot/exoskeleton momentum parity
 
 ### References
 
-- `memory-bank/implementation-details/station.md`
-- `memory-bank/implementation-details/unified-physics-plan.md`
-- `memory-bank/implementation-details/physics.md`
-- `memory-bank/implementation-details/inhabitants.md`
+- `memory-bank/implementation-details/spacecraft-and-weaponry.md`
+- `memory-bank/implementation-details/asset-pipeline.md`
+- `memory-bank/implementation-details/3d-model-generation.md`
+- `memory-bank/implementation-details/shuttle-flight.md`
 - `memory-bank/systemPatterns.md`
 
 ## Active Tasks
@@ -131,6 +134,11 @@
 - **T27** (in_progress): Unified game-wide physics
 - **T27d** (pending): Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling
 - **T27e** (pending): Two-way pilot and exoskeleton momentum and mass parity
+- **T28** (pending): Spacecraft fleet and human/alien weaponry integration
+- **T28a** (pending): Data-driven handheld armory, Zero-G recoil, throwables and alien salvage
+- **T28b** (pending): Bay 01 playable fleet, modular ship hardpoints and orbital landmarks
+- **T28c** (pending): Active Jolt orbital combat and alien breach dropships
+- **T28d** (pending): Android APK asset staging, tests and Nord 4 profiling
 - **T3** (in_progress): First playable boarding
 - **T3a** (in_progress): Block out the boarding route
 - **T3b** (in_progress): Movement and aiming

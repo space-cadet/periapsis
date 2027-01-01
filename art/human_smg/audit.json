@@ -1,0 +1,40 @@
+{
+  "verts": 1518,
+  "tris": 2636,
+  "materials": 9,
+  "bones": 0,
+  "size_m": [
+    0.072,
+    0.558,
+    0.279
+  ],
+  "min_m": [
+    -0.029,
+    -0.285,
+    -0.169
+  ],
+  "max_m": [
+    0.043,
+    0.273,
+    0.109
+  ],
+  "center_m": [
+    0.007,
+    -0.006,
+    -0.03
+  ],
+  "asset_id": "human_smg",
+  "godot_size_m": [
+    0.072,
+    0.279,
+    0.558
+  ],
+  "nodes": [
+    "human_smg"
+  ],
+  "root_node": "human_smg",
+  "category": "weapon",
+  "faction": "human",
+  "style_tag": "Human CQB PDW",
+  "glb_kb": 981.4
+}

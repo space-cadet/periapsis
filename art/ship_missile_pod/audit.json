@@ -1,0 +1,41 @@
+{
+  "verts": 4502,
+  "tris": 5724,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    1.209,
+    1.7,
+    1.265
+  ],
+  "min_m": [
+    -0.549,
+    -0.82,
+    0.0
+  ],
+  "max_m": [
+    0.66,
+    0.88,
+    1.265
+  ],
+  "center_m": [
+    0.055,
+    0.03,
+    0.632
+  ],
+  "asset_id": "ship_missile_pod",
+  "godot_size_m": [
+    1.209,
+    1.265,
+    1.7
+  ],
+  "nodes": [
+    "MountPylon",
+    "PodHousing"
+  ],
+  "root_node": "MountPylon",
+  "category": "weapon",
+  "faction": "human",
+  "style_tag": "Human Ship Ordnance",
+  "glb_kb": 1034.1
+}

@@ -1,0 +1,42 @@
+{
+  "verts": 1854,
+  "tris": 2660,
+  "materials": 4,
+  "bones": 0,
+  "size_m": [
+    1.351,
+    2.539,
+    1.632
+  ],
+  "min_m": [
+    -0.675,
+    -1.772,
+    0.0
+  ],
+  "max_m": [
+    0.675,
+    0.767,
+    1.632
+  ],
+  "center_m": [
+    0.0,
+    -0.502,
+    0.816
+  ],
+  "asset_id": "alien_beam_emitter",
+  "godot_size_m": [
+    1.351,
+    1.632,
+    2.539
+  ],
+  "nodes": [
+    "MountBase",
+    "GimbalCore",
+    "FocusPetals"
+  ],
+  "root_node": "MountBase",
+  "category": "weapon",
+  "faction": "alien",
+  "style_tag": "Alien Relic Emitter",
+  "glb_kb": 453.1
+}

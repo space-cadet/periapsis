@@ -1,0 +1,44 @@
+{
+  "verts": 3220,
+  "tris": 5208,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    14.595,
+    29.08,
+    14.595
+  ],
+  "min_m": [
+    -7.298,
+    -15.1,
+    1.102
+  ],
+  "max_m": [
+    7.298,
+    13.98,
+    15.698
+  ],
+  "center_m": [
+    -0.0,
+    -0.56,
+    8.4
+  ],
+  "asset_id": "alien_monolith",
+  "godot_size_m": [
+    14.595,
+    14.595,
+    29.08
+  ],
+  "nodes": [
+    "Hull",
+    "OuterRing",
+    "InnerRing",
+    "SingularityCore",
+    "ProwSpire"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "alien",
+  "style_tag": "Alien Geometric Relic",
+  "glb_kb": 629.4
+}

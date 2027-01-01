@@ -1,0 +1,42 @@
+{
+  "verts": 1395,
+  "tris": 2322,
+  "materials": 8,
+  "bones": 0,
+  "size_m": [
+    1.75,
+    3.43,
+    1.13
+  ],
+  "min_m": [
+    -0.875,
+    -2.38,
+    0.0
+  ],
+  "max_m": [
+    0.875,
+    1.05,
+    1.13
+  ],
+  "center_m": [
+    0.0,
+    -0.665,
+    0.565
+  ],
+  "asset_id": "ship_rail_turret",
+  "godot_size_m": [
+    1.75,
+    1.13,
+    3.43
+  ],
+  "nodes": [
+    "MountBase",
+    "YawTurret",
+    "BarrelAssembly"
+  ],
+  "root_node": "MountBase",
+  "category": "weapon",
+  "faction": "human",
+  "style_tag": "Human Ship EM",
+  "glb_kb": 701.6
+}

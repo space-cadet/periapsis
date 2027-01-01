@@ -1,0 +1,44 @@
+{
+  "verts": 4918,
+  "tris": 8088,
+  "materials": 14,
+  "bones": 0,
+  "size_m": [
+    6.437,
+    8.63,
+    2.088
+  ],
+  "min_m": [
+    -3.218,
+    -4.89,
+    -0.008
+  ],
+  "max_m": [
+    3.218,
+    3.74,
+    2.08
+  ],
+  "center_m": [
+    -0.0,
+    -0.575,
+    1.036
+  ],
+  "asset_id": "human_interceptor",
+  "godot_size_m": [
+    6.437,
+    2.088,
+    8.63
+  ],
+  "nodes": [
+    "Hull",
+    "Canopy",
+    "WeaponPod_L",
+    "WeaponPod_R",
+    "LandingGear"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "human",
+  "style_tag": "Hard-SciFi Escort",
+  "glb_kb": 1318.4
+}

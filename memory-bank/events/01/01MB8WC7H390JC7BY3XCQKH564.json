@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8WC7H390JC7BY3XCQKH564","kind":"state.set","occurred_at":"2027-01-01T15:02:31.716Z","actor":"deepak","entity":{"type":"task","id":"T28b"},"expected_version":0,"data":{"field":"title","value":"Bay 01 playable fleet, modular ship hardpoints and orbital landmarks"}}

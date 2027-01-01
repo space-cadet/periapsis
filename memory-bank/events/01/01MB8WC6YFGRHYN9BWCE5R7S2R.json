@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8WC6YFGRHYN9BWCE5R7S2R","kind":"state.set","occurred_at":"2027-01-01T15:02:31.120Z","actor":"deepak","entity":{"type":"task","id":"T28a"},"expected_version":0,"data":{"field":"title","value":"Data-driven handheld armory, Zero-G recoil, throwables and alien salvage"}}

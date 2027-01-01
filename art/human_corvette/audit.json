@@ -1,0 +1,45 @@
+{
+  "verts": 6977,
+  "tris": 10518,
+  "materials": 14,
+  "bones": 0,
+  "size_m": [
+    15.06,
+    26.2,
+    11.34
+  ],
+  "min_m": [
+    -7.53,
+    -13.0,
+    -2.05
+  ],
+  "max_m": [
+    7.53,
+    13.2,
+    9.29
+  ],
+  "center_m": [
+    0.0,
+    0.1,
+    3.62
+  ],
+  "asset_id": "human_corvette",
+  "godot_size_m": [
+    15.06,
+    11.34,
+    26.2
+  ],
+  "nodes": [
+    "Hull",
+    "Bridge",
+    "Turret_Dorsal",
+    "Turret_Ventral",
+    "RadiatorWings",
+    "DockingBay"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "human",
+  "style_tag": "Hard-SciFi Expedition",
+  "glb_kb": 1167.2
+}

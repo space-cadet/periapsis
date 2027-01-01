@@ -1,0 +1,40 @@
+{
+  "verts": 1320,
+  "tris": 2548,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    0.134,
+    0.87,
+    0.288
+  ],
+  "min_m": [
+    -0.067,
+    -0.481,
+    -0.133
+  ],
+  "max_m": [
+    0.067,
+    0.389,
+    0.155
+  ],
+  "center_m": [
+    0.0,
+    -0.046,
+    0.011
+  ],
+  "asset_id": "alien_shard_carbine",
+  "godot_size_m": [
+    0.134,
+    0.288,
+    0.87
+  ],
+  "nodes": [
+    "alien_shard_carbine"
+  ],
+  "root_node": "alien_shard_carbine",
+  "category": "weapon",
+  "faction": "alien",
+  "style_tag": "Alien Hybrid",
+  "glb_kb": 713.3
+}

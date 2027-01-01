@@ -1,0 +1,45 @@
+{
+  "verts": 2362,
+  "tris": 4036,
+  "materials": 6,
+  "bones": 0,
+  "size_m": [
+    2.003,
+    2.003,
+    2.17
+  ],
+  "min_m": [
+    -1.001,
+    -1.001,
+    0.5
+  ],
+  "max_m": [
+    1.001,
+    1.001,
+    2.67
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    1.585
+  ],
+  "asset_id": "alien_sentinel_pod",
+  "godot_size_m": [
+    2.003,
+    2.17,
+    2.003
+  ],
+  "nodes": [
+    "CoreBody",
+    "PlasmaEye",
+    "Petal_0",
+    "Petal_1",
+    "Petal_2",
+    "Petal_3"
+  ],
+  "root_node": "CoreBody",
+  "category": "spacecraft",
+  "faction": "alien",
+  "style_tag": "Alien Relic-Organic",
+  "glb_kb": 485.6
+}

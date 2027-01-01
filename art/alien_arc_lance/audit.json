@@ -1,0 +1,40 @@
+{
+  "verts": 1568,
+  "tris": 2848,
+  "materials": 8,
+  "bones": 0,
+  "size_m": [
+    0.236,
+    1.059,
+    0.233
+  ],
+  "min_m": [
+    -0.118,
+    -0.581,
+    -0.136
+  ],
+  "max_m": [
+    0.118,
+    0.477,
+    0.097
+  ],
+  "center_m": [
+    0.0,
+    -0.052,
+    -0.02
+  ],
+  "asset_id": "alien_arc_lance",
+  "godot_size_m": [
+    0.236,
+    0.233,
+    1.059
+  ],
+  "nodes": [
+    "alien_arc_lance"
+  ],
+  "root_node": "alien_arc_lance",
+  "category": "weapon",
+  "faction": "alien",
+  "style_tag": "Alien Hybrid Heavy",
+  "glb_kb": 706.9
+}

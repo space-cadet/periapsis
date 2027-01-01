@@ -55,7 +55,7 @@
 | T19b | Generate modular Blender kit and collision proxies | in_progress | MEDIUM | 2026-12-27 11:51:55 GMT+5:30 | [Details](tasks/T19b.md) |
 | T19c | Track import budgets, textures and animation sources | pending | MEDIUM | 2026-12-26 16:39:57 GMT+5:30 | [Details](tasks/T19c.md) |
 | T19d | Character modelling, spacesuit and equipment assets | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T19d.md) |
-| T19e | Blender, LLM and MPFB2 3D model generation pipeline | in_progress | MEDIUM | 2026-12-31 03:35:17 GMT+5:30 | [Details](tasks/T19e.md) |
+| T19e | Blender, LLM and MPFB2 3D model generation pipeline | in_progress | MEDIUM | 2027-01-01 20:32:33 GMT+5:30 | [Details](tasks/T19e.md) |
 | T2 | Android development environment | in_progress | HIGH | 2026-12-27 13:01:30 GMT+5:30 | [Details](tasks/T2.md) |
 | T20 | Android performance and optimization | pending | HIGH | 2026-12-26 16:39:57 GMT+5:30 | [Details](tasks/T20.md) |
 | T20a | Record cold launch, touch latency and frame times | in_progress | HIGH | 2026-12-27 13:01:31 GMT+5:30 | [Details](tasks/T20a.md) |
@@ -122,6 +122,11 @@
 | T27c | Graduate station robots, creatures, and humans to native RigidBody3D | completed | HIGH | 2027-01-01 18:52:56 GMT+5:30 | [Details](tasks/T27c.md) |
 | T27d | Tier-0/Tier-1 RigidBody3D Physical LOD and Nord 4 CPU profiling | pending | HIGH | 2027-01-01 15:30:01 GMT+5:30 | [Details](tasks/T27d.md) |
 | T27e | Two-way pilot and exoskeleton momentum and mass parity | pending | MEDIUM | 2027-01-01 15:30:02 GMT+5:30 | [Details](tasks/T27e.md) |
+| T28 | Spacecraft fleet and human/alien weaponry integration | pending | HIGH | 2027-01-01 20:32:30 GMT+5:30 | [Details](tasks/T28.md) |
+| T28a | Data-driven handheld armory, Zero-G recoil, throwables and alien salvage | pending | HIGH | 2027-01-01 20:32:31 GMT+5:30 | [Details](tasks/T28a.md) |
+| T28b | Bay 01 playable fleet, modular ship hardpoints and orbital landmarks | pending | HIGH | 2027-01-01 20:32:31 GMT+5:30 | [Details](tasks/T28b.md) |
+| T28c | Active Jolt orbital combat and alien breach dropships | pending | MEDIUM | 2027-01-01 20:32:32 GMT+5:30 | [Details](tasks/T28c.md) |
+| T28d | Android APK asset staging, tests and Nord 4 profiling | pending | MEDIUM | 2027-01-01 20:32:33 GMT+5:30 | [Details](tasks/T28d.md) |
 | T2a | Mac storage and Godot toolchain inventory | completed | HIGH | 2026-12-26 17:20:13 GMT+5:30 | [Details](tasks/T2a.md) |
 | T2b | Configure Godot Android export | completed | HIGH | 2026-12-27 12:35:48 GMT+5:30 | [Details](tasks/T2b.md) |
 | T2c | Build and deploy | completed | HIGH | 2026-12-27 12:38:15 GMT+5:30 | [Details](tasks/T2c.md) |

@@ -1,0 +1,40 @@
+{
+  "verts": 898,
+  "tris": 1376,
+  "materials": 4,
+  "bones": 0,
+  "size_m": [
+    0.118,
+    0.119,
+    0.118
+  ],
+  "min_m": [
+    -0.059,
+    -0.059,
+    0.036
+  ],
+  "max_m": [
+    0.059,
+    0.059,
+    0.154
+  ],
+  "center_m": [
+    0.0,
+    0.0,
+    0.095
+  ],
+  "asset_id": "alien_singularity_orb",
+  "godot_size_m": [
+    0.118,
+    0.118,
+    0.119
+  ],
+  "nodes": [
+    "alien_singularity_orb"
+  ],
+  "root_node": "alien_singularity_orb",
+  "category": "weapon",
+  "faction": "alien",
+  "style_tag": "Alien Geometric Relic",
+  "glb_kb": 387.5
+}

@@ -1,0 +1,45 @@
+{
+  "verts": 14876,
+  "tris": 25736,
+  "materials": 14,
+  "bones": 0,
+  "size_m": [
+    7.42,
+    14.726,
+    3.74
+  ],
+  "min_m": [
+    -3.71,
+    -7.526,
+    0.0
+  ],
+  "max_m": [
+    3.71,
+    7.2,
+    3.74
+  ],
+  "center_m": [
+    0.0,
+    -0.163,
+    1.87
+  ],
+  "asset_id": "human_freighter",
+  "godot_size_m": [
+    7.42,
+    3.74,
+    14.726
+  ],
+  "nodes": [
+    "Hull",
+    "DockingCollar",
+    "CargoPod_L",
+    "CargoPod_R",
+    "GrappleArm_L",
+    "GrappleArm_R"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "human",
+  "style_tag": "Hard-SciFi Utility",
+  "glb_kb": 1639.3
+}

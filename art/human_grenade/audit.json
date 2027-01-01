@@ -1,0 +1,40 @@
+{
+  "verts": 1416,
+  "tris": 1664,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    0.118,
+    0.09,
+    0.145
+  ],
+  "min_m": [
+    -0.064,
+    -0.045,
+    0.0
+  ],
+  "max_m": [
+    0.054,
+    0.045,
+    0.145
+  ],
+  "center_m": [
+    -0.005,
+    0.0,
+    0.072
+  ],
+  "asset_id": "human_grenade",
+  "godot_size_m": [
+    0.118,
+    0.145,
+    0.09
+  ],
+  "nodes": [
+    "human_grenade"
+  ],
+  "root_node": "human_grenade",
+  "category": "weapon",
+  "faction": "human",
+  "style_tag": "Human Tactical",
+  "glb_kb": 617.0
+}

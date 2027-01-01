@@ -36,6 +36,7 @@ The touch overlay uses the expanded landscape canvas and positions the right-han
 - [Physics](implementation-details/physics.md) — ship coordinates, cargo forces, impulse checks and the limits of assisted motion.
 - [Mobile controls](implementation-details/mobile-controls.md) — touch.gd owns finger tracking, paused menus and persistent layout preferences. checkpoint.gd owns scene saves.
 - [Shuttle flight & dock](implementation-details/shuttle-flight.md) — embedded Shuttle Dock teleport, 5.8 m shadowed hangar with `hangar_collar.glb` + asymmetric funnel, 6-DOF flight/coupled propulsion modes, 3 HUD views, Chase camera, Approach Auto-Dock, tutorial course, orbital landmarks, and anti-wedge docking.
+- [Spacecraft & weaponry](implementation-details/spacecraft-and-weaponry.md) — 22-model human & alien GLB catalog (`T19e`) and 4-phase integration architecture (`T28a`–`T28d`: handheld armory, Bay 01 fleet/hardpoints, Jolt orbital encounters, Android staging).
 - [Asset pipeline](implementation-details/asset-pipeline.md) — Blender generators (`tools/`), glTF `baseColorFactor` trim-sheet contract, collision matching, and `build-android.sh` staging (36 models incl. `mpfb_anya` + 5 2K planet maps + 7 audio clips).
 
 ## Connected station

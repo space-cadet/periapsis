@@ -1,0 +1,45 @@
+{
+  "verts": 6656,
+  "tris": 13116,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    7.639,
+    11.437,
+    5.371
+  ],
+  "min_m": [
+    -3.82,
+    -5.931,
+    0.062
+  ],
+  "max_m": [
+    3.82,
+    5.506,
+    5.433
+  ],
+  "center_m": [
+    0.0,
+    -0.212,
+    2.748
+  ],
+  "asset_id": "alien_weaver",
+  "godot_size_m": [
+    7.639,
+    5.371,
+    11.437
+  ],
+  "nodes": [
+    "Hull",
+    "CoreOrb",
+    "CarapacePetal_L",
+    "CarapacePetal_R",
+    "Tendril_L",
+    "Tendril_R"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "alien",
+  "style_tag": "Alien Chitin",
+  "glb_kb": 954.8
+}

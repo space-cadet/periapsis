@@ -46,3 +46,7 @@ Asterion `0.8.7–0.8.8-9` (builds `28`–`38`) connects the Atrium to a playabl
 - `enter_shuttle_dock(from_save := true)` bypasses open-terminal guards so Start-screen `Continue` and `Load manual save` restore straight into the Shuttle Dock (on foot or mid-flight). Entry saves occur *after* entering, `SAVE FLIGHT` writes both manual and `station-auto.save` slots, cockpit `_physics_process` ticks the 15 s autosave, and `station_terminal.gd` keeps the Atrium terminal/minimap hidden and cursor visible when resuming into the cockpit. Resuming a `FREE`-flight shuttle pinned outside the safe bay interior auto-relocates it into the clear lane.
 - Isolated `--script` tests pass `persist_to_cfg = (directory == "user://")` so player `.cfg` files are never overwritten.
 - Verification suites (`--fixed-fps 90 --script`): `shuttle_dock_test.gd -- --touch`, `shuttle_flight_test.gd`, and `shuttle_dock_integration_test.gd` (touch & desktop).
+
+## Planned Fleet & Orbital Expansion (`T28b` / `T28c`)
+
+See [spacecraft-and-weaponry.md](spacecraft-and-weaponry.md) for the planned Bay 01 playable fleet (`ship_catalog.gd`: `human_interceptor`, `human_freighter`, `human_recon_drone`), modular turret hardpoints (`ship_autocannon`, `ship_rail_turret`, `ship_missile_pod`), orbital landmarks (`human_corvette`, `alien_monolith`, `alien_sentinel_pod`), and active Jolt alien encounters (`alien_dart`, `alien_weaver` with `alien_beam_emitter`/`alien_plasma_mortar`).

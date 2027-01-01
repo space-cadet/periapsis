@@ -1,0 +1,40 @@
+{
+  "verts": 1164,
+  "tris": 2280,
+  "materials": 7,
+  "bones": 0,
+  "size_m": [
+    0.094,
+    0.305,
+    0.205
+  ],
+  "min_m": [
+    -0.047,
+    -0.191,
+    -0.121
+  ],
+  "max_m": [
+    0.047,
+    0.114,
+    0.084
+  ],
+  "center_m": [
+    0.0,
+    -0.038,
+    -0.018
+  ],
+  "asset_id": "alien_plasma_pistol",
+  "godot_size_m": [
+    0.094,
+    0.205,
+    0.305
+  ],
+  "nodes": [
+    "alien_plasma_pistol"
+  ],
+  "root_node": "alien_plasma_pistol",
+  "category": "weapon",
+  "faction": "alien",
+  "style_tag": "Alien Chitin",
+  "glb_kb": 666.1
+}

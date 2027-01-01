@@ -1,0 +1,40 @@
+{
+  "verts": 2228,
+  "tris": 3684,
+  "materials": 10,
+  "bones": 0,
+  "size_m": [
+    0.1,
+    0.789,
+    0.261
+  ],
+  "min_m": [
+    -0.062,
+    -0.479,
+    -0.13
+  ],
+  "max_m": [
+    0.038,
+    0.31,
+    0.131
+  ],
+  "center_m": [
+    -0.012,
+    -0.084,
+    0.001
+  ],
+  "asset_id": "human_shotgun",
+  "godot_size_m": [
+    0.1,
+    0.261,
+    0.789
+  ],
+  "nodes": [
+    "human_shotgun"
+  ],
+  "root_node": "human_shotgun",
+  "category": "weapon",
+  "faction": "human",
+  "style_tag": "Human Kinetic",
+  "glb_kb": 1045.6
+}

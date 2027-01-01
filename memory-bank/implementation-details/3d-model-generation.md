@@ -169,3 +169,16 @@ Note: `blender_audit.render_orbit_views()` does **not** accept a `samples=` keyw
   - Excludes temporary `_Audit*` / `Cylinder*` render floors before exporting GLBs.
   - Keeps `hand_l/r` and finger joints relaxed in their parent forearm rest frame to avoid Rigify→MPFB2 wrist roll twist.
   - Quality settings in `tools/mpfb_anya.py` and `tools/mpfb_crew_variants.py`: preserved clothing/shoe normal maps (`clear_normal=False`), `0.95–0.96` garment geometry ratios, `1024px` skin/garment textures, and `blend_method = "OPAQUE"` with stripped `Alpha` links in `override_material_solid()`.
+
+## 10. Spacecraft & Weaponry Suite (`T19e` / `T28`, 2027-01-01)
+
+7 new scripts under `tools/` produce the 22-model catalog documented in [spacecraft-and-weaponry.md](spacecraft-and-weaponry.md):
+- `tools/fleet_armory_common.py` — shared Human + 3 Alien PBR palettes (`Chitin`, `Hybrid Bio-Crystal`, `Geometric Relic`), `add_hollow_nozzle`, `add_curved_tube`, `add_crystal_prism`, `add_gyro_ring`, exact-pivot `join_group`, and safe multi-scale EEVEE `render_views`.
+- `tools/human_spacecraft.py` — `human_interceptor`, `human_freighter`, `human_corvette`, `human_recon_drone` (smooth `_superellipse_ring` / `_capsule_tank` loft helpers for rounded aerospace fuselages and `_concave_dish` multi-ring parabolic bowls with tripod feeds).
+- `tools/alien_spacecraft.py` — `alien_dart`, `alien_weaver`, `alien_monolith`, `alien_sentinel_pod`.
+- `tools/human_weapons.py` — `human_shotgun`, `human_railgun`, `human_smg`, `human_grenade`, `ship_autocannon`, `ship_rail_turret`, `ship_missile_pod`.
+- `tools/alien_weapons.py` — `alien_shard_carbine`, `alien_plasma_pistol`, `alien_arc_lance`, `alien_void_blade`, `alien_singularity_orb`, `alien_beam_emitter`, `alien_plasma_mortar`.
+- `tools/make_fleet_armory_sheets.py` — dual-angle contact sheets (`art/spacecraft_fleet_sheet.png`, `art/weaponry_armory_sheet.png`).
+- `tools/verify_fleet_armory.gd` — standalone Godot 4.8 `--verify` node/AABB checker (`_relative_xform()` avoids `is_inside_tree()` warnings) and `--render` Metal 4.0 studio lineups (matte slate pedestals, `AgX`, `glow_hdr_threshold = 1.45` prevent specular/bloom blowout).
+
+Key lookdev lessons: keep narrow corner-pillar frames on side-profile reflex optics so `right` views read hollow; loft curved petals/armored sepals without end-cap pinch; ensure canopies/radomes sit strictly proud of interpolated parent loft radii; and always remove stray `.blend1` backups inside newly created asset folders.

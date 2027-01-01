@@ -1,0 +1,1 @@
+{"schema_version":1,"event_id":"01MB8WC8PHGNQXXCBNN5GMJSWH","kind":"state.set","occurred_at":"2027-01-01T15:02:32.914Z","actor":"deepak","entity":{"type":"task","id":"T28d"},"expected_version":0,"data":{"field":"title","value":"Android APK asset staging, tests and Nord 4 profiling"}}

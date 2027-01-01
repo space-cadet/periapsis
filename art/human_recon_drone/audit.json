@@ -1,0 +1,44 @@
+{
+  "verts": 3742,
+  "tris": 5908,
+  "materials": 12,
+  "bones": 0,
+  "size_m": [
+    3.48,
+    2.91,
+    1.14
+  ],
+  "min_m": [
+    -1.74,
+    -1.45,
+    0.28
+  ],
+  "max_m": [
+    1.74,
+    1.46,
+    1.42
+  ],
+  "center_m": [
+    0.0,
+    0.005,
+    0.85
+  ],
+  "asset_id": "human_recon_drone",
+  "godot_size_m": [
+    3.48,
+    1.14,
+    2.91
+  ],
+  "nodes": [
+    "Hull",
+    "SensorTurret",
+    "SolarWing_L",
+    "SolarWing_R",
+    "CommDish"
+  ],
+  "root_node": "Hull",
+  "category": "spacecraft",
+  "faction": "human",
+  "style_tag": "Hard-SciFi Recon UAV",
+  "glb_kb": 790.5
+}
