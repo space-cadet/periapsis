@@ -5,7 +5,7 @@
 | ID | Title | Status | Priority | Updated | Details |
 |----|-------|--------|----------|---------|---------|
 | META-1 | Periodic game design and logic audits | in_progress | HIGH | 2026-12-29 19:58:21 GMT+5:30 | [Details](tasks/META-1.md) |
-| META-2 | Ongoing code hygiene and maintenance | in_progress | HIGH | 2027-01-02 09:22:52 GMT+5:30 | [Details](tasks/META-2.md) |
+| META-2 | Ongoing code hygiene and maintenance | in_progress | HIGH | 2027-01-02 10:06:47 GMT+5:30 | [Details](tasks/META-2.md) |
 | T1 | Establish project and design brief | completed | - | 2026-12-26 16:09:34 GMT+5:30 | [Details](tasks/T1.md) |
 | T10 | First-person player controller | in_progress | HIGH | 2026-12-26 16:39:27 GMT+5:30 | [Details](tasks/T10.md) |
 | T10a | Wire keyboard, mouse and touch movement to collision | in_progress | HIGH | 2026-12-26 16:39:27 GMT+5:30 | [Details](tasks/T10a.md) |

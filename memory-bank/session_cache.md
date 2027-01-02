@@ -2,26 +2,27 @@
 
 # Session Cache
 
-- **Events Applied**: 1127
+- **Events Applied**: 1130
 - **Tasks Tracked**: 154
-- **Edits Recorded**: 273
+- **Edits Recorded**: 274
 - **Unresolved Conflicts**: 0
 - **Latest Session File**: [sessions/2027-01-02-morning.md](sessions/2027-01-02-morning.md)
 - **Current Focus Task**: META-2
-- **Latest Activity**: 2027-01-02 09:22:52 GMT+5:30 [META-2] — 9186cfe reduced redundant ship and turret loading, unified throw and grip cleanup, scoped gravity history to bodies, simplified navigation baking and removed obsolete declarations. Audited 81 packaged models and tested repeat station transitions on Mac.
+- **Latest Activity**: 2027-01-02 10:06:47 GMT+5:30 [META-2] — Recorded Astra 6.3 maintenance pass (d654e48..f88f52c) and Asterion-f88f52c.apk Nord 4 install; applied follow-up review fixes by Gemini Helium in atrium.gd, hold.gd, active_humanoid.gd and code-maintenance.md; verified maintenance_test.gd and physics_chamber_test.gd.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-02 09:22:52 GMT+5:30
-- **Summary**: 49 of 52 Godot suites passed including chamber solo, live and fixture catalogue. Automatic review blocked agent server launch, leaving agents, encounter and fieldwork unverified. Six-cycle Mac dock repeat median 1120 ms before, 687 and 623 ms after, zero orphan nodes. Existing APK predates these changes.
+- **Recorded**: 2027-01-02 10:06:47 GMT+5:30
+- **Summary**: Astra 6.3 completed META-2/T27b/T23a maintenance pass (d654e48..f88f52c) and replacement-installed Asterion-f88f52c.apk (0.8.8-10, version code 39, SHA-256 matched) on OnePlus Nord 4 (CPH2661) at 09:55:17 IST. Gemini Helium reviewed the diff, added minor guards in atrium.gd, hold.gd, and active_humanoid.gd, refreshed code-maintenance.md, and verified maintenance_test.gd and physics_chamber_test.gd (pass, 13 airborne ticks, 56.0 ms nav bake).
 
 ### Next
 
-- Investigate remaining synchronous dock entry time and confirm T28d device performance separately.
+- Verify post-install gameplay and device performance on OnePlus Nord 4 (T28d).
+- Investigate remaining synchronous dock entry time (623-687 ms on Mac).
 
 ### Open Questions
 
-- Three bridge suites need authorized test server access. T27b visual comparison still open.
+- Three bridge suites (agents, encounter, fieldwork) need authorized test server access. T27b visual comparison still open.
 
 ### References
 

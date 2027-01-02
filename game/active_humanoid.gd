@@ -625,6 +625,7 @@ func _check_foot_contacts() -> Dictionary:
 	var floor_y := -INF
 	var dyn_supports: Array[Dictionary] = []
 	var sup_points: Array[Vector3] = []
+	# Feet must precede torso/hands because torso contact breaks out early.
 	for body in [foot_l, foot_r, pelvis, abdomen, chest, hand_l, hand_r]:
 		if not is_instance_valid(body):
 			continue

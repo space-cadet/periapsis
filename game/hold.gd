@@ -513,7 +513,9 @@ func _weld_body(body: RigidBody3D, hit_pos: Vector3, silent := false):
   info("WELDED   /   %.0f kg locked in place (use CUTTER to free)" % body.mass)
 
 func _release_weld(body: RigidBody3D):
- var bead = exo_welds[body]
+ if not exo_welds.has(body):
+  return
+ var bead = exo_welds.get(body)
  if is_instance_valid(bead):
   bead.queue_free()
  exo_welds.erase(body)

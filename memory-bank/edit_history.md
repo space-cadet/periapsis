@@ -2,6 +2,11 @@
 
 # Edit History
 
+- **2027-01-02 10:06:47 GMT+5:30** (morning) [META-2]: Recorded Astra 6.3 maintenance pass (d654e48..f88f52c) and Asterion-f88f52c.apk Nord 4 install; applied follow-up review fixes by Gemini Helium in atrium.gd, hold.gd, active_humanoid.gd and code-maintenance.md; verified maintenance_test.gd and physics_chamber_test.gd.
+  - Modified: `game/atrium.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/active_humanoid.gd`
+  - Modified: `memory-bank/implementation-details/code-maintenance.md`
 - **2027-01-02 09:22:52 GMT+5:30** (morning) [META-2]: 9186cfe reduced redundant ship and turret loading, unified throw and grip cleanup, scoped gravity history to bodies, simplified navigation baking and removed obsolete declarations. Audited 81 packaged models and tested repeat station transitions on Mac.
   - Modified: `game/atrium.gd`
   - Modified: `game/checkpoint.gd`

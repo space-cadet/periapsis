@@ -582,7 +582,8 @@ func _weld_bodies() -> Array[RigidBody3D]:
  var bodies := super()
  if physics_chamber:
   bodies.append_array(physics_chamber.cargo_bodies)
-  bodies.append(physics_chamber.drone_body)
+  if physics_chamber.drone_body:
+   bodies.append(physics_chamber.drone_body)
  return bodies
 
 func _ready():
