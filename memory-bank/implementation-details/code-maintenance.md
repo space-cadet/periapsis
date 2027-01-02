@@ -37,3 +37,32 @@ Godot 4.8 processes audio on a separate clock. At fixed FPS, a scene test can st
 Tests that instantiate game scenes inherit `game/tests/game_test_tree.gd` directly or through `lab_test.gd`. End them with `await finish_test(exit_code)`. This frees the scenes and waits for three observed mixer updates, with a 500 ms timeout and warning. Counting simulation frames alone is unreliable. Production audio and game exit remain unchanged.
 
 Run `audio_lifetime_test.gd` with `--verbose` to check repeated atrium loads. It uses weak references to the scene, soundscape, clips and active playbacks. Check for zero retained objects on each cycle and inspect the log after the pass message for ObjectDB warnings. The same test can run with Metal and CoreAudio by omitting `--headless`. A separate direct Mac quit with ambience playing also exited cleanly.
+
+## Station profiling on Mac
+
+Run from the repository root with the normal renderer. The script uses a separate checkpoint directory. Keep the window focused as the game suspends rendering in the background.
+
+```sh
+./Play\ Periapsis.command --resolution 960x540 --fixed-fps 90 --script "$PWD/tools/profile_station.gd" -- --test-controls > /tmp/peri-profile.log 2>&1
+grep -E 'PROFILE|ENTRY_MS|ERROR|ObjectDB' /tmp/peri-profile.log
+```
+
+Each of six cycles saves, resets the chamber, visits and leaves the dock, starts and cancels an attack, and restores the checkpoint. Entry time measures synchronous construction on the calling thread. It excludes the first rendered frame. The physics samples are snapshots, not a frame-time distribution.
+
+On 2027-01-02, Apple M2 Metal, Godot 4.8, the first run imported the default turret six times per entry. The atrium now selects ship and turret before mounting the dock. The dock builds the chosen ship once and duplicates the turret hierarchy while sharing geometry. Both mounts retain independent transforms.
+
+| Measurement | Initial run | After changes | Repeat |
+| --- | ---: | ---: | ---: |
+| First entry (ms) | 1469 | 923 | 753 |
+| Median of remaining five (ms) | 1120 | 687 | 623 |
+| Godot video memory in dock (MiB) | 1164 | 1036 | 1036 |
+| Rigid bodies after each return | 50 | 50 | 50 |
+| Orphan nodes at each sample | 0 | 0 | 0 |
+
+Regression runs overlapped profiling, so timing varies with load. Static memory rose from about 196 MiB to 298 MiB on the first round trip and then levelled off. Process RSS peaks sampled once per second were 601 and 677 MiB in the first two runs. The video memory improvement does not establish a reduction in total process memory. Dock construction still blocks for over half a second.
+
+## Regression and asset notes
+
+Run the chamber test separately for its 80 ms navigation bake check. The bake uses one pair of coordinate transforms for the whole grid. Keep the threshold intact. Run the live public catalogue at normal speed on desktop. Use `--fixture-catalog` after the argument separator to test parsing and display without network access. Agent, encounter and fieldwork tests require a running bridge. The latter also needs `ASTERION_LIFE=1`.
+
+The existing Asterion APK contained the 81 model entries listed by `build-android.sh`. Each matched its local GLB by ZIP CRC. Together they occupied 54.7 MiB compressed. No test directory, Blender source, Python source or duplicate payload over 10 KB was found in the asset inventory. The three breach attacker IDs are assembled at runtime. Outside the package, `mpfb_anim` and `scanner` are desktop fallbacks, while `mpfb_test` and `pip_v2` are authoring experiments. Preserve these sources. The APK predates this maintenance pass.

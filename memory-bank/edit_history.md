@@ -2,6 +2,34 @@
 
 # Edit History
 
+- **2027-01-02 09:22:52 GMT+5:30** (morning) [META-2]: 9186cfe reduced redundant ship and turret loading, unified throw and grip cleanup, scoped gravity history to bodies, simplified navigation baking and removed obsolete declarations. Audited 81 packaged models and tested repeat station transitions on Mac.
+  - Modified: `game/atrium.gd`
+  - Modified: `game/checkpoint.gd`
+  - Modified: `game/hold.gd`
+  - Modified: `game/jev_agent.gd`
+  - Modified: `game/lab.gd`
+  - Modified: `game/material_body.gd`
+  - Modified: `game/model_catalog.gd`
+  - Modified: `game/physics_chamber.gd`
+  - Modified: `game/residents.gd`
+  - Modified: `game/shuttle_dock.gd`
+  - Modified: `game/station_doors.gd`
+  - Modified: `game/station_nav.gd`
+  - Modified: `game/station_state.gd`
+  - Modified: `game/station_systems.gd`
+  - Modified: `game/supplies.gd`
+  - Modified: `game/tests/agents_test.gd`
+  - Modified: `game/tests/encounter_test.gd`
+  - Modified: `game/tests/fieldwork_test.gd`
+  - Modified: `game/tests/fleet_hardpoints_test.gd`
+  - Modified: `game/tests/maintenance_test.gd`
+  - Modified: `game/tests/model_catalog_test.gd`
+  - Modified: `game/tests/station_chat_test.gd`
+  - Modified: `game/tests/synthesis_test.gd`
+  - Modified: `memory-bank/implementation-details/code-maintenance.md`
+  - Modified: `memory-bank/implementation-details/physics.md`
+  - Modified: `memory-bank/techContext.md`
+  - Created: `tools/profile_station.gd`
 - **2027-01-01 22:12:41 GMT+5:30** (night) [META-2]: Trace shutdown warnings to pending WAV playback release. Add shared test teardown and repeated atrium lifetime regression. No production changes.
   - Modified: `game/tests/agents_test.gd`
   - Modified: `game/tests/anya_body_test.gd`

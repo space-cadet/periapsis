@@ -36,7 +36,7 @@ Version code 9 is a signed arm64 debug build installed on CPH2661. The build com
 
 On Mac, Explore Asterion.command uses Play Periapsis.command to compile the Swift Keychain and [speech](implementation-details/voice-conversations.md) helpers. Run `bash tools/setup-voices.sh` with uv for optional local Kokoro. Its Python environment, voice data and model stay under Builds/voices.
 
-Use voice_turn_test.gd for simulated turns, synthesis_test.gd for real Kokoro synthesis and model_catalog_test.gd for live public pricing. Run those without touch arguments. Use the touch flags above for api_settings_test.gd and residents_touch_test.gd. Synthetic turns do not test microphone access.
+Use voice_turn_test.gd for simulated turns, synthesis_test.gd for real Kokoro synthesis and model_catalog_test.gd for live public pricing. Run those and `station_chat_test.gd` without touch arguments. Run the live catalogue at normal speed because fixed FPS can expire network timeouts. Use `-- --fixture-catalog` for deterministic offline catalogue checks. Use the touch flags above for api_settings_test.gd and residents_touch_test.gd. Synthetic turns do not test microphone access.
 
 ### Headless agent checks
 

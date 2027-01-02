@@ -2,26 +2,32 @@
 
 # Session Cache
 
-- **Events Applied**: 1124
+- **Events Applied**: 1127
 - **Tasks Tracked**: 154
-- **Edits Recorded**: 272
+- **Edits Recorded**: 273
 - **Unresolved Conflicts**: 0
-- **Latest Session File**: [sessions/2027-01-01-night.md](sessions/2027-01-01-night.md)
+- **Latest Session File**: [sessions/2027-01-02-morning.md](sessions/2027-01-02-morning.md)
 - **Current Focus Task**: META-2
-- **Latest Activity**: 2027-01-01 22:12:41 GMT+5:30 [META-2] — Trace shutdown warnings to pending WAV playback release. Add shared test teardown and repeated atrium lifetime regression. No production changes.
+- **Latest Activity**: 2027-01-02 09:22:52 GMT+5:30 [META-2] — 9186cfe reduced redundant ship and turret loading, unified throw and grip cleanup, scoped gravity history to bodies, simplified navigation baking and removed obsolete declarations. Audited 81 packaged models and tested repeat station transitions on Mac.
 
 ## Session Handoff
 
-- **Recorded**: 2027-01-01 22:12:41 GMT+5:30
-- **Summary**: 20 previously warning suites plus the new audio lifetime suite passed headlessly without ObjectDB warnings. Metal/CoreAudio repeated unload and direct active-loop quit also clean. T27b visual comparison and T28d device run still open.
+- **Recorded**: 2027-01-02 09:22:52 GMT+5:30
+- **Summary**: 49 of 52 Godot suites passed including chamber solo, live and fixture catalogue. Automatic review blocked agent server launch, leaving agents, encounter and fieldwork unverified. Six-cycle Mac dock repeat median 1120 ms before, 687 and 623 ms after, zero orphan nodes. Existing APK predates these changes.
 
 ### Next
 
-- Keep checking verbose shutdown logs when changing scene or audio ownership.
+- Investigate remaining synchronous dock entry time and confirm T28d device performance separately.
+
+### Open Questions
+
+- Three bridge suites need authorized test server access. T27b visual comparison still open.
 
 ### References
 
 - `memory-bank/implementation-details/code-maintenance.md`
+- `memory-bank/implementation-details/physics.md`
+- `memory-bank/techContext.md`
 
 ## Active Tasks
 
