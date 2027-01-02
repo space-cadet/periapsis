@@ -440,7 +440,7 @@ func show_recovery():
  if not is_inside_tree() or not vitality.down(pilot):
   return
  end_breach("Pilot incapacitated")
- held = null
+ _release_held()
  gripping = false
  orbit = false
  if residents:
@@ -784,9 +784,9 @@ func enter_shuttle_dock(from_save := false) -> bool:
  dock.board_changed.connect(_on_shuttle_board_changed)
  dock.save_requested.connect(save_shuttle_flight)
  shuttle_dock = dock
- get_tree().root.add_child(dock)
  dock.select_ship(selected_ship_id, true)
  dock.select_turret(selected_turret_id)
+ get_tree().root.add_child(dock)
  if is_instance_valid(dock.encounters) and dock.encounters.has_signal("dropship_intercepted"):
   dock.encounters.dropship_intercepted.connect(_on_orbital_dropship_intercepted)
  if dock.shuttle and dock.shuttle.has_signal("flight_mode_changed"):

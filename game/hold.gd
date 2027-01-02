@@ -490,6 +490,8 @@ func _weld_body(body: RigidBody3D, hit_pos: Vector3, silent := false):
  if exo_welds.has(body):
   info("Already welded — switch to CUTTER to release")
   return
+ if held == body:
+  _release_held()
  body.linear_velocity = Vector3.ZERO
  body.angular_velocity = Vector3.ZERO
  body.freeze = true
@@ -634,10 +636,8 @@ func use_exo_tool():
  if label == "HAND" or label == "PINCER":
   if held != null and label == "PINCER":
    var thrown := held
-   held = null
    var launch_imp := -head.global_basis.z * maxf(14.0, thrown.mass * 8.5)
-   thrown.apply_central_impulse(launch_imp)
-   impulse(launch_imp)
+   _throw_held(launch_imp)
    _exo_cue("clank", thrown.global_position, -4.0, 0.72)
    info("EXO PINCER   /   High-force launch (%.0f kg)" % thrown.mass)
   else:
@@ -742,6 +742,9 @@ func grab():
  var hit := ray(Vector3.FORWARD * reach, 5)
  var col: Node = hit.get("collider")
  if col is RigidBody3D:
+  if exo_welds.has(col):
+   info("Welded in place — use CUTTER to release")
+   return
   _set_held(col)
   var lbl := str(col.get_meta("body_label", "Cargo"))
   var display_mass := float(col.get_meta("effective_grab_mass", held.mass))

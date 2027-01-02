@@ -21,6 +21,10 @@ func ask(text: String):
  await settle()
 
 func run():
+ if not OS.has_environment("ASTERION_BRIDGE"):
+  push_error("agents requires the test agent bridge")
+  await finish_test(2)
+  return
  Settings.loaded = true
  lab = load("res://atrium.tscn").instantiate()
  root.add_child(lab)

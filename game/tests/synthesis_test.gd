@@ -1,4 +1,4 @@
-extends SceneTree
+extends "res://tests/game_test_tree.gd"
 func _initialize():
  run.call_deferred()
 
@@ -12,9 +12,9 @@ func run():
    await process_frame
   if not audio.player.stream or audio.player.stream.data.size()<5000:
    push_error("No audio")
-   quit(1)
+   await finish_test(1)
    return
   print(audio.choices[i]," ",audio.player.stream.get_length()," seconds")
   audio.stop()
   audio.player.stream = null
- quit()
+ await finish_test()

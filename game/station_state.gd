@@ -224,7 +224,7 @@ func restore(data: Dictionary):
   p.angular_velocity = data.props[i][2]
   p.sleeping = false
  if data.carrying>=0:
-  game.held = game.props[data.carrying]
+  game._set_held(game.props[data.carrying])
  if data.has("drill"):
   var drill = game.drill
   apply(drill,"shots hits clock elapsed",data.drill)

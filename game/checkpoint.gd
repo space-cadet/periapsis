@@ -215,7 +215,7 @@ func restore_game(game, automatic := false):
   body.linear_velocity = data.bodies[i][1]
   body.angular_velocity = data.bodies[i][2]
   body.sleeping = false
- game.held = game.cargo[data.held] if data.held>=0 else null
+ game._set_held(game.cargo[data.held] if data.held>=0 else null)
  game.restore_movement(data.movement)
  if data.has("station"):
   game.station.restore(data.station)

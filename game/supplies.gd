@@ -301,7 +301,7 @@ func _remove_drop_at(index: int):
 		return
 	var entry: Dictionary = drops[index]
 	if game.held == entry.body:
-		game.held = null
+		game._release_held()
 	if is_instance_valid(entry.body):
 		entry.body.collision_layer = 0
 		entry.body.queue_free()

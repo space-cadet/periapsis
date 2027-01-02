@@ -108,7 +108,6 @@ const DOOR_REGIONS := {
 
 var world_node: Node3D = null
 var dock_xform := Transform3D.IDENTITY
-var dock_inv := Transform3D.IDENTITY
 var grids: Array[AStarGrid2D] = []
 var baked := false
 var bake_ms := 0.0
@@ -119,7 +118,6 @@ var _fallback_ref: Node3D = null
 func setup(root_node: Node3D, dock: Transform3D):
 	world_node = root_node
 	dock_xform = dock
-	dock_inv = dock.affine_inverse()
 
 func _basis_xform() -> Transform3D:
 	if is_instance_valid(world_node):
@@ -240,6 +238,9 @@ func ensure_baked(ref_node: Node3D = null, doors = null, pilot: Node3D = null) -
 	ray_q.exclude = excl
 	ray_q.collide_with_areas = false
 
+	# The station transform is constant throughout this synchronous bake.
+	var to_world_xf := _basis_xform()
+	var to_local_xf := to_world_xf.affine_inverse()
 	grids.clear()
 	for fi in FLOOR_SPECS.size():
 		var spec: Dictionary = FLOOR_SPECS[fi]
@@ -262,11 +263,11 @@ func ensure_baked(ref_node: Node3D = null, doors = null, pilot: Node3D = null) -
 				if not _in_floor_rects(fi, lx, lz):
 					grid.set_point_solid(Vector2i(ix, iz), true)
 					continue
-				var wg := to_world(Vector3(lx, fy, lz))
+				var wg := to_world_xf * Vector3(lx, fy, lz)
 				ray_q.from = wg + Vector3.UP * 0.25
 				ray_q.to = wg - Vector3.UP * 0.25
 				var hit := space.intersect_ray(ray_q)
-				if hit.is_empty() or float(hit.normal.y) <= 0.70 or absf(to_atrium(hit.position).y - fy) > 0.18:
+				if hit.is_empty() or float(hit.normal.y) <= 0.70 or absf((to_local_xf * Vector3(hit.position)).y - fy) > 0.18:
 					grid.set_point_solid(Vector2i(ix, iz), true)
 					continue
 				shape_q.transform = Transform3D(Basis.IDENTITY, wg + Vector3.UP * CLEAR_CENTER_Y)

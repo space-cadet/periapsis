@@ -11,7 +11,12 @@ static func parse(provider: int, data) -> Array:
  var rows := []
  if not data is Dictionary:
   return rows
- var source = data.get("data") if provider==0 else data.get("openai",{}).get("models",{})
+ var source = data.get("data")
+ if provider != 0:
+  var vendor = data.get("openai")
+  if not vendor is Dictionary:
+   return rows
+  source = vendor.get("models")
  if source is Dictionary:
   source = source.values()
  if not source is Array:
@@ -20,9 +25,11 @@ static func parse(provider: int, data) -> Array:
   if not raw is Dictionary or not raw.get("id") is String or raw.id.is_empty():
    continue
   var modes = raw.get("architecture",{}) if provider==0 else raw.get("modalities",{})
-  if not "text" in modes.get("output_modalities" if provider==0 else "output",["text"]):
+  if not modes is Dictionary:
    continue
-  if not "text" in modes.get("input_modalities" if provider==0 else "input",["text"]):
+  var outputs = modes.get("output_modalities" if provider==0 else "output",["text"])
+  var inputs = modes.get("input_modalities" if provider==0 else "input",["text"])
+  if not outputs is Array or not inputs is Array or "text" not in outputs or "text" not in inputs:
    continue
   var pricing = raw.get("pricing" if provider==0 else "cost",{})
   if not pricing is Dictionary:

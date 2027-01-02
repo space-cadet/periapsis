@@ -15,8 +15,6 @@ const GRAVITY_VALUES := [9.81, 3.71, 1.62, 0.0]
 const AUTHORITY_LEVELS := [1.0, 0.35, 0.0]
 const AUTHORITY_LABELS := ["100% LIVING", "35% STUNNED", "0% LIMP"]
 
-const CHAMBER_MIN := Vector3(48.2, 0.0, -11.3)
-const CHAMBER_MAX := Vector3(65.8, 7.4, 8.3)
 const DOOR_CENTER_Z := -5.5
 const CONSOLE_POS := Vector3(49.5, 0.0, -2.8)
 const DRONE_HOME := Vector3(58.0, 2.1, 1.5)
@@ -32,7 +30,6 @@ const STEEL := Color("506370")
 const COPPER := Color("ea944b")
 const CYAN := Color("5eeeff")
 const ORANGE := Color("ff7a2b")
-const SLATE := Color("3b4c5a")
 
 var game
 var chamber_gravity := -1 # -1 follows East Wing / station gravity; 0..3 overrides locally.
@@ -376,7 +373,7 @@ func reset_chamber():
 		return
 	# Clear held reference if pointing at a chamber body
 	if game != null and game.get("held") != null and chamber_bodies.has(game.get("held")):
-		game.held = null
+		game._release_held()
 	if game != null and game.get("exo_welds") is Dictionary:
 		for body in chamber_bodies:
 			if game.exo_welds.has(body):

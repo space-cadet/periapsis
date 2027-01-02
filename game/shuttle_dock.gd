@@ -1353,9 +1353,7 @@ func _build_shuttle():
 	hull.position = Vector3(0.0, 0.88, 0.05)
 	shuttle.add_child(hull)
 
-	_attach_ship_model("shuttle")
 	_build_cockpit_interior()
-	_build_pulse_cannons()
 	_build_thruster_plumes()
 
 	cockpit_cam = Camera3D.new()
@@ -1380,7 +1378,7 @@ func _build_shuttle():
 
 	shuttle.set_home_transform(home)
 	shuttle.set_launch_enabled(true)
-	shuttle.apply_ship_profile(ShipCatalog.ship_spec(active_ship_id))
+	select_ship(active_ship_id, true)
 	shuttle.apply_turret_profile(ShipCatalog.turret_spec(active_turret_id))
 	add_child(shuttle)
 	shuttle.global_transform = home
@@ -1491,11 +1489,14 @@ func _rebuild_turrets():
 	var model_id := str(tspec.get("model_id", active_turret_id))
 	var bolt_col: Color = tspec.get("bolt_color", Color("70f0ff"))
 	var names := ["PulseCannon_L", "PulseCannon_R"]
+	var template := Art.load_scene(model_id) if not hps.is_empty() else null
 	for i in mini(2, hps.size()):
 		var pod := Node3D.new()
 		pod.name = names[i]
 		pod.position = hps[i]
-		var model: Node3D = Art.load_scene(model_id)
+		var model: Node3D = template
+		if i > 0 and template != null:
+			model = template.duplicate() as Node3D
 		var yaw_node: Node3D = null
 		var barrel_node: Node3D = null
 		var muzzle_local := Vector3(0.0, 0.16, -0.52)
@@ -1577,9 +1578,6 @@ func _update_turret_tracking(dt: float) -> void:
 			var base_p: Vector3 = m.get("barrel_base_pos", Vector3.ZERO)
 			# Model faces -Y inside its own glTF-turned frame (+Z in turned parent = aft kick)
 			bn.position = base_p + Vector3(0.0, 0.0, -0.18 * turret_recoil)
-
-func _build_pulse_cannons():
-	_rebuild_turrets()
 
 func _setup_canopy(model: Node3D):
 	var found := model.find_child("Canopy", true, false) as Node3D

@@ -14,7 +14,6 @@ var east_gravity := -1 # -1 follows the station console; 0..3 sets a local overr
 var controls := {}
 var east_lights: Array[OmniLight3D] = []
 var light_levels := {}
-var body_gravity := {}
 var teleport_pulse_mats: Array[StandardMaterial3D] = []
 var teleport_pulse_clock := 0.0
 
@@ -183,8 +182,7 @@ func valid(data) -> bool:
 func restore(data: Dictionary):
  east_powered = bool(data.get("east_powered", true))
  east_gravity = int(data.get("east_gravity", -1))
- body_gravity.clear()
- MaterialBody.clear_body_gravity()
+ MaterialBody.clear_body_gravity(get_tree())
  _apply_power_visuals()
 
 func _sync_body(body: RigidBody3D):

@@ -30,17 +30,19 @@ static func weapon_impulse(slot_idx: int) -> float:
 		return PISTOL_IMPULSE
 	return 0.0
 
-static var _body_gravity := {}
+# Keep history on each body so discarded specimens and projectiles release it.
+const GRAVITY_META := &"previous_gravity_index"
 
-static func clear_body_gravity():
-	_body_gravity.clear()
+static func clear_body_gravity(tree: SceneTree):
+	for body in tree.get_nodes_in_group(GROUP_RIGID):
+		body.remove_meta(GRAVITY_META)
 
 static func configure_rigid(body: RigidBody3D, kind: String, label: String, mass_kg: float, opts := {}) -> RigidBody3D:
 	if body == null:
 		return null
 	body.mass = maxf(0.1, mass_kg)
-	body.collision_layer = int(opts.get("layer", 1))
-	body.collision_mask = int(opts.get("mask", 7))
+	body.collision_layer = int(opts.get("layer", LAYER_WORLD))
+	body.collision_mask = int(opts.get("mask", MASK_ALL))
 	body.continuous_cd = bool(opts.get("ccd", true))
 	body.contact_monitor = bool(opts.get("contact_monitor", true))
 	body.max_contacts_reported = int(opts.get("max_contacts", 4))
@@ -60,23 +62,17 @@ static func sync_body_gravity(body: RigidBody3D, g_idx: int, G_arr: Array, held_
 	if not is_instance_valid(body):
 		return
 	var idx := clampi(g_idx, 0, G_arr.size() - 1)
-	var id := body.get_instance_id()
-	var is_held_any: bool = (body == held_body)
-	if not is_held_any and body.has_meta("active_humanoid"):
-		var ah = body.get_meta("active_humanoid")
-		if ah != null and is_instance_valid(ah) and bool(ah.get("is_held")):
-			is_held_any = true
-	if not _body_gravity.has(id):
-		_body_gravity[id] = idx
-	else:
-		var prev := int(_body_gravity[id])
-		if prev != idx:
+	var prev := int(body.get_meta(GRAVITY_META, -1))
+	if prev != idx:
+		body.set_meta(GRAVITY_META, idx)
+		if prev >= 0:
 			body.sleeping = false
-			if prev != 3 and idx == 3 and not is_held_any and not bool(body.get_meta("no_zero_g_kick", false)):
-				var angle := float(id % 997) * 0.017
+		if prev >= 0 and idx == 3 and body != held_body and not body.get_meta("no_zero_g_kick", false):
+			var actor = body.get_meta("active_humanoid", false)
+			if not (actor is Node and is_instance_valid(actor) and actor.is_held):
+				var angle := float(body.get_instance_id() % 997) * 0.017
 				body.linear_velocity += Vector3(cos(angle) * 0.08, 0.20, sin(angle) * 0.08)
 				body.angular_velocity += Vector3(sin(angle) * 0.20, cos(angle) * 0.16, cos(angle * 1.3) * 0.20)
-			_body_gravity[id] = idx
 	var default_g := float(ProjectSettings.get_setting("physics/3d/default_gravity", 9.8))
 	body.gravity_scale = float(G_arr[idx]) / maxf(default_g, 0.001)
 	if bool(body.get_meta("manage_damp", true)):

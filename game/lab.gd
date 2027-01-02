@@ -339,6 +339,9 @@ func ray(offset: Vector3, mask := 1) -> Dictionary:
  return get_world_3d().direct_space_state.intersect_ray(q)
 
 func _set_held(rb: RigidBody3D):
+ if rb == held:
+  return
+ _release_held()
  if rb == null:
   return
  held = rb
@@ -428,6 +431,17 @@ func _dispatch_shot_hit(hit: Dictionary, shot_dir: Vector3, wspec: Dictionary, a
     var imp_len := float(wspec.get("impulse_ns", MaterialBody.weapon_impulse(slot)))
     ah_hit.on_external_impact(imp_len, hit_rb == ah_hit.head)
 
+func _throw_held(push: Vector3):
+ var body := held
+ _release_held()
+ if body.has_meta("active_humanoid"):
+  body.get_meta("active_humanoid").on_thrown(push)
+ elif body.has_meta("physics_actor"):
+  body.get_meta("physics_actor").apply_world_impulse(push, body.to_global(body.center_of_mass))
+ else:
+  body.apply_central_impulse(push)
+ impulse(push)
+
 func fire():
  if orbit:
   orbit = false
@@ -435,29 +449,12 @@ func fire():
   return
  var direction := -head.global_basis.z
  if held:
-  var held_rb := held
-  if held_rb.has_meta("active_humanoid"):
-   var ah = held_rb.get_meta("active_humanoid")
-   var throw_imp := direction * 320.0
-   _release_held()
-   if ah != null and ah.has_method("on_thrown"):
-    ah.on_thrown(throw_imp)
-   impulse(throw_imp)
-  elif held_rb.has_meta("physics_actor"):
-   var pa = held_rb.get_meta("physics_actor")
-   var throw_imp := direction * maxf(160.0, held_rb.mass * 3.8)
-   var com_w := held_rb.to_global(held_rb.center_of_mass)
-   _release_held()
-   if pa != null and pa.has_method("apply_world_impulse"):
-    pa.apply_world_impulse(throw_imp, com_w)
-   else:
-    held_rb.apply_central_impulse(throw_imp)
-   impulse(throw_imp)
-  else:
-   var push := direction * MaterialBody.THROW_IMPULSE
-   held_rb.apply_central_impulse(push)
-   impulse(push)
-   _release_held()
+  var magnitude := MaterialBody.THROW_IMPULSE
+  if held.has_meta("active_humanoid"):
+   magnitude = 320.0
+  elif held.has_meta("physics_actor"):
+   magnitude = maxf(160.0, held.mass * 3.8)
+  _throw_held(direction * magnitude)
   cooldown = 0.4
   return
  var wid := active_weapon_id(slot)

@@ -1,6 +1,10 @@
 extends "res://tests/lab_test.gd"
 
 func run():
+ if not OS.has_environment("ASTERION_BRIDGE"):
+  push_error("encounter requires the test encounter bridge")
+  await finish_test(2)
+  return
  preload("res://api_settings.gd").loaded = true
  lab = load("res://atrium.tscn").instantiate()
  root.add_child(lab)

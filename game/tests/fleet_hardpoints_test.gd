@@ -58,6 +58,9 @@ func run():
 		var pl: Node = dock.shuttle.get_node_or_null("PulseCannon_L")
 		var pr: Node = dock.shuttle.get_node_or_null("PulseCannon_R")
 		check(pl != null and pr != null and _count_meshes(pl) > 0 and _count_meshes(pr) > 0, "%s loads meshes in PulseCannon_L/R" % tid)
+		var left_mesh = pl.find_children("*","MeshInstance3D",true,false)[0]
+		var right_mesh = pr.find_children("*","MeshInstance3D",true,false)[0]
+		check(left_mesh != right_mesh and left_mesh.mesh == right_mesh.mesh, "Independent mounts share %s geometry" % tid)
 		var has_art: bool = pl.find_child("BarrelAssembly", true, false) != null or pl.find_child("PodHousing", true, false) != null
 		check(has_art, "%s includes articulated barrel/pod node" % tid)
 		if tid != "ship_missile_pod":

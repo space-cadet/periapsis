@@ -10,7 +10,6 @@ const AMBER := Color("f49e38")
 
 var game
 var doors := {}
-var door_template_meshes := {}
 
 func _ready():
 	game = get_parent()

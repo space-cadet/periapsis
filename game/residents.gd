@@ -261,11 +261,8 @@ func joint(body: Node3D, at: Vector3, size: Vector3, tint: Color) -> Node3D:
  game.part(pivot,Vector3.DOWN*size.y/2,size,tint)
  return pivot
 
-func _all_actor_bodies() -> Array:
- var list: Array = []
- list.append_array(actors)
- list.append_array(crew_actors)
- return list
+# The roster changes only when the crew is assembled.
+var _actor_bodies: Array[Node3D] = []
 
 func _on_actor_impact(actor_node: Node3D, world_pos: Vector3, dv_mag: float, info_kind: String, info_label: String):
  var d = disposition(actor_node)
@@ -347,6 +344,7 @@ func _ready():
 
  phys = [p_pip,p_anya,p_skit]
  _init_crew_variants()
+ _actor_bodies = actors + crew_actors
  add_to_group(&"material_actor")
  var layer := CanvasLayer.new()
  add_child(layer)
@@ -881,7 +879,7 @@ func robot(dt: float, visitor: Vector3):
    var move_spd := minf(spd, maxf(0.35, flat_dist * 4.5)) if is_last_wp else spd
    var on_flat := absf(to_t.y) < 0.20 and (absf(target.y - 1.35) < 0.25 or absf(target.y - 5.35) < 0.25)
    if on_flat:
-    var res_p: Dictionary = phys[0].follow_goal(game.station_nav, self, Vector3(target.x, target.y - 1.35, target.z), move_spd, dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), true, target.y, 0.20)
+    var res_p: Dictionary = phys[0].follow_goal(game.station_nav, self, Vector3(target.x, target.y - 1.35, target.z), move_spd, dt, g_val, game.doors, game.pilot, _actor_bodies, to_local(game.pilot.global_position), true, target.y, 0.20)
     if not res_p.arrived:
      return
    else:
@@ -901,7 +899,7 @@ func robot(dt: float, visitor: Vector3):
    phys[0].drive_grounded(steer * move_spd, dt, g_val, true, target.y)
    return
  var crowded := false
- for other in _all_actor_bodies():
+ for other in _actor_bodies:
   if other != null and is_instance_valid(other) and other != bot and Vector2(other.position.x - target.x, other.position.z - target.z).length() < 0.85 and absf(other.position.y - (target.y - 1.35)) < 1.8:
    crowded = true
    break
@@ -1012,7 +1010,7 @@ func scientist(dt: float, visitor: Vector3):
    if on_stairs:
     phys[1].drive_grounded(steer * spd_g, dt, g_val)
    else:
-    var res_a: Dictionary = phys[1].follow_goal(game.station_nav, self, goal_pt, spd_g, dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), false, 0.0, arr_r)
+    var res_a: Dictionary = phys[1].follow_goal(game.station_nav, self, goal_pt, spd_g, dt, g_val, game.doors, game.pilot, _actor_bodies, to_local(game.pilot.global_position), false, 0.0, arr_r)
     steer = res_a.steer
    if steer.length_squared() > 0.01:
     bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-steer.x,-steer.z), 1.0 - exp(-dt * 5.0))
@@ -1048,7 +1046,7 @@ func scientist(dt: float, visitor: Vector3):
    bio.rotation.y = lerp_angle(bio.rotation.y, atan2(-df.x,-df.z), 1.0 - exp(-dt * 4.5))
  else:
   var goal := Vector3(-7+direction*2,0,5.5)
-  var res_p: Dictionary = phys[1].follow_goal(game.station_nav, self, goal, ANYA_PATROL_SPEED[gmode], dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), false, 0.0, 0.25)
+  var res_p: Dictionary = phys[1].follow_goal(game.station_nav, self, goal, ANYA_PATROL_SPEED[gmode], dt, g_val, game.doors, game.pilot, _actor_bodies, to_local(game.pilot.global_position), false, 0.0, 0.25)
   if res_p.arrived:
    direction *= -1
    anya_stall = 0.0
@@ -1108,7 +1106,7 @@ func skitter(dt: float, visitor: Vector3, curious := false):
   goal.z = clampf(goal.z,-5,4)
   speed = SKITTER_APPROACH[gmode]
  if fed<=0:
-  var res_s: Dictionary = phys[2].follow_goal(game.station_nav, self, Vector3(goal.x, maxf(0.0, goal.y - 0.35), goal.z), speed, dt, g_val, game.doors, game.pilot, _all_actor_bodies(), to_local(game.pilot.global_position), false, 0.0, 0.14)
+  var res_s: Dictionary = phys[2].follow_goal(game.station_nav, self, Vector3(goal.x, maxf(0.0, goal.y - 0.35), goal.z), speed, dt, g_val, game.doors, game.pilot, _actor_bodies, to_local(game.pilot.global_position), false, 0.0, 0.14)
   if res_s.steer.length_squared() > 0.01:
    face(pet, pet.position + res_s.steer)
   else:
@@ -1602,7 +1600,7 @@ func _step_crew_variants(dt: float, visitor: Vector3):
  var visitor_feet: Vector3 = to_local(game.pilot.global_position)
  var visitor_vel: Vector3 = global_basis.inverse()*game.pilot.velocity
  var vit = vitality_node()
- var others := _all_actor_bodies()
+ var others := _actor_bodies
  for i in crew_actors.size():
   var spec: Dictionary = CREW_DEFS[i]
   var node: Node3D = crew_actors[i]

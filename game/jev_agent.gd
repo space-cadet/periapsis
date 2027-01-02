@@ -4,7 +4,6 @@ extends RefCounted
 # Runs natively on Android and Mac standalone via OpenRouter /api/v1/decisions.
 const DECISIONS_URL := "https://openrouter.ai/api/v1/decisions"
 const JEV_MODEL := "~typesafe/jev-latest"
-const FAST_MODEL := "google/gemma-4-26b-a4b-it"
 const MODES := ["earth","mars","moon","zero"]
 const MAX_DURABLE := 12
 const MAX_RECENT := 8
